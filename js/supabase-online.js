@@ -19,7 +19,6 @@ window.RealtimeSync = {
     if (hasConfig) {
       try {
         this.client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
         const { data, error } = await this.client
           .from("tholabul_ilmi_state")
           .select("*")
@@ -35,8 +34,8 @@ window.RealtimeSync = {
           });
         }
 
-        this.channel = this.client
-          .channel("tholabul-ilmi-realtime")
+        this.client
+          .channel("tholabul_ilmi_live_channel")
           .on(
             "postgres_changes",
             { event: "*", schema: "public", table: "tholabul_ilmi_state", filter: `id=eq.${ROW_ID}` },
@@ -54,17 +53,16 @@ window.RealtimeSync = {
           )
           .subscribe();
       } catch (err) {
-        console.warn("Supabase fallback ke cache lokal:", err);
+        console.warn("Mode cache lokal aktif:", err);
       }
     }
 
-    this.localChannel = new BroadcastChannel("tholabul_ilmi_realtime_channel");
-    this.localChannel.onmessage = (event) => {
+    this.channel = new BroadcastChannel("tholabul_ilmi_realtime_channel");
+    this.channel.onmessage = (event) => {
       if (event.data && event.data.type === "SYNC_STATE" && window.AppController) {
         window.AppController.applyRemoteSnapshot(event.data.payload);
       }
     };
-
     this.updateStatusBadge();
   },
 
@@ -80,26 +78,27 @@ window.RealtimeSync = {
     });
   },
 
-  async pushState(payload) {
-    if (this.client && this.isOnline) {
-      const dbPayload = {
-        id: ROW_ID,
-        updated_at: new Date().toISOString()
-      };
-      if (payload.pelajaran) dbPayload.pelajaran = payload.pelajaran;
-      if (payload.userData) dbPayload.user_data = payload.userData;
-      if (payload.fitur) dbPayload.fitur = payload.fitur;
-      if (payload.akademik) dbPayload.akademik = payload.akademik;
+  async pushState(payload = {}) {
+    const rowData = {
+      id: ROW_ID,
+      pelajaran: payload.pelajaran ?? (window.SavePelajaran ? window.SavePelajaran.load() : null),
+      user_data: payload.user_data ?? payload.userData ?? (window.SaveUser ? window.SaveUser.load() : null),
+      fitur: payload.fitur ?? (window.SaveFitur ? window.SaveFitur.load() : null),
+      akademik: payload.akademik ?? (window.SaveAkademik ? window.SaveAkademik.load() : null),
+      updated_at: new Date().toISOString()
+    };
 
+    if (this.client && this.isOnline) {
       const { error } = await this.client
         .from("tholabul_ilmi_state")
-        .upsert(dbPayload, { onConflict: "id" });
-
-      if (error) console.warn("Gagal push ke Supabase:", error.message);
+        .upsert(rowData, { onConflict: "id" });
+      if (error) {
+        console.error("Gagal push ke Supabase:", error);
+      }
     }
 
-    if (this.localChannel) {
-      this.localChannel.postMessage({ type: "SYNC_STATE", payload });
+    if (this.channel) {
+      this.channel.postMessage({ type: "SYNC_STATE", payload: rowData });
     }
     this.updateStatusBadge();
   },
@@ -120,8 +119,3 @@ window.RealtimeSync = {
 window.addEventListener("DOMContentLoaded", () => {
   window.RealtimeSync.init();
 });
-
-
-
-
-
