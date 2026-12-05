@@ -16,6 +16,26 @@ const STORAGE_KEYS = {
 
 window.STORAGE_KEYS = STORAGE_KEYS;
 
+function triggerAppRender() {
+  if (typeof App !== "undefined" && typeof App.render === "function") {
+    App.render();
+  } else if (window.App && typeof window.App.render === "function") {
+    window.App.render();
+  } else if (window.AppController && typeof window.AppController.render === "function") {
+    window.AppController.render();
+  }
+}
+
+function triggerAppToast(msg, color = "blue") {
+  if (typeof App !== "undefined" && typeof App.toast === "function") {
+    App.toast(msg, color);
+  } else if (window.App && typeof window.App.toast === "function") {
+    window.App.toast(msg, color);
+  } else if (window.AppController && typeof window.AppController.toast === "function") {
+    window.AppController.toast(msg, color);
+  }
+}
+
 window.RealtimeSync = {
   isOnline: navigator.onLine,
   client: null,
@@ -30,13 +50,17 @@ window.RealtimeSync = {
     try {
       this.channel = new BroadcastChannel("tholabul_ilmi_sync_v7");
       this.channel.onmessage = (ev) => {
-        if (ev?.data?.type === "SYNC_ALL" && window.App && typeof window.App.render === "function") {
-          window.App.render();
+        if (ev?.data?.type === "SYNC_ALL") {
+          triggerAppRender();
         }
       };
     } catch (e) {}
 
-    if (SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 10 && !SUPABASE_ANON_KEY.includes("sb_publishable_9fD9NnZAelIYpSmE3Zlo_A_c70_Gfrx")) {
+    if (
+      SUPABASE_URL.startsWith("https://") &&
+      SUPABASE_ANON_KEY.length > 10 &&
+      !SUPABASE_ANON_KEY.includes("KEY_SUPABASE_ANDA")
+    ) {
       try {
         this.client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
           auth: { persistSession: false, autoRefreshToken: false }
@@ -93,9 +117,7 @@ window.RealtimeSync = {
       if (row.fitur) localStorage.setItem(STORAGE_KEYS.FITUR, JSON.stringify(row.fitur));
       if (row.akademik) localStorage.setItem(STORAGE_KEYS.AKADEMIK, JSON.stringify(row.akademik));
       if (row.lembaga) localStorage.setItem(STORAGE_KEYS.LEMBAGA, JSON.stringify(row.lembaga));
-      if (window.App && typeof window.App.render === "function") {
-        window.App.render();
-      }
+      triggerAppRender();
     } finally {
       this._applyingRemote = false;
     }
@@ -105,17 +127,13 @@ window.RealtimeSync = {
     window.addEventListener("online", () => {
       this.isOnline = true;
       this.refreshBadge();
-      if (window.App && typeof window.App.toast === "function") {
-        App.toast("Terhubung kembali • Online Otomatis", "emerald");
-      }
+      triggerAppToast("Terhubung kembali • Online Otomatis", "emerald");
       this.pushToSupabase();
     });
     window.addEventListener("offline", () => {
       this.isOnline = false;
       this.refreshBadge();
-      if (window.App && typeof window.App.toast === "function") {
-        App.toast("Koneksi terputus • Offline (Cache Lokal)", "amber");
-      }
+      triggerAppToast("Koneksi terputus • Offline (Cache Lokal)", "amber");
     });
   },
 
@@ -159,9 +177,7 @@ window.RealtimeSync = {
     if (error) {
       this.cloudError = error.message || JSON.stringify(error);
       console.error("[DBSync] Gagal upsert ke shared_live_db:", error);
-      if (window.App && typeof window.App.toast === "function") {
-        App.toast(Sync gagal: , "red");
-      }
+      triggerAppToast(Sync gagal: , "red");
     } else {
       this.cloudError = "";
       console.log("[DBSync] Berhasil upsert shared_live_db:", payload.updated_at);
@@ -186,11 +202,94 @@ window.RealtimeSync = {
 };
 
 window.DBSync = {
-  loadAkademik() {
+  todayISO() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return ${y}--;
+  },
+
+  _readJson(key, fallback) {
     try {
-      const raw = localStorage.getItem(STORAGE_KEYS.AKADEMIK);
-      if (raw) return JSON.parse(raw);
-    } catch (e) {}
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  },
+
+  _writeJson(key, val, syncCloud = true) {
+    localStorage.setItem(key, JSON.stringify(val));
+    if (syncCloud && window.RealtimeSync) {
+      RealtimeSync.broadcast();
+    }
+  },
+
+  loadLembaga() {
+    return this._readJson(STORAGE_KEYS.LEMBAGA, {
+      nama: "Tholabul Ilmi",
+      tagline: "Mengaji & Les Membaca",
+      alamat: "",
+      kontak: ""
+    });
+  },
+
+  saveLembaga(data) {
+    this._writeJson(STORAGE_KEYS.LEMBAGA, data, true);
+  },
+
+  loadPelajaran() {
+    return this._readJson(STORAGE_KEYS.PELAJARAN, []);
+  },
+
+  savePelajaran(data) {
+    this._writeJson(STORAGE_KEYS.PELAJARAN, data, true);
+  },
+
+  loadUsers() {
+    return this._readJson(STORAGE_KEYS.USERS, { users: [], murid: [], pendaftaranPending: [], kelompok: [] });
+  },
+
+  saveUsers(data) {
+    this._writeJson(STORAGE_KEYS.USERS, data, true);
+  },
+
+  loadFitur() {
+    return this._readJson(STORAGE_KEYS.FITUR, {});
+  },
+
+  saveFitur(data) {
+    this._writeJson(STORAGE_KEYS.FITUR, data, true);
+  },
+
+  loadPref() {
+    return this._readJson(STORAGE_KEYS.PREF, {});
+  },
+
+  savePref(data) {
+    this._writeJson(STORAGE_KEYS.PREF, data, false);
+  },
+
+  getSession() {
+    return this._readJson(STORAGE_KEYS.SESSION, null);
+  },
+
+  setSession(session) {
+    if (session) {
+      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(session));
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+    }
+  },
+
+  loadAkademik() {
+    const raw = localStorage.getItem(STORAGE_KEYS.AKADEMIK);
+    if (raw) {
+      try {
+        return JSON.parse(raw);
+      } catch (e) {}
+    }
     const initial = {
       absensi: [],
       progress: [],
