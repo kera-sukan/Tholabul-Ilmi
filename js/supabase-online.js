@@ -8,6 +8,7 @@ window.RealtimeSync = {
   isOnline: navigator.onLine,
   client: null,
   channel: null,
+  lastCloudError: "",
 
   async init() {
     this.bindNetworkListeners();
@@ -19,19 +20,28 @@ window.RealtimeSync = {
     if (hasConfig) {
       try {
         this.client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
         const { data, error } = await this.client
           .from("tholabul_ilmi_state")
           .select("*")
           .eq("id", ROW_ID)
-          .single();
+          .maybeSingle();
 
-        if (!error && data && window.AppController) {
-          window.AppController.applyRemoteSnapshot({
-            pelajaran: data.pelajaran,
-            userData: data.user_data,
-            fitur: data.fitur,
-            akademik: data.akademik
-          });
+        if (error) {
+          this.lastCloudError = error.message || "Gagal baca tabel";
+          console.error("Gagal baca shared_live_db:", error);
+        } else if (data && window.AppController) {
+          const hasRemoteData = data.pelajaran || data.user_data || data.fitur || data.akademik;
+          if (hasRemoteData) {
+            window.AppController.applyRemoteSnapshot({
+              pelajaran: data.pelajaran,
+              userData: data.user_data,
+              fitur: data.fitur,
+              akademik: data.akademik
+            });
+          } else {
+            await this.pushState();
+          }
         }
 
         this.client
@@ -53,6 +63,7 @@ window.RealtimeSync = {
           )
           .subscribe();
       } catch (err) {
+        this.lastCloudError = err?.message || String(err);
         console.warn("Mode cache lokal aktif:", err);
       }
     }
@@ -92,8 +103,15 @@ window.RealtimeSync = {
       const { error } = await this.client
         .from("tholabul_ilmi_state")
         .upsert(rowData, { onConflict: "id" });
+
       if (error) {
+        this.lastCloudError = error.message || JSON.stringify(error);
         console.error("Gagal push ke Supabase:", error);
+        if (window.AppController) {
+          window.AppController.toast(`Sync Cloud gagal: ${this.lastCloudError}`, "red");
+        }
+      } else {
+        this.lastCloudError = "";
       }
     }
 
@@ -106,9 +124,12 @@ window.RealtimeSync = {
   updateStatusBadge() {
     const badge = document.getElementById("online-status-badge");
     if (!badge) return;
-    if (this.isOnline) {
+    if (this.isOnline && !this.lastCloudError) {
       badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200";
       badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 online-dot"></span> Online Otomatis`;
+    } else if (this.isOnline && this.lastCloudError) {
+      badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200";
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span> Cek RLS / Key`;
     } else {
       badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200";
       badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> Offline (Cache Lokal)`;
