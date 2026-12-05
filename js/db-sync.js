@@ -1,7 +1,7 @@
 ﻿import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
 const SUPABASE_URL = "https://rtsmbqskedqkjpwuecug.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_9fD9NnZAelIYpSmE3Zlo_A_c70_Gfrx";
+const SUPABASE_ANON_KEY = "sb_publishable_9fD9NnZaEliYpSmE3Zlo_A_c70_Gfrx";
 const ROW_ID = "shared_live_db";
 
 const STORAGE_KEYS = {
@@ -50,17 +50,13 @@ window.RealtimeSync = {
     try {
       this.channel = new BroadcastChannel("tholabul_ilmi_sync_v7");
       this.channel.onmessage = (ev) => {
-        if (ev?.data?.type === "SYNC_ALL") {
+        if (ev && ev.data && ev.data.type === "SYNC_ALL") {
           triggerAppRender();
         }
       };
     } catch (e) {}
 
-    if (
-      SUPABASE_URL.startsWith("https://") &&
-      SUPABASE_ANON_KEY.length > 10 &&
-      !SUPABASE_ANON_KEY.includes("KEY_SUPABASE_ANDA")
-    ) {
+    if (SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 10) {
       try {
         this.client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
           auth: { persistSession: false, autoRefreshToken: false }
@@ -89,9 +85,9 @@ window.RealtimeSync = {
           .channel("tholabul_ilmi_state_live")
           .on(
             "postgres_changes",
-            { event: "*", schema: "public", table: "tholabul_ilmi_state", filter: id=eq. },
+            { event: "*", schema: "public", table: "tholabul_ilmi_state", filter: "id=eq." + ROW_ID },
             (payload) => {
-              if (payload?.new) {
+              if (payload && payload.new) {
                 this.applyRowToLocal(payload.new);
               }
             }
@@ -100,7 +96,7 @@ window.RealtimeSync = {
             console.log("[DBSync] Realtime status:", status);
           });
       } catch (err) {
-        this.cloudError = err?.message || String(err);
+        this.cloudError = (err && err.message) || String(err);
         console.warn("[DBSync] Fallback cache lokal:", err);
       }
     }
@@ -177,7 +173,7 @@ window.RealtimeSync = {
     if (error) {
       this.cloudError = error.message || JSON.stringify(error);
       console.error("[DBSync] Gagal upsert ke shared_live_db:", error);
-      triggerAppToast(Sync gagal: , "red");
+      triggerAppToast("Sync gagal: " + this.cloudError, "red");
     } else {
       this.cloudError = "";
       console.log("[DBSync] Berhasil upsert shared_live_db:", payload.updated_at);
@@ -190,13 +186,13 @@ window.RealtimeSync = {
     if (!el) return;
     if (this.isOnline && !this.cloudError) {
       el.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[10.5px] font-bold text-emerald-700";
-      el.innerHTML = <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 online-dot"></span> Online Otomatis;
+      el.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 online-dot"></span> Online Otomatis';
     } else if (this.isOnline && this.cloudError) {
       el.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 border border-red-200/80 text-[10.5px] font-bold text-red-700";
-      el.innerHTML = <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Cek RLS / Key;
+      el.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Cek RLS / Key';
     } else {
       el.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-[10.5px] font-bold text-amber-700";
-      el.innerHTML = <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Offline (Cache Lokal);
+      el.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Offline (Cache Lokal)';
     }
   }
 };
@@ -207,7 +203,7 @@ window.DBSync = {
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
-    return ${y}--;
+    return y + "-" + m + "-" + day;
   },
 
   _readJson(key, fallback) {
@@ -318,7 +314,7 @@ window.DBSync = {
     const ak = this.loadAkademik();
     ak.aktivitasLog = ak.aktivitasLog || [];
     ak.aktivitasLog.unshift({
-      id: LOG-,
+      id: "LOG-" + Date.now(),
       waktu: "Baru saja",
       aktor,
       aksi
