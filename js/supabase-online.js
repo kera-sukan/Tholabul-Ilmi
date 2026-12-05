@@ -1,7 +1,7 @@
 ﻿import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const SUPABASE_URL = "const SUPABASE_URL = "https://rtsmbqskedqkjpwuecug.supabase.co";";
-const SUPABASE_ANON_KEY = "sb_publishable_9fD9NnZAelIYpSmE3Zlo_A_c70_Gfrx";
+const SUPABASE_URL = "https://rtsmbqskedqkjpwuecug.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_9fD9NnZaEliYpSmE3Zlo_A_c70_Gfrx";
 const ROW_ID = "shared_live_db";
 
 window.RealtimeSync = {
