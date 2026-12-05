@@ -1,4 +1,4 @@
-﻿import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+﻿import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
 const SUPABASE_URL = "https://rtsmbqskedqkjpwuecug.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_9fD9NnZaEliYpSmE3Zlo_A_c70_Gfrx";
@@ -8,18 +8,32 @@ window.RealtimeSync = {
   isOnline: navigator.onLine,
   client: null,
   channel: null,
+  ready: false,
+  queuedPayload: null,
   lastCloudError: "",
 
   async init() {
     this.bindNetworkListeners();
+
+    this.channel = new BroadcastChannel("tholabul_ilmi_realtime_channel");
+    this.channel.onmessage = (event) => {
+      if (event.data && event.data.type === "SYNC_STATE" && window.AppController) {
+        window.AppController.applyRemoteSnapshot(event.data.payload);
+      }
+    };
+
     const hasConfig =
+      typeof SUPABASE_URL === "string" &&
       SUPABASE_URL.startsWith("https://") &&
-      !SUPABASE_URL.includes("ISI_PROJECT_URL") &&
-      !SUPABASE_ANON_KEY.includes("ISI_ANON_KEY");
+      typeof SUPABASE_ANON_KEY === "string" &&
+      SUPABASE_ANON_KEY.length > 10;
 
     if (hasConfig) {
       try {
-        this.client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        this.client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          auth: { persistSession: false, autoRefreshToken: false }
+        });
+        this.ready = true;
 
         const { data, error } = await this.client
           .from("tholabul_ilmi_state")
@@ -29,9 +43,9 @@ window.RealtimeSync = {
 
         if (error) {
           this.lastCloudError = error.message || "Gagal baca tabel";
-          console.error("Gagal baca shared_live_db:", error);
+          console.error("[SupabaseSync] Gagal baca shared_live_db:", error);
         } else if (data && window.AppController) {
-          const hasRemoteData = data.pelajaran || data.user_data || data.fitur || data.akademik;
+          const hasRemoteData = Boolean(data.pelajaran || data.user_data || data.fitur || data.akademik);
           if (hasRemoteData) {
             window.AppController.applyRemoteSnapshot({
               pelajaran: data.pelajaran,
@@ -39,9 +53,16 @@ window.RealtimeSync = {
               fitur: data.fitur,
               akademik: data.akademik
             });
-          } else {
-            await this.pushState();
+          } else if (this.queuedPayload) {
+            await this.pushState(this.queuedPayload);
+            this.queuedPayload = null;
           }
+        }
+
+        if (this.queuedPayload) {
+          const pending = this.queuedPayload;
+          this.queuedPayload = null;
+          await this.pushState(pending);
         }
 
         this.client
@@ -61,19 +82,15 @@ window.RealtimeSync = {
               }
             }
           )
-          .subscribe();
+          .subscribe((status) => {
+            console.log("[SupabaseSync] Status realtime:", status);
+          });
       } catch (err) {
         this.lastCloudError = err?.message || String(err);
-        console.warn("Mode cache lokal aktif:", err);
+        console.warn("[SupabaseSync] Mode cache lokal aktif:", err);
       }
     }
 
-    this.channel = new BroadcastChannel("tholabul_ilmi_realtime_channel");
-    this.channel.onmessage = (event) => {
-      if (event.data && event.data.type === "SYNC_STATE" && window.AppController) {
-        window.AppController.applyRemoteSnapshot(event.data.payload);
-      }
-    };
     this.updateStatusBadge();
   },
 
@@ -89,8 +106,8 @@ window.RealtimeSync = {
     });
   },
 
-  async pushState(payload = {}) {
-    const rowData = {
+  buildRowData(payload = {}) {
+    return {
       id: ROW_ID,
       pelajaran: payload.pelajaran ?? (window.SavePelajaran ? window.SavePelajaran.load() : null),
       user_data: payload.user_data ?? payload.userData ?? (window.SaveUser ? window.SaveUser.load() : null),
@@ -98,26 +115,42 @@ window.RealtimeSync = {
       akademik: payload.akademik ?? (window.SaveAkademik ? window.SaveAkademik.load() : null),
       updated_at: new Date().toISOString()
     };
+  },
 
-    if (this.client && this.isOnline) {
-      const { error } = await this.client
-        .from("tholabul_ilmi_state")
-        .upsert(rowData, { onConflict: "id" });
-
-      if (error) {
-        this.lastCloudError = error.message || JSON.stringify(error);
-        console.error("Gagal push ke Supabase:", error);
-        if (window.AppController) {
-          window.AppController.toast(`Sync Cloud gagal: ${this.lastCloudError}`, "red");
-        }
-      } else {
-        this.lastCloudError = "";
-      }
-    }
+  async pushState(payload = {}) {
+    const rowData = this.buildRowData(payload);
 
     if (this.channel) {
       this.channel.postMessage({ type: "SYNC_STATE", payload: rowData });
     }
+
+    if (!this.client || !this.ready) {
+      this.queuedPayload = rowData;
+      this.updateStatusBadge();
+      return;
+    }
+
+    if (!this.isOnline) {
+      this.queuedPayload = rowData;
+      this.updateStatusBadge();
+      return;
+    }
+
+    const { error } = await this.client
+      .from("tholabul_ilmi_state")
+      .upsert(rowData, { onConflict: "id" });
+
+    if (error) {
+      this.lastCloudError = error.message || JSON.stringify(error);
+      console.error("[SupabaseSync] Gagal upsert ke Supabase:", error);
+      if (window.AppController) {
+        window.AppController.toast(`Sync Cloud gagal: ${this.lastCloudError}`, "red");
+      }
+    } else {
+      this.lastCloudError = "";
+      console.log("[SupabaseSync] Berhasil upsert ke shared_live_db jam", rowData.updated_at);
+    }
+
     this.updateStatusBadge();
   },
 
