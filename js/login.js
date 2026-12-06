@@ -1,139 +1,124 @@
-﻿window.LoginModule = {
-  mode: "login",
-  render() {
-    const nextId = window.SaveUser.generateNextMuridId();
+﻿window.LoginView = {
+  showDemoBox: false,
+  showPin: false,
+  showHelp: false,
+
+  toggleDemo() {
+    this.showDemoBox = !this.showDemoBox;
+    if (window.AppController && typeof window.AppController.render === "function") {
+      window.AppController.render(false);
+    }
+  },
+
+  togglePin() {
+    this.showPin = !this.showPin;
+    if (window.AppController && typeof window.AppController.render === "function") {
+      window.AppController.render(false);
+    }
+  },
+
+  toggleHelp() {
+    this.showHelp = !this.showHelp;
+    if (window.AppController && typeof window.AppController.render === "function") {
+      window.AppController.render(false);
+    }
+  },
+
+  render(state) {
+    const mode = state.authTab || "login";
+    const statusBadge = document.getElementById("online-status-badge")
+      ? ""
+      : `<span id="online-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Online Otomatis</span>`;
+
     return `
-      <div class="login-container p-4 sm:p-6 pt-6 sm:pt-8 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-2xl hero-gradient text-white flex items-center justify-center shadow-md shrink-0">
-              <i data-lucide="book-open-check" class="w-5 h-5"></i>
+      <div class="min-h-screen bg-gradient-to-b from-[#EEF4FF] to-[#F8FAFC] p-4 pb-10">
+        <div class="max-w-[420px] mx-auto space-y-4">
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+                <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h1 class="text-base font-extrabold text-slate-900 leading-tight">Tholabul Ilmi</h1>
+                <p class="text-xs text-slate-500">Mengaji &amp; Les Membaca</p>
+              </div>
             </div>
-            <div>
-              <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">Tholabul Ilmi</h1>
-              <p class="text-[11px] text-slate-500 font-medium">Mengaji & Les Membaca</p>
-            </div>
+            ${statusBadge}
           </div>
-          <span id="online-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 online-dot"></span> Online Otomatis
-          </span>
-        </div>
 
-        <div class="bg-white p-1.5 rounded-full border border-slate-200 grid grid-cols-2 gap-1 shadow-sm max-w-md">
-          <button onclick="LoginModule.setMode('login')" class="py-2 rounded-full text-xs font-bold transition ${this.mode === 'login' ? 'bg-blue-600 text-white shadow' : 'text-slate-600'}">Masuk Akun</button>
-          <button onclick="LoginModule.setMode('daftar')" class="py-2 rounded-full text-xs font-bold transition ${this.mode === 'daftar' ? 'bg-blue-600 text-white shadow' : 'text-slate-600'}">Daftar Wali Baru</button>
-        </div>
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+            <button type="button" onclick="AppController.setAuthTab('login')" class="py-2.5 rounded-xl text-xs font-extrabold transition ${mode === "login" ? "bg-blue-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-50"}">Masuk Akun</button>
+            <button type="button" onclick="AppController.setAuthTab('register')" class="py-2.5 rounded-xl text-xs font-extrabold transition ${mode === "register" ? "bg-blue-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-50"}">Daftar Wali Baru</button>
+          </div>
 
-        ${this.mode === "login" ? this.renderLoginForm() : this.renderDaftarForm(nextId)}
+          ${mode === "login" ? `
+            <form onsubmit="AppController.handleLogin(event)" class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Selamat Datang Kembali</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Masukkan ID / Username dan PIN (4–6 karakter)</p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">ID / Username</label>
+                <input name="loginId" type="text" required placeholder="Masukkan ID atau Username" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 text-sm text-slate-800 focus:outline-none focus:border-blue-600 focus:bg-white" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">PIN (4–6 Karakter)</label>
+                <div class="relative">
+                  <input name="loginPin" type="${this.showPin ? "text" : "password"}" minlength="4" maxlength="6" required placeholder="••••" class="w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-200 bg-slate-50/60 text-sm text-slate-800 focus:outline-none focus:border-blue-600 focus:bg-white" />
+                  <button type="button" onclick="LoginView.togglePin()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-blue-600 px-1.5 py-1">${this.showPin ? "Sembunyi" : "Lihat"}</button>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-extrabold shadow-sm transition">
+                Masuk Sekarang →
+              </button>
+
+              <div class="flex items-center justify-between text-xs pt-1">
+                <span class="text-slate-500">Lupa ID atau PIN?</span>
+                <button type="button" onclick="LoginView.toggleHelp()" class="font-extrabold text-blue-600 hover:underline">Bantuan Lupa ID / PIN</button>
+              </div>
+
+              ${this.showHelp ? `
+                <div class="p-3 rounded-2xl bg-blue-50/80 border border-blue-100 text-xs text-slate-700 leading-relaxed">
+                  Hubungi Pengajar atau Admin lembaga untuk memeriksa ID/Username atau melakukan reset PIN (4–6 karakter).
+                </div>
+              ` : ""}
+            </form>
+
+            <div class="bg-white/90 rounded-2xl p-3.5 border border-slate-200/80">
+              <button type="button" onclick="LoginView.toggleDemo()" class="w-full flex items-center justify-between text-xs font-bold text-slate-600">
+                <span>Mode Uji Coba (Pengembangan)</span>
+                <span class="text-blue-600 font-extrabold">${this.showDemoBox ? "Tutup" : "Tampilkan"}</span>
+              </button>
+              ${this.showDemoBox ? `
+                <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-100 text-left">
+                  <button type="button" onclick="AppController.quickLogin('ADM01','1234')" class="p-2.5 rounded-xl bg-blue-50 text-blue-800 text-xs font-bold">Admin (ADM01)<span class="block text-[10px] font-normal text-blue-600">PIN: 1234</span></button>
+                  <button type="button" onclick="AppController.quickLogin('GRU01','1234')" class="p-2.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold">Guru (GRU01)<span class="block text-[10px] font-normal text-emerald-600">PIN: 1234</span></button>
+                  <button type="button" onclick="AppController.quickLogin('WLI02','1234')" class="p-2.5 rounded-xl bg-purple-50 text-purple-800 text-xs font-bold">Wali (WLI02)<span class="block text-[10px] font-normal text-purple-600">PIN: 1234</span></button>
+                  <button type="button" onclick="AppController.quickLogin('WLI03','1234')" class="p-2.5 rounded-xl bg-amber-50 text-amber-800 text-xs font-bold">Wali (WLI03)<span class="block text-[10px] font-normal text-amber-600">PIN: 1234</span></button>
+                </div>
+              ` : ""}
+            </div>
+          ` : `
+            <form onsubmit="AppController.handleRegister(event)" class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+              <h2 class="text-base font-extrabold text-slate-900">Pendaftaran Calon Wali Murid</h2>
+              <input name="waliName" type="text" required placeholder="Nama Wali (Ibu / Bapak)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              <input name="muridName" type="text" required placeholder="Nama Murid" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              <input name="kelasSekolah" type="text" required placeholder="Kelas - Sekolah" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              <input name="noHp" type="tel" required placeholder="No. Handphone / WhatsApp" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              <select name="pelajaran" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                <option value="Mengaji">Mengaji (Iqro / Al-Qur'an)</option>
+                <option value="Les Membaca">Les Membaca</option>
+                <option value="Keduanya">Mengaji &amp; Les Membaca</option>
+              </select>
+              <input name="pin" type="password" minlength="4" maxlength="6" required placeholder="Buat PIN (4–6 karakter)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              <button type="submit" class="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-extrabold">Kirim Pendaftaran</button>
+            </form>
+          `}
+        </div>
       </div>
     `;
-  },
-  renderLoginForm() {
-    return `
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-        <div class="card-soft p-5 space-y-4">
-          <div>
-            <h2 class="text-base font-extrabold text-slate-900">Selamat Datang Kembali</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Masukkan ID / Username dan PIN (4–6 karakter)</p>
-          </div>
-          <form onsubmit="LoginModule.handleLogin(event)" class="space-y-3.5">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">ID / Username</label>
-              <input id="login-id" type="text" required placeholder="Contoh: ADM01 / GRU01 / WLI02" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">PIN (4–6 Karakter)</label>
-              <input id="login-pin" type="password" minlength="4" maxlength="6" required placeholder="••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold tracking-widest focus:outline-none focus:border-blue-500" />
-            </div>
-            <button type="submit" class="w-full py-3 rounded-xl hero-gradient text-white font-bold text-sm shadow-lg shadow-blue-500/25">Masuk Sekarang</button>
-          </form>
-          <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span class="text-slate-500">Lupa ID atau PIN?</span>
-            <button onclick="LoginModule.lupaPinInfo()" class="font-bold text-blue-600 hover:underline">Bantuan Lupa ID / PIN</button>
-          </div>
-        </div>
-
-        <div class="card-soft p-4 sm:p-5 space-y-2.5">
-          <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Akses Cepat Uji Coba (PIN: 1234)</p>
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="LoginModule.quickLogin('ADM01','1234')" class="p-2.5 rounded-xl bg-blue-50 text-blue-700 text-left border border-blue-100"><div class="text-xs font-extrabold">Admin (ADM01)</div><div class="text-[10px] opacity-80">Kelola Lembaga</div></button>
-            <button onclick="LoginModule.quickLogin('GRU01','1234')" class="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-left border border-emerald-100"><div class="text-xs font-extrabold">Guru (GRU01)</div><div class="text-[10px] opacity-80">Absen & Progress</div></button>
-            <button onclick="LoginModule.quickLogin('WLI02','1234')" class="p-2.5 rounded-xl bg-purple-50 text-purple-700 text-left border border-purple-100"><div class="text-xs font-extrabold">Orang Tua (WLI02)</div><div class="text-[10px] opacity-80">Program Mengaji</div></button>
-            <button onclick="LoginModule.quickLogin('WLI03','1234')" class="p-2.5 rounded-xl bg-amber-50 text-amber-700 text-left border border-amber-100"><div class="text-xs font-extrabold">Orang Tua (WLI03)</div><div class="text-[10px] opacity-80">Les Membaca</div></button>
-          </div>
-        </div>
-      </div>
-    `;
-  },
-  renderDaftarForm(nextId) {
-    return `
-      <form onsubmit="LoginModule.handleDaftar(event)" class="card-soft p-5 space-y-3.5 max-w-xl">
-        <div>
-          <h2 class="text-base font-extrabold text-slate-900">Pendaftaran Akun Orang Tua / Wali</h2>
-          <p class="text-xs text-slate-500">Data akan masuk antrean verifikasi Admin.</p>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">Nama Orang Tua / Wali</label><input id="reg-wali" type="text" required placeholder="Nama Orang Tua" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" /></div>
-          <div><label class="block text-xs font-bold text-slate-700 mb-1">Status</label><select id="reg-status-wali" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"><option value="Ibu">Ibu</option><option value="Bapak">Bapak</option></select></div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">Nama Murid</label><input id="reg-murid" type="text" required placeholder="Nama Lengkap Anak" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" /></div>
-          <div><label class="block text-xs font-bold text-slate-700 mb-1">ID Otomatis</label><input type="text" value="${nextId}" readonly class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-100 text-xs font-extrabold text-blue-700" /></div>
-        </div>
-        <div><label class="block text-xs font-bold text-slate-700 mb-1">Kelas - Sekolah</label><input id="reg-kelas" type="text" required placeholder="Contoh: Kelas 1 - SDN 02" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" /></div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Pilihan Pelajaran</label>
-          <div class="grid grid-cols-2 gap-2">
-            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer"><input type="checkbox" name="reg-plj" value="Mengaji" checked class="accent-blue-600" /> Mengaji</label>
-            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer"><input type="checkbox" name="reg-plj" value="Les Membaca" class="accent-blue-600" /> Les Membaca</label>
-          </div>
-        </div>
-        <div><label class="block text-xs font-bold text-slate-700 mb-1">No. Handphone (WhatsApp)</label><input id="reg-hp" type="tel" required placeholder="08xxxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" /></div>
-        <button type="submit" class="w-full py-3 rounded-xl hero-gradient text-white font-bold text-sm shadow-lg shadow-blue-500/25">Daftar & Tunggu Penerimaan Admin</button>
-      </form>
-    `;
-  },
-  setMode(m) { this.mode = m; window.AppController.render(true); },
-  quickLogin(id, pin) {
-    const user = window.SaveUser.load().users.find(u => u.id.toLowerCase() === id.toLowerCase() && u.pin === pin);
-    if (user) window.AppController.loginSuccess(user);
-  },
-  handleLogin(e) {
-    e.preventDefault();
-    const id = document.getElementById("login-id").value.trim();
-    const pin = document.getElementById("login-pin").value.trim();
-    const db = window.SaveUser.load();
-    if (db.pendaftaranPending.some(p => p.idMurid.toLowerCase() === id.toLowerCase())) {
-      window.AppController.toast("Pendaftaran masih menunggu penerimaan Admin.", "amber");
-      return;
-    }
-    const user = db.users.find(u => u.id.toLowerCase() === id.toLowerCase() && u.pin === pin);
-    if (!user) {
-      window.AppController.toast("ID/Username atau PIN (4-6 karakter) tidak cocok.", "red");
-      return;
-    }
-    window.AppController.loginSuccess(user);
-  },
-  handleDaftar(e) {
-    e.preventDefault();
-    const checked = Array.from(document.querySelectorAll("input[name='reg-plj']:checked")).map(el => el.value);
-    if (checked.length === 0) {
-      window.AppController.toast("Pilih minimal 1 pelajaran.", "amber");
-      return;
-    }
-    const newId = window.SaveUser.daftarMandiri({
-      namaWali: document.getElementById("reg-wali").value.trim(),
-      statusWali: document.getElementById("reg-status-wali").value,
-      namaMurid: document.getElementById("reg-murid").value.trim(),
-      kelasSekolah: document.getElementById("reg-kelas").value.trim(),
-      pelajaran: checked,
-      hp: document.getElementById("reg-hp").value.trim()
-    });
-    window.AppController.toast(`Berhasil daftar! ID Murid: ${newId}`, "emerald");
-    this.mode = "login";
-    window.AppController.render(true);
-  },
-  lupaPinInfo() {
-    window.AppController.toast("Hubungi Pengajar / Admin untuk bantuan lupa ID atau reset PIN (4–6 karakter).", "blue");
   }
 };
