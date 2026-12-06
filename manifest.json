@@ -1,0 +1,19 @@
+﻿{
+  "name": "Tholabul Ilmi",
+  "short_name": "Tholabul Ilmi",
+  "description": "Aplikasi pencatatan bimbingan belajar, mengaji, dan les membaca",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EEF5FF",
+  "theme_color": "#1E6BFF",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3135/3135755.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
