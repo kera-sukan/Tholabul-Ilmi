@@ -4,12 +4,6 @@ const SUPABASE_URL = "https://rtsmbqskedqkjpwuecug.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_9fD9NnZAelIYpSmE3Zlo_A_c70_Gfrx";
 const ROW_ID = "shared_live_db";
 
-function triggerAppRender() {
-  if (window.AppController && typeof window.AppController.render === "function") {
-    window.AppController.render(false);
-  }
-}
-
 function triggerAppToast(msg, color = "blue") {
   if (window.AppController && typeof window.AppController.toast === "function") {
     window.AppController.toast(msg, color);
@@ -31,7 +25,12 @@ window.RealtimeSync = {
       this.channel = new BroadcastChannel("tholabul_ilmi_realtime_channel");
       this.channel.onmessage = (ev) => {
         if (ev && ev.data && ev.data.type === "SYNC_STATE" && window.AppController) {
-          window.AppController.applyRemoteSnapshot(ev.data.payload);
+          this._applyingRemote = true;
+          try {
+            window.AppController.applyRemoteSnapshot(ev.data.payload);
+          } finally {
+            this._applyingRemote = false;
+          }
         }
       };
     } catch (e) {}
@@ -149,6 +148,7 @@ window.RealtimeSync = {
         triggerAppToast("Sync Cloud gagal: " + this.cloudError, "red");
       } else {
         this.cloudError = "";
+        console.log("[DBSync] Berhasil upsert shared_live_db:", rowData.updated_at);
       }
     }
 
@@ -168,7 +168,6 @@ window.RealtimeSync = {
       badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200";
       badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> Offline (Cache Lokal)`;
     }
-    triggerAppRender();
   }
 };
 
