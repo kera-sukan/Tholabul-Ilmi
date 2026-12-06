@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
+  <meta name="theme-color" content="#1E6BFF" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <title>Tholabul Ilmi — Manajemen Mengaji & Les Membaca</title>
+  <link rel="manifest" href="manifest.json?v=20261206_142749" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/desain.css?v=20261206_141413" />
+  <link rel="stylesheet" href="css/desain.css?v=20261206_142749" />
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
   <div id="app-shell" class="app-shell">
@@ -16,14 +18,21 @@
     <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[420px] pointer-events-none space-y-2"></div>
   </div>
 
-  <script type="module" src="js/db-sync.js?v=20261206_141413"></script>
-  <script src="js/save-pelajaran.js?v=20261206_141413"></script>
-  <script src="js/save-user.js?v=20261206_141413"></script>
-  <script src="js/save-fitur.js?v=20261206_141413"></script>
-  <script src="js/save-absensi-progress.js?v=20261206_141413"></script>
-  <script src="js/login.js?v=20261206_141413"></script>
-  <script src="js/beranda.js?v=20261206_141413"></script>
-  <script src="js/kelola-profil.js?v=20261206_141413"></script>
-  <script src="js/app.js?v=20261206_141413"></script>
+  <script type="module" src="js/db-sync.js?v=20261206_142749"></script>
+  <script src="js/save-pelajaran.js?v=20261206_142749"></script>
+  <script src="js/save-user.js?v=20261206_142749"></script>
+  <script src="js/save-fitur.js?v=20261206_142749"></script>
+  <script src="js/save-absensi-progress.js?v=20261206_142749"></script>
+  <script src="js/login.js?v=20261206_142749"></script>
+  <script src="js/beranda.js?v=20261206_142749"></script>
+  <script src="js/kelola-profil.js?v=20261206_142749"></script>
+  <script src="js/app.js?v=20261206_142749"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js?v=20261206_142749").catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>

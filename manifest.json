@@ -1,9 +1,9 @@
 ﻿{
   "name": "Tholabul Ilmi",
   "short_name": "Tholabul Ilmi",
-  "description": "Aplikasi pencatatan bimbingan belajar, mengaji, dan les membaca",
-  "start_url": "./",
-  "scope": "./",
+  "description": "Aplikasi pencatatan bimbingan belajar, mengaji, dan les membaca Tholabul Ilmi.",
+  "start_url": "/Tholabul-Ilmi/",
+  "scope": "/Tholabul-Ilmi/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#EEF5FF",
