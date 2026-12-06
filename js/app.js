@@ -12,7 +12,7 @@
     if (saved) this.currentUser = JSON.parse(saved);
     this.bindZoomScaleListener();
     this.updateTabScale();
-    this.render(false);
+    ((this && typeof this.render === "function") ? this.render(false);
   },
 
   bindZoomScaleListener() {
@@ -42,13 +42,13 @@
     this.activeTab = "beranda";
     window.PanelModule.menuActiveModul = null;
     window.PanelModule.syncDraftAbsensi(user);
-    this.render(true);
+    ((this && typeof this.render === "function") ? this.render(true);
   },
 
   logout() {
     this.currentUser = null;
     sessionStorage.removeItem(this.SESSION_KEY);
-    this.render(true);
+    ((this && typeof this.render === "function") ? this.render(true);
   },
 
   switchTab(tab) {
@@ -60,12 +60,12 @@
     this.showNotifPopup = false;
     if (tab !== "menu") window.PanelModule.menuActiveModul = null;
     if (tab === "absensi" && this.currentUser) window.PanelModule.syncDraftAbsensi(this.currentUser);
-    this.render(true);
+    ((this && typeof this.render === "function") ? this.render(true);
   },
 
   toggleNotif() {
     this.showNotifPopup = !this.showNotifPopup;
-    this.render(false);
+    ((this && typeof this.render === "function") ? this.render(false);
   },
 
   applyRemoteSnapshot(remote) {
@@ -74,7 +74,7 @@
     if (remote.userData) window.SaveUser.save(remote.userData, true);
     if (remote.fitur) window.SaveFitur.save(remote.fitur, true);
     if (remote.akademik) window.SaveAkademik.save(remote.akademik, true);
-    this.render(false);
+    ((this && typeof this.render === "function") ? this.render(false);
   },
 
   pushAllToCloud() {
@@ -109,7 +109,7 @@
       if (!root) return;
 
       if (!this.currentUser) {
-        root.innerHTML = window.LoginModule.render();
+        root.innerHTML = ((window.LoginModule && typeof window.LoginModule.render === "function") ? window.LoginModule.render();
         if (window.lucide) lucide.createIcons();
         if (window.RealtimeSync) window.RealtimeSync.updateStatusBadge();
         if (shouldScrollTop) this.resetScrollTop();
@@ -125,7 +125,7 @@
         : "Hai, Orang Tua!";
 
       let mainContent = "";
-      if (this.activeTab === "beranda") mainContent = window.BerandaModule.render(this.currentUser);
+      if (this.activeTab === "beranda") mainContent = ((window.BerandaModule && typeof window.BerandaModule.render === "function") ? window.BerandaModule.render(this.currentUser);
       else if (this.activeTab === "absensi") mainContent = window.PanelModule.renderAbsensi(this.currentUser);
       else if (this.activeTab === "menu") mainContent = window.PanelModule.renderMenu(this.currentUser);
       else if (this.activeTab === "data") mainContent = window.PanelModule.renderData(this.currentUser);
@@ -219,3 +219,4 @@
 window.addEventListener("DOMContentLoaded", () => {
   window.AppController.init();
 });
+
