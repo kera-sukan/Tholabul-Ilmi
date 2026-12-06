@@ -2,32 +2,27 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tholabul Ilmi — Manajemen Mengaji &amp; Les Membaca</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%231E6BFF%27/%3E%3Ctext x=%2750%25%27 y=%2756%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2734%27 fill=%27white%27%3ETI%3C/text%3E%3C/svg%3E" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
+  <title>Tholabul Ilmi — Manajemen Mengaji & Les Membaca</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/desain.css" />
 </head>
-<body>
-  <div id="app-shell" class="app-frame">
-    <div id="app-root"></div>
-    <div id="notif-layer"></div>
-    <div id="modal-layer"></div>
-    <div id="toast-layer" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-32px)] max-w-[400px] pointer-events-none space-y-2"></div>
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
+  <div id="app-shell" class="app-shell">
+    <div id="app-root" class="app-content-area"></div>
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[420px] pointer-events-none space-y-2"></div>
   </div>
 
-  <script type="module" src="js/db-sync.js"></script>
-  <script src="js/icons-illustrations.js"></script>
-  <script src="js/auth-views.js"></script>
-  <script src="js/modals-admin.js"></script>
-  <script src="js/main-views.js"></script>
+  <script type="module" src="js/firebase-online.js"></script>
+  <script src="js/save-pelajaran.js"></script>
+  <script src="js/save-user.js"></script>
+  <script src="js/save-fitur.js"></script>
+  <script src="js/save-absensi-progress.js"></script>
+  <script src="js/login.js"></script>
+  <script src="js/beranda.js"></script>
+  <script src="js/kelola-profil.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
-
-
-

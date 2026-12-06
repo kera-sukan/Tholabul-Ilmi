@@ -7,7 +7,9 @@
       guru_edit_absensi: true,
       wali_lihat_absensi: true,
       wali_lihat_progress: true,
-      wali_edit_profil: false
+      wali_edit_profil: false,
+      pref_ringkas_beranda: false,
+      pref_notifikasi_suara: true
     };
   },
   load() {

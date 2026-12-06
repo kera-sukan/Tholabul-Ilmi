@@ -1,38 +1,89 @@
 ﻿window.BerandaModule = {
+  detailFilter: null,
+
   render(user) {
     const userData = window.SaveUser.load();
     const akademik = window.SaveAkademik.load();
-    const muridList = user.role === "wali"
-      ? userData.murid.filter(m => m.waliId === user.id || m.id === user.muridId)
-      : userData.murid;
+    const fitur = window.SaveFitur.load();
+
+    let muridList = userData.murid;
+    if (user.role === "guru") {
+      muridList = userData.murid.filter(m => !m.guruId || m.guruId === user.id);
+    } else if (user.role === "wali") {
+      muridList = userData.murid.filter(m => m.waliId === user.id || m.id === user.muridId);
+    }
 
     const totalMengaji = muridList.filter(m => m.pelajaran.includes("Mengaji")).length;
     const totalBaca = muridList.filter(m => m.pelajaran.includes("Les Membaca")).length;
+    const pendingCount = user.role === "admin" ? userData.pendaftaranPending.length : 0;
+
     const recentProgress = user.role === "wali"
       ? akademik.progress.filter(p => muridList.some(m => m.id === p.muridId))
       : akademik.progress;
 
+    const labelPeran = user.role === "admin" ? "Administrator" : user.role === "guru" ? "Guru / Pengajar" : "Orang Tua";
+    const tugasSekarang = user.role === "admin"
+      ? (pendingCount > 0 ? `${pendingCount} pendaftaran menunggu persetujuan` : "Pantau rekap absensi & progres harian")
+      : user.role === "guru"
+      ? "Catat kehadiran & progres belajar murid hari ini"
+      : "Cek kehadiran & catatan belajar anak terbaru";
+
+    let rincianCards = "";
+    if (this.detailFilter === "murid") {
+      rincianCards = muridList.map(m => `<div class="p-2.5 rounded-xl bg-blue-50/70 border border-blue-100 text-xs flex justify-between"><span class="font-extrabold text-slate-800">${m.nama}</span><span class="text-blue-700 font-bold">${m.pelajaran.join(", ")}</span></div>`).join("") || `<p class="text-xs text-slate-400">Belum ada murid.</p>`;
+    } else if (this.detailFilter === "mengaji") {
+      rincianCards = muridList.filter(m => m.pelajaran.includes("Mengaji")).map(m => `<div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100 text-xs flex justify-between"><span class="font-extrabold text-slate-800">${m.nama}</span><span class="text-emerald-700 font-bold">${m.kelasSekolah}</span></div>`).join("") || `<p class="text-xs text-slate-400">Belum ada murid Mengaji.</p>`;
+    } else if (this.detailFilter === "baca") {
+      rincianCards = muridList.filter(m => m.pelajaran.includes("Les Membaca")).map(m => `<div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs flex justify-between"><span class="font-extrabold text-slate-800">${m.nama}</span><span class="text-indigo-700 font-bold">${m.kelasSekolah}</span></div>`).join("") || `<p class="text-xs text-slate-400">Belum ada murid Les Membaca.</p>`;
+    }
+
     return `
       <div class="p-4 space-y-4">
         <div class="hero-gradient rounded-3xl p-5 text-white shadow-lg shadow-blue-500/20">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-3">
             <div>
-              <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider">
-                ${user.role === 'admin' ? 'Administrator' : user.role === 'guru' ? 'Pengajar / Guru' : 'Wali Murid'}
-              </span>
-              <h2 class="text-lg font-extrabold mt-1.5">${user.nama}</h2>
-              <p class="text-xs text-blue-100 mt-0.5">ID: ${user.id} • Tholabul Ilmi Realtime</p>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider">${labelPeran}</span>
+              <h2 class="text-lg sm:text-xl font-extrabold mt-1.5">${user.nama}</h2>
+              <p class="text-xs text-blue-100 mt-0.5">${userData.lembaga.namaLembaga} • TA ${userData.lembaga.tahunAjaran}</p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
               <i data-lucide="graduation-cap" class="w-6 h-6 text-white"></i>
             </div>
           </div>
 
           <div class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-white/20 text-center">
-            <div><div class="text-lg font-extrabold">${muridList.length}</div><div class="text-[11px] text-blue-100">Murid Aktif</div></div>
-            <div><div class="text-lg font-extrabold">${totalMengaji}</div><div class="text-[11px] text-blue-100">Mengaji</div></div>
-            <div><div class="text-lg font-extrabold">${totalBaca}</div><div class="text-[11px] text-blue-100">Les Baca</div></div>
+            <button onclick="BerandaModule.toggleDetail('murid')" class="hover:bg-white/10 rounded-xl py-1.5 transition ${this.detailFilter === 'murid' ? 'bg-white/20' : ''}">
+              <div class="text-lg font-extrabold">${muridList.length}</div>
+              <div class="text-[11px] text-blue-100">Murid</div>
+            </button>
+            <button onclick="BerandaModule.toggleDetail('mengaji')" class="hover:bg-white/10 rounded-xl py-1.5 transition ${this.detailFilter === 'mengaji' ? 'bg-white/20' : ''}">
+              <div class="text-lg font-extrabold">${totalMengaji}</div>
+              <div class="text-[11px] text-blue-100">Mengaji</div>
+            </button>
+            <button onclick="BerandaModule.toggleDetail('baca')" class="hover:bg-white/10 rounded-xl py-1.5 transition ${this.detailFilter === 'baca' ? 'bg-white/20' : ''}">
+              <div class="text-lg font-extrabold">${totalBaca}</div>
+              <div class="text-[11px] text-blue-100">Les Baca</div>
+            </button>
           </div>
+        </div>
+
+        ${this.detailFilter ? `
+          <div class="card-soft p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold text-slate-800 uppercase">Rincian Statistik (${this.detailFilter})</h3>
+              <button onclick="BerandaModule.toggleDetail(null)" class="text-[11px] font-bold text-blue-600">Tutup</button>
+            </div>
+            <div class="space-y-1.5">${rincianCards}</div>
+          </div>
+        ` : ""}
+
+        <div class="card-soft p-4 space-y-2">
+          <div class="flex items-center gap-2 text-blue-700">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <h3 class="text-xs font-extrabold">Fokus Hari Ini</h3>
+          </div>
+          <p class="text-xs font-bold text-slate-800">${tugasSekarang}</p>
+          <p class="text-[11px] text-slate-500">Jadwal: ${userData.lembaga.hariJam}</p>
         </div>
 
         <div class="card-soft p-4">
@@ -41,21 +92,21 @@
             <button onclick="AppController.switchTab('absensi')" class="p-3 rounded-2xl bg-[#EBF3FF] text-blue-700 flex flex-col items-center gap-1.5">
               <i data-lucide="calendar-check" class="w-5 h-5"></i><span class="text-[11px] font-bold">Absensi</span>
             </button>
-            <button onclick="AppController.switchTab('kelola')" class="p-3 rounded-2xl bg-[#E6F9F1] text-emerald-700 flex flex-col items-center gap-1.5">
-              <i data-lucide="layout-grid" class="w-5 h-5"></i><span class="text-[11px] font-bold">${user.role === 'admin' ? 'Kelola' : user.role === 'guru' ? 'Input Nilai' : 'Progress'}</span>
+            <button onclick="AppController.switchTab('menu')" class="p-3 rounded-2xl bg-[#E6F9F1] text-emerald-700 flex flex-col items-center gap-1.5">
+              <i data-lucide="grid-2x2" class="w-5 h-5"></i><span class="text-[11px] font-bold">Menu</span>
             </button>
-            <button onclick="AppController.switchTab('profil')" class="p-3 rounded-2xl bg-[#F3EEFF] text-purple-700 flex flex-col items-center gap-1.5">
-              <i data-lucide="user-cog" class="w-5 h-5"></i><span class="text-[11px] font-bold">Profil</span>
+            <button onclick="AppController.switchTab('data')" class="p-3 rounded-2xl bg-[#F3EEFF] text-purple-700 flex flex-col items-center gap-1.5">
+              <i data-lucide="clipboard-list" class="w-5 h-5"></i><span class="text-[11px] font-bold">Data</span>
             </button>
           </div>
         </div>
 
         <div class="card-soft p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold text-slate-800">Laporan Progress Terbaru</h3>
-            <span class="text-[11px] font-bold text-blue-600">${recentProgress.length} Catatan</span>
+            <h3 class="text-xs font-extrabold text-slate-800">Perkembangan Murid & Aktivitas Terbaru</h3>
+            <span class="text-[11px] font-bold text-blue-600">${recentProgress.length} Laporan</span>
           </div>
-          ${recentProgress.length === 0 ? `<p class="text-xs text-slate-400 text-center py-4">Belum ada catatan progress.</p>` : recentProgress.slice(0, 5).map(p => {
+          ${recentProgress.length === 0 ? `<p class="text-xs text-slate-400 text-center py-4">Belum ada catatan progress.</p>` : recentProgress.slice(0, fitur.pref_ringkas_beranda ? 3 : 6).map(p => {
             const m = userData.murid.find(x => x.id === p.muridId);
             return `
               <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-start justify-between gap-2">
@@ -74,5 +125,10 @@
         </div>
       </div>
     `;
+  },
+
+  toggleDetail(key) {
+    this.detailFilter = this.detailFilter === key ? null : key;
+    window.AppController.render(false);
   }
 };
