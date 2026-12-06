@@ -1,10 +1,10 @@
 ﻿window.BerandaModule = {
   detailFilter: null,
+  periodeFilter: "Minggu Ini",
 
   render(user) {
     const userData = window.SaveUser.load();
     const akademik = window.SaveAkademik.load();
-    const fitur = window.SaveFitur.load();
 
     let muridList = userData.murid;
     if (user.role === "guru") {
@@ -21,107 +21,259 @@
       ? akademik.progress.filter(p => muridList.some(m => m.id === p.muridId))
       : akademik.progress;
 
-    const labelPeran = user.role === "admin" ? "Administrator" : user.role === "guru" ? "Guru / Pengajar" : "Orang Tua";
-    const tugasSekarang = user.role === "admin"
-      ? (pendingCount > 0 ? `${pendingCount} pendaftaran menunggu persetujuan` : "Pantau rekap absensi & progres harian")
-      : user.role === "guru"
-      ? "Catat kehadiran & progres belajar murid hari ini"
-      : "Cek kehadiran & catatan belajar anak terbaru";
+    const rekap = window.SaveAkademik.rekapPenilaian(recentProgress);
+    const pct = recentProgress.length > 0 ? Math.max(pctDefaultOrReal(rekap.persen), 0) : 85;
+    const labelCapaian = pct >= 85 ? "Sangat Baik!" : pct >= 70 ? "Perkembangan Baik" : "Perlu Pendampingan";
+
+    const heroNama = user.role === "wali" && muridList[0] ? muridList[0].nama : user.nama;
+    const heroSub = user.role === "wali" && muridList[0]
+      ? `${muridList[0].kelasSekolah} • Wali: ${user.nama}`
+      : `${user.jabatan || (user.role === "admin" ? "Administrator" : "Guru / Pengajar")} • ${userData.lembaga.namaLembaga}`;
+
+    const pengumumanTeks = pendingCount > 0
+      ? `${pendingCount} pendaftaran murid baru menunggu persetujuan Admin. Silakan tinjau pada menu.`
+      : `Jadwal belajar (${userData.lembaga.hariJam}) aktif untuk Tahun Ajaran ${userData.lembaga.tahunAjaran}.`;
 
     let rincianCards = "";
     if (this.detailFilter === "murid") {
-      rincianCards = muridList.map(m => `<div class="p-2.5 rounded-xl bg-blue-50/70 border border-blue-100 text-xs flex justify-between"><span class="font-extrabold text-slate-800">${m.nama}</span><span class="text-blue-700 font-bold">${m.pelajaran.join(", ")}</span></div>`).join("") || `<p class="text-xs text-slate-400">Belum ada murid.</p>`;
+      rincianCards = muridList.map(m => `<div class="p-2.5 rounded-2xl bg-blue-50/70 border border-blue-100 text-xs flex justify-between items-center"><span class="font-extrabold text-slate-800">${m.nama}</span><span class="text-blue-700 font-bold">${m.pelajaran.join(", ")}</span></div>`).join("") || `<p class="text-xs text-slate-400">Belum ada data murid.</p>`;
     } else if (this.detailFilter === "mengaji") {
-      rincianCards = muridList.filter(m => m.pelajaran.includes("Mengaji")).map(m => `<div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100 text-xs flex justify-between"><span class="font-extrabold text-slate-800">${m.nama}</span><span class="text-emerald-700 font-bold">${m.kelasSekolah}</span></div>`).join("") || `<p class="text-xs text-slate-400">Belum ada murid Mengaji.</p>`;
+      rincianCards = muridList.filter(m => m.pelajaran.includes("Mengaji")).map(m => `<div class="p-2.5 rounded-2xl bg-emerald-50/70 border border-emerald-100 text-xs flex justify-between items-center"><span class="font-extrabold text-slate-800">${m.nama}</span><span class="text-emerald-700 font-bold">${m.kelasSekolah}</span></div>`).join("") || `<p class="text-xs text-slate-400">Belum ada murid Mengaji.</p>`;
     } else if (this.detailFilter === "baca") {
-      rincianCards = muridList.filter(m => m.pelajaran.includes("Les Membaca")).map(m => `<div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs flex justify-between"><span class="font-extrabold text-slate-800">${m.nama}</span><span class="text-indigo-700 font-bold">${m.kelasSekolah}</span></div>`).join("") || `<p class="text-xs text-slate-400">Belum ada murid Les Membaca.</p>`;
+      rincianCards = muridList.filter(m => m.pelajaran.includes("Les Membaca")).map(m => `<div class="p-2.5 rounded-2xl bg-amber-50/70 border border-amber-100 text-xs flex justify-between items-center"><span class="font-extrabold text-slate-800">${m.nama}</span><span class="text-amber-700 font-bold">${m.kelasSekolah}</span></div>`).join("") || `<p class="text-xs text-slate-400">Belum ada murid Les Membaca.</p>`;
+    } else if (this.detailFilter === "capaian") {
+      rincianCards = `<div class="p-2.5 rounded-2xl bg-purple-50/70 border border-purple-100 text-xs flex justify-between items-center"><span class="font-extrabold text-slate-800">Total Penilaian Tercatat</span><span class="text-purple-700 font-bold">${rekap.total} Catatan (${pct}%)</span></div>`;
     }
 
-    return `
-      <div class="p-4 space-y-4">
-        <div class="hero-gradient rounded-3xl p-5 text-white shadow-lg shadow-blue-500/20">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider">${labelPeran}</span>
-              <h2 class="text-lg sm:text-xl font-extrabold mt-1.5">${user.nama}</h2>
-              <p class="text-xs text-blue-100 mt-0.5">${userData.lembaga.namaLembaga} • TA ${userData.lembaga.tahunAjaran}</p>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
-              <i data-lucide="graduation-cap" class="w-6 h-6 text-white"></i>
-            </div>
-          </div>
+    const circumference = 2 * Math.PI * 34;
+    const strokeDashoffset = circumference - (pct / 100) * circumference;
 
-          <div class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-white/20 text-center">
-            <button onclick="BerandaModule.toggleDetail('murid')" class="hover:bg-white/10 rounded-xl py-1.5 transition ${this.detailFilter === 'murid' ? 'bg-white/20' : ''}">
-              <div class="text-lg font-extrabold">${muridList.length}</div>
-              <div class="text-[11px] text-blue-100">Murid</div>
-            </button>
-            <button onclick="BerandaModule.toggleDetail('mengaji')" class="hover:bg-white/10 rounded-xl py-1.5 transition ${this.detailFilter === 'mengaji' ? 'bg-white/20' : ''}">
-              <div class="text-lg font-extrabold">${totalMengaji}</div>
-              <div class="text-[11px] text-blue-100">Mengaji</div>
-            </button>
-            <button onclick="BerandaModule.toggleDetail('baca')" class="hover:bg-white/10 rounded-xl py-1.5 transition ${this.detailFilter === 'baca' ? 'bg-white/20' : ''}">
-              <div class="text-lg font-extrabold">${totalBaca}</div>
-              <div class="text-[11px] text-blue-100">Les Baca</div>
+    return `
+      <div class="px-4 pt-2 pb-4 space-y-4">
+        <!-- Hero Card Biru -->
+        <div class="hero-card-ref rounded-[24px] p-4 text-white shadow-lg shadow-blue-500/20 flex items-center gap-3.5">
+          <div class="w-16 h-16 rounded-full bg-[#DCEAFF] border-2 border-white/70 flex items-center justify-center shrink-0 text-[#1D63FF] shadow-inner">
+            <i data-lucide="user-round" class="w-8 h-8"></i>
+          </div>
+          <div class="min-w-0 flex-1 z-10">
+            <h2 class="text-[17px] font-extrabold leading-snug truncate">${heroNama}</h2>
+            <p class="text-xs text-blue-100 font-medium truncate mt-0.5">${heroSub}</p>
+            <button onclick="AppController.switchTab('data')" class="mt-2.5 inline-flex items-center gap-1 px-3.5 py-1 rounded-full bg-white/20 hover:bg-white/30 text-[11px] font-bold text-white transition">
+              <span>Lihat Detail</span>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
             </button>
           </div>
+          <i data-lucide="graduation-cap" class="w-16 h-16 text-white/15 shrink-0 hidden sm:block"></i>
+        </div>
+
+        <!-- 4 Kartu Statistik Ringkas -->
+        <div class="grid grid-cols-4 gap-2">
+          <button onclick="BerandaModule.toggleDetail('murid')" class="stat-card-ref p-2.5 text-center flex flex-col items-center gap-1 hover:border-blue-300 transition ${this.detailFilter === 'murid' ? 'ring-2 ring-blue-500' : ''}">
+            <div class="w-7 h-7 rounded-xl bg-[#E8F1FF] text-[#2474FF] flex items-center justify-center">
+              <i data-lucide="users" class="w-4 h-4"></i>
+            </div>
+            <div class="text-[15px] font-extrabold text-slate-900 leading-tight">${muridList.length}</div>
+            <div class="text-[10px] font-semibold text-slate-500 leading-tight">Murid</div>
+          </button>
+
+          <button onclick="BerandaModule.toggleDetail('mengaji')" class="stat-card-ref p-2.5 text-center flex flex-col items-center gap-1 hover:border-emerald-300 transition ${this.detailFilter === 'mengaji' ? 'ring-2 ring-emerald-500' : ''}">
+            <div class="w-7 h-7 rounded-xl bg-[#E3F8EE] text-[#10B981] flex items-center justify-center">
+              <i data-lucide="book-open" class="w-4 h-4"></i>
+            </div>
+            <div class="text-[15px] font-extrabold text-slate-900 leading-tight">${totalMengaji}</div>
+            <div class="text-[10px] font-semibold text-slate-500 leading-tight">Mengaji</div>
+          </button>
+
+          <button onclick="BerandaModule.toggleDetail('baca')" class="stat-card-ref p-2.5 text-center flex flex-col items-center gap-1 hover:border-amber-300 transition ${this.detailFilter === 'baca' ? 'ring-2 ring-amber-500' : ''}">
+            <div class="w-7 h-7 rounded-xl bg-[#FFF6E0] text-[#F59E0B] flex items-center justify-center">
+              <i data-lucide="book-text" class="w-4 h-4"></i>
+            </div>
+            <div class="text-[15px] font-extrabold text-slate-900 leading-tight">${totalBaca}</div>
+            <div class="text-[10px] font-semibold text-slate-500 leading-tight">Les Baca</div>
+          </button>
+
+          <button onclick="BerandaModule.toggleDetail('capaian')" class="stat-card-ref p-2.5 text-center flex flex-col items-center gap-1 hover:border-purple-300 transition ${this.detailFilter === 'capaian' ? 'ring-2 ring-purple-500' : ''}">
+            <div class="w-7 h-7 rounded-xl bg-[#F3E8FF] text-[#8B5CF6] flex items-center justify-center">
+              <i data-lucide="award" class="w-4 h-4"></i>
+            </div>
+            <div class="text-[15px] font-extrabold text-slate-900 leading-tight">${pct}%</div>
+            <div class="text-[10px] font-semibold text-slate-500 leading-tight">Capaian</div>
+          </button>
         </div>
 
         ${this.detailFilter ? `
-          <div class="card-soft p-4 space-y-2.5">
+          <div class="card-ref p-3.5 space-y-2">
             <div class="flex items-center justify-between">
-              <h3 class="text-xs font-extrabold text-slate-800 uppercase">Rincian Statistik (${this.detailFilter})</h3>
-              <button onclick="BerandaModule.toggleDetail(null)" class="text-[11px] font-bold text-blue-600">Tutup</button>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Rincian ${this.detailFilter}</span>
+              <button onclick="BerandaModule.toggleDetail(null)" class="text-[11px] font-bold text-[#1D63FF]">Tutup</button>
             </div>
             <div class="space-y-1.5">${rincianCards}</div>
           </div>
         ` : ""}
 
-        <div class="card-soft p-4 space-y-2">
-          <div class="flex items-center gap-2 text-blue-700">
-            <i data-lucide="sparkles" class="w-4 h-4"></i>
-            <h3 class="text-xs font-extrabold">Fokus Hari Ini</h3>
-          </div>
-          <p class="text-xs font-bold text-slate-800">${tugasSekarang}</p>
-          <p class="text-[11px] text-slate-500">Jadwal: ${userData.lembaga.hariJam}</p>
-        </div>
-
-        <div class="card-soft p-4">
-          <h3 class="text-xs font-extrabold text-slate-800 mb-3">Aksi Cepat</h3>
-          <div class="grid grid-cols-3 gap-2.5">
-            <button onclick="AppController.switchTab('absensi')" class="p-3 rounded-2xl bg-[#EBF3FF] text-blue-700 flex flex-col items-center gap-1.5">
-              <i data-lucide="calendar-check" class="w-5 h-5"></i><span class="text-[11px] font-bold">Absensi</span>
-            </button>
-            <button onclick="AppController.switchTab('menu')" class="p-3 rounded-2xl bg-[#E6F9F1] text-emerald-700 flex flex-col items-center gap-1.5">
-              <i data-lucide="grid-2x2" class="w-5 h-5"></i><span class="text-[11px] font-bold">Menu</span>
-            </button>
-            <button onclick="AppController.switchTab('data')" class="p-3 rounded-2xl bg-[#F3EEFF] text-purple-700 flex flex-col items-center gap-1.5">
-              <i data-lucide="clipboard-list" class="w-5 h-5"></i><span class="text-[11px] font-bold">Data</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="card-soft p-4 space-y-3">
+        <!-- Aksi Cepat (4 Kotak Pastel) -->
+        <div class="card-ref p-3.5 space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold text-slate-800">Perkembangan Murid & Aktivitas Terbaru</h3>
-            <span class="text-[11px] font-bold text-blue-600">${recentProgress.length} Laporan</span>
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="zap" class="w-4 h-4 text-[#F59E0B] fill-[#F59E0B]"></i>
+              <h3 class="text-[13px] font-extrabold text-slate-900">Aksi Cepat</h3>
+            </div>
+            <button onclick="AppController.switchTab('menu')" class="text-[11px] font-bold text-[#1D63FF] inline-flex items-center gap-0.5">
+              <span>Lihat Semua</span>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
           </div>
-          ${recentProgress.length === 0 ? `<p class="text-xs text-slate-400 text-center py-4">Belum ada catatan progress.</p>` : recentProgress.slice(0, fitur.pref_ringkas_beranda ? 3 : 6).map(p => {
-            const m = userData.murid.find(x => x.id === p.muridId);
-            return `
-              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-start justify-between gap-2">
-                <div>
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-xs font-extrabold text-slate-900">${m ? m.nama : p.muridId}</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.pelajaran === 'Mengaji' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}">${p.pelajaran}</span>
+
+          <div class="grid grid-cols-4 gap-2">
+            <button onclick="AppController.switchTab('data')" class="p-2.5 rounded-2xl bg-[#EEF4FF] hover:bg-[#E2EEFF] flex flex-col items-center gap-1.5 transition">
+              <i data-lucide="book-open-check" class="w-5 h-5 text-[#2563EB]"></i>
+              <span class="text-[10.5px] font-bold text-slate-700 leading-tight text-center">Lihat Nilai</span>
+            </button>
+            <button onclick="AppController.switchTab('absensi')" class="p-2.5 rounded-2xl bg-[#E8FAF1] hover:bg-[#D8F6E8] flex flex-col items-center gap-1.5 transition">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-[#10B981]"></i>
+              <span class="text-[10.5px] font-bold text-slate-700 leading-tight text-center">Absensi</span>
+            </button>
+            <button onclick="PanelModule.openShortcut('progress')" class="p-2.5 rounded-2xl bg-[#F4EEFF] hover:bg-[#EAE0FF] flex flex-col items-center gap-1.5 transition">
+              <i data-lucide="message-square-text" class="w-5 h-5 text-[#8B5CF6]"></i>
+              <span class="text-[10.5px] font-bold text-slate-700 leading-tight text-center">Catatan</span>
+            </button>
+            <button onclick="PanelModule.openShortcut('laporan')" class="p-2.5 rounded-2xl bg-[#EBF6FF] hover:bg-[#DCEEFF] flex flex-col items-center gap-1.5 transition">
+              <i data-lucide="file-text" class="w-5 h-5 text-[#0284C7]"></i>
+              <span class="text-[10.5px] font-bold text-slate-700 leading-tight text-center">Laporan</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pengumuman -->
+        <div class="card-ref p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="megaphone" class="w-4 h-4 text-[#F97316]"></i>
+              <h3 class="text-[13px] font-extrabold text-slate-900">Pengumuman</h3>
+            </div>
+            <span class="text-[10.5px] font-bold text-[#10B981]">• ${new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })} •</span>
+          </div>
+          <button onclick="AppController.switchTab('menu')" class="w-full p-3 rounded-2xl bg-[#F4F8FF] hover:bg-[#EBF2FF] flex items-center justify-between gap-2.5 text-left transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-6 h-6 rounded-full bg-[#2563EB] text-white text-xs font-extrabold flex items-center justify-center shrink-0">i</span>
+              <p class="text-[11.5px] font-semibold text-slate-700 leading-snug">${pengumumanTeks}</p>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+          </button>
+        </div>
+
+        <!-- Progress Belajar (Donut Ring & Piala) -->
+        <div class="card-ref p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="bar-chart-3" class="w-4 h-4 text-[#2563EB]"></i>
+              <h3 class="text-[13px] font-extrabold text-slate-900">Progress Belajar</h3>
+            </div>
+            <button onclick="BerandaModule.cyclePeriode()" class="px-2.5 py-1 rounded-full bg-slate-100 text-[10.5px] font-bold text-slate-700 inline-flex items-center gap-1">
+              <span>${this.periodeFilter}</span>
+              <i data-lucide="chevron-down" class="w-3 h-3"></i>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-0.5">
+            <div class="relative w-[84px] h-[84px] shrink-0 flex items-center justify-center">
+              <svg class="w-[84px] h-[84px] -rotate-90" viewBox="0 0 84 84">
+                <circle cx="42" cy="42" r="34" fill="none" stroke="#E5F5EE" stroke-width="8" />
+                <circle cx="42" cy="42" r="34" fill="none" stroke="#10B981" stroke-width="8" stroke-linecap="round"
+                  stroke-dasharray="${circumference.toFixed(1)}" stroke-dashoffset="${strokeDashoffset.toFixed(1)}" />
+              </svg>
+              <span class="absolute text-[15px] font-extrabold text-[#059669]">${pct}%</span>
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <div class="text-[13.5px] font-extrabold text-slate-900">${labelCapaian}</div>
+              <p class="text-[11px] text-slate-500 leading-relaxed mt-0.5">Perkembangan mengaji & membaca tercatat rapi pada sistem.</p>
+            </div>
+
+            <div class="w-12 h-12 rounded-2xl bg-[#FFF7E0] text-[#F59E0B] flex items-center justify-center shrink-0">
+              <i data-lucide="trophy" class="w-6 h-6"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aktivitas Terbaru (Timeline Vertikal) -->
+        <div class="card-ref p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="clock" class="w-4 h-4 text-[#2563EB]"></i>
+              <h3 class="text-[13px] font-extrabold text-slate-900">Aktivitas Terbaru</h3>
+            </div>
+            <button onclick="AppController.switchTab('data')" class="text-[11px] font-bold text-[#1D63FF] inline-flex items-center gap-0.5">
+              <span>Lihat Semua</span>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div class="space-y-3 relative pl-1">
+            ${recentProgress.length === 0 ? `<p class="text-xs text-slate-400 py-2">Belum ada aktivitas terbaru.</p>` : recentProgress.slice(0, 3).map((p, idx) => {
+              const m = userData.murid.find(x => x.id === p.muridId);
+              const badgeColor = idx === 0 ? "bg-[#EEF4FF] text-[#2563EB]" : idx === 1 ? "bg-[#E8FAF1] text-[#10B981]" : "bg-[#FFF4E8] text-[#F97316]";
+              const iconName = idx === 0 ? "book-open" : idx === 1 ? "check-circle-2" : "message-square";
+              return `
+                <div class="flex items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-full ${badgeColor} flex items-center justify-center shrink-0">
+                      <i data-lucide="${iconName}" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-xs font-extrabold text-slate-900 truncate">${m ? m.nama : p.muridId} • ${p.detail1}</div>
+                      <div class="text-[10.5px] text-slate-500 truncate">${p.pelajaran} • ${p.tanggal}</div>
+                    </div>
                   </div>
-                  <p class="text-xs font-semibold text-slate-700 mt-1">${p.detail1} • ${p.detail2}</p>
-                  <p class="text-[11px] text-slate-500 mt-0.5">${p.catatan || '-'}</p>
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#E8FAF1] text-[#059669] shrink-0">${p.kelancaran}</span>
                 </div>
-                <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-white border border-slate-200 text-slate-700 shrink-0">${p.kelancaran}</span>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <!-- Dokumentasi Kegiatan (Galeri Horizontal) -->
+        <div class="card-ref p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="image" class="w-4 h-4 text-[#2563EB]"></i>
+              <h3 class="text-[13px] font-extrabold text-slate-900">Dokumentasi Kegiatan</h3>
+            </div>
+            <button onclick="AppController.switchTab('menu')" class="text-[11px] font-bold text-[#1D63FF] inline-flex items-center gap-0.5">
+              <span>Lihat Semua</span>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+            <div class="w-36 shrink-0 rounded-2xl bg-slate-50 border border-slate-100 overflow-hidden">
+              <div class="h-20 bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white">
+                <i data-lucide="book-open" class="w-7 h-7"></i>
               </div>
-            `;
-          }).join("")}
+              <div class="p-2">
+                <div class="text-[11px] font-extrabold text-slate-800 truncate">Halaqah Mengaji</div>
+                <div class="text-[10px] text-slate-400">Iqro & Al-Qur'an</div>
+              </div>
+            </div>
+            <div class="w-36 shrink-0 rounded-2xl bg-slate-50 border border-slate-100 overflow-hidden">
+              <div class="h-20 bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white">
+                <i data-lucide="book-text" class="w-7 h-7"></i>
+              </div>
+              <div class="p-2">
+                <div class="text-[11px] font-extrabold text-slate-800 truncate">Kelas Les Membaca</div>
+                <div class="text-[10px] text-slate-400">Latihan Suku Kata</div>
+              </div>
+            </div>
+            <div class="w-36 shrink-0 rounded-2xl bg-slate-50 border border-slate-100 overflow-hidden">
+              <div class="h-20 bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white">
+                <i data-lucide="award" class="w-7 h-7"></i>
+              </div>
+              <div class="p-2">
+                <div class="text-[11px] font-extrabold text-slate-800 truncate">Evaluasi Capaian</div>
+                <div class="text-[10px] text-slate-400">Laporan Berkala</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     `;
@@ -130,5 +282,16 @@
   toggleDetail(key) {
     this.detailFilter = this.detailFilter === key ? null : key;
     window.AppController.render(false);
+  },
+
+  cyclePeriode() {
+    const list = ["Minggu Ini", "Bulan Ini", "Semester Ini"];
+    const idx = list.indexOf(this.periodeFilter);
+    this.periodeFilter = list[(idx + 1) % list.length];
+    window.AppController.render(false);
   }
 };
+
+function pctDefaultOrReal(val) {
+  return typeof val === "number" && !Number.isNaN(val) ? val : 85;
+}

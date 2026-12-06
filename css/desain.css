@@ -1,76 +1,92 @@
 ﻿:root {
-  --primary: #1E6BFF;
-  --primary-soft: #EBF3FF;
-  --emerald: #10B981;
-  --emerald-soft: #E6F9F1;
-  --bg-canvas: #EEF4FF;
-  --surface: #FFFFFF;
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
   --tab-scale: 1;
 }
 
 * {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  -webkit-tap-highlight-color: transparent;
   box-sizing: border-box;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
-  min-height: 100dvh;
-  background: #EEF4FF;
+  min-height: 100%;
+  background: linear-gradient(180deg, #DDEBFF 0%, #EEF5FF 24%, #F7FAFF 65%, #FFFFFF 100%);
+  color: #0F172A;
   overflow-x: hidden;
 }
 
 .app-shell {
   width: 100%;
   min-height: 100dvh;
-  background: linear-gradient(180deg, #EEF4FF 0%, #F8FAFC 50%, #F8FAFC 100%);
+  margin: 0 auto;
   position: relative;
+  padding-bottom: calc(96px * var(--tab-scale));
 }
 
 .app-content-area {
   width: 100%;
   max-width: 540px;
   margin: 0 auto;
-  padding-bottom: calc(96px + var(--safe-bottom));
 }
 
-.login-container {
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
+.hero-card-ref {
+  background: linear-gradient(125deg, #1668FF 0%, #2478FF 58%, #3B89FF 100%);
+  position: relative;
+  overflow: hidden;
 }
 
-.hero-gradient {
-  background: linear-gradient(135deg, #1E6BFF 0%, #3B82F6 60%, #60A5FA 100%);
+.hero-card-ref::after {
+  content: "";
+  position: absolute;
+  right: -28px;
+  bottom: -32px;
+  width: 185px;
+  height: 185px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 72%);
+  pointer-events: none;
 }
 
-.card-soft {
-  background: var(--surface);
+.card-ref {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(226, 236, 250, 0.95);
+  box-shadow: 0 8px 24px -10px rgba(30, 64, 175, 0.08);
   border-radius: 22px;
-  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.05);
-  border: 1px solid rgba(226, 232, 240, 0.85);
 }
 
-/* Default: Dock di bawah pada layar HP potret sempit */
+.stat-card-ref {
+  background: #FFFFFF;
+  border: 1px solid #E8EFFA;
+  box-shadow: 0 6px 18px -10px rgba(30, 64, 175, 0.08);
+  border-radius: 20px;
+}
+
+/* Dock Kapsul Liquid Glass */
 .nav-dock {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  width: 100%;
-  background: rgba(255, 255, 255, 0.97);
-  backdrop-filter: blur(14px);
-  border-top: 1px solid #E2E8F0;
-  padding: 8px 10px calc(10px + var(--safe-bottom));
-  z-index: 40;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: calc(100% - 28px);
+  max-width: 492px;
+  min-height: calc(66px * var(--tab-scale));
+  padding: 6px 10px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(240, 247, 255, 0.64) 100%);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 14px 32px -8px rgba(15, 45, 110, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px rgba(59, 130, 246, 0.12);
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
-  text-align: center;
-  box-shadow: 0 -10px 25px -5px rgba(15, 23, 42, 0.06);
+  z-index: 40;
 }
 
 .nav-tab-btn {
@@ -78,98 +94,107 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: calc(4px * var(--tab-scale)) calc(6px * var(--tab-scale));
-  border-radius: 14px;
-  transition: transform 0.15s ease, color 0.15s ease, background-color 0.15s ease;
-  transform: scale(var(--tab-scale));
-  transform-origin: center center;
+  gap: 2px;
+  padding: calc(4px * var(--tab-scale)) 4px;
+  border-radius: 9999px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  min-width: 0;
+  transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.nav-tab-btn.is-active {
+  background: rgba(219, 234, 254, 0.65);
+  color: #1D63FF;
 }
 
 .nav-tab-icon {
-  width: calc(20px * var(--tab-scale));
-  height: calc(20px * var(--tab-scale));
-  min-width: 14px;
-  min-height: 14px;
+  width: calc(19px * var(--tab-scale));
+  height: calc(19px * var(--tab-scale));
+  stroke-width: 2.2;
 }
 
 .nav-tab-label {
-  font-size: clamp(8px, calc(10px * var(--tab-scale)), 14px);
+  font-size: calc(10.5px * var(--tab-scale));
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.15;
   white-space: nowrap;
 }
 
-.dock-center-btn {
-  width: calc(52px * var(--tab-scale));
-  height: calc(52px * var(--tab-scale));
-  min-width: 34px;
-  min-height: 34px;
-  margin-top: calc(-22px * var(--tab-scale));
-  border-radius: 9999px;
-  background: linear-gradient(135deg, #1E6BFF 0%, #2563EB 100%);
-  color: #FFFFFF;
+.dock-center-wrap {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 22px -4px rgba(30, 107, 255, 0.55);
-  border: 4px solid #FFFFFF;
-  transition: transform 0.15s ease;
+  position: relative;
+}
+
+.dock-center-btn {
+  width: calc(48px * var(--tab-scale));
+  height: calc(48px * var(--tab-scale));
+  border-radius: 9999px;
+  background: linear-gradient(145deg, #2578FF 0%, #165EE8 100%);
+  color: #FFFFFF;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 10px 20px -4px rgba(22, 94, 232, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
 .dock-center-btn:active {
-  transform: scale(0.94);
+  transform: scale(0.95);
 }
 
-/* HP Landscape, Tablet, dan PC/Desktop: Dock berpindah ke kiri */
-@media (orientation: landscape) and (max-height: 600px), (min-width: 768px) {
+/* Layar lebar / desktop: tetap rapi di tengah dengan dock kapsul liquid glass di kiri bawah / samping */
+@media (min-width: 900px) {
   .app-shell {
-    padding-left: clamp(84px, 11vw, 132px);
+    padding-bottom: 40px;
+    padding-left: 112px;
+    padding-right: 24px;
   }
 
   .app-content-area {
-    max-width: 960px;
-    padding-bottom: 32px;
-  }
-
-  .login-container {
-    max-width: 780px;
+    max-width: 680px;
   }
 
   .nav-dock {
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: auto;
-    width: clamp(84px, 11vw, 132px);
-    height: 100dvh;
-    border-top: none;
-    border-right: 1px solid #E2E8F0;
-    padding: 18px 8px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 12px;
-    box-shadow: 8px 0 24px -8px rgba(15, 23, 42, 0.06);
+    left: 22px;
+    bottom: 50%;
+    transform: translateY(50%);
+    width: calc(74px * var(--tab-scale));
+    max-width: none;
+    min-height: auto;
+    padding: 12px 8px;
+    border-radius: 36px;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto auto auto;
+    gap: calc(8px * var(--tab-scale));
   }
 
   .dock-center-wrap {
-    order: -1;
-    display: flex;
-    justify-content: center;
-    margin-bottom: 4px;
+    order: 3;
+    margin: 2px 0;
   }
+}
 
-  .dock-center-btn {
-    margin-top: 0;
-  }
+.online-dot {
+  animation: pulseDot 2s infinite;
 }
 
 @keyframes pulseDot {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(1.25); }
+  50% { opacity: 0.55; transform: scale(1.25); }
 }
 
-.online-dot {
-  animation: pulseDot 2s infinite ease-in-out;
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
