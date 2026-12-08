@@ -275,7 +275,58 @@ window.App = {
 
 // Jalankan aplikasi setelah halaman selesai dimuat
 
+
 document.addEventListener("DOMContentLoaded", async function () {
+
+  try {
+    App.init();
+
+    const content = document.getElementById("app-content");
+
+    const panel = document.createElement("div");
+
+    panel.style.cssText = `
+      margin: 20px 0;
+      padding: 18px;
+      background: white;
+      border: 1px solid #E8EDF5;
+      border-radius: 18px;
+      font-size: 12px;
+      line-height: 1.8;
+      color: #253653;
+    `;
+
+    panel.innerHTML = `
+      <strong>PEMERIKSAAN SISTEM</strong>
+      <p id="connection-status">Memeriksa Supabase...</p>
+    `;
+
+    content.appendChild(panel);
+
+    const status = document.getElementById("connection-status");
+
+    if (!window.SupabaseConnection) {
+      status.textContent = "GAGAL: Modul Supabase tidak ditemukan.";
+      return;
+    }
+
+    const hasil = await SupabaseConnection.check();
+
+    if (hasil.success) {
+      status.textContent = "BERHASIL: " + hasil.message;
+      status.style.color = "#15945A";
+    } else {
+      status.textContent = "GAGAL: " + hasil.message;
+      status.style.color = "#D93645";
+    }
+
+  } catch (error) {
+    console.error(error);
+    alert("Terjadi kesalahan aplikasi: " + error.message);
+  }
+
+});
+, async function () {
 
   App.init();
 
