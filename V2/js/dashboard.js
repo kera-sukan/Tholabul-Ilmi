@@ -8,9 +8,10 @@
 window.Dashboard = {
 
   stats: {
-    students: 0,
-    teachers: 0
-  },
+  students: 0,
+  teachers: 0,
+  learning: 0
+},
 
   loading: false,
 
