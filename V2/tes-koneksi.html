@@ -4,24 +4,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tes Supabase</title>
+  <title>Diagnostik Tholabul Ilmi</title>
 </head>
 <body style="font-family:Arial;padding:24px">
-  <h2>Tes Koneksi Supabase</h2>
-  <p id="hasil">Sedang memeriksa...</p>
+  <h2>Diagnostik Koneksi</h2>
+  <pre id="hasil">Memeriksa...</pre>
+
+  <script>
+    window.hasilError = "";
+    window.addEventListener("error", function(e) {
+      window.hasilError = e.message;
+    });
+  </script>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js?v=4"></script>
+
   <script>
     const hasil = document.getElementById("hasil");
 
-    if (window.supabase &&
-        typeof window.supabase.createClient === "function") {
-      hasil.textContent = "BERHASIL: Pustaka Supabase tersedia.";
-      hasil.style.color = "green";
-    } else {
-      hasil.textContent = "GAGAL: window.supabase tidak tersedia.";
-      hasil.style.color = "red";
-    }
+    hasil.textContent =
+      "Pustaka Supabase: " +
+      (!!window.supabase ? "TERSEDIA" : "TIDAK TERSEDIA") +
+      "\n\nKoneksi window.db: " +
+      (!!window.db ? "BERHASIL" : "GAGAL") +
+      "\n\nPesan error: " +
+      (window.hasilError || "Tidak ada");
   </script>
 </body>
 </html>
