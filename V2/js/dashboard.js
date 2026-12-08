@@ -8,10 +8,10 @@
 window.Dashboard = {
 
   stats: {
-  students: 0,
-  teachers: 0,
-  learning: 0
-},
+    students: 0,
+    teachers: 0,
+    learning: 0
+  },
 
   loading: false,
 
@@ -56,12 +56,28 @@ window.Dashboard = {
 
     const studentsElement = document.getElementById("stat-students");
     const teachersElement = document.getElementById("stat-teachers");
+    const learningElement = document.getElementById("stat-learning");
 
     if (studentsElement) studentsElement.textContent = "...";
     if (teachersElement) teachersElement.textContent = "...";
+    if (learningElement) learningElement.textContent = "...";
+
+    // Tanggal hari ini berdasarkan waktu lokal perangkat
+    const now = new Date();
+
+    const today = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0")
+    ].join("-");
 
     try {
-      const [studentsResult, teachersResult] = await Promise.all([
+      const [
+        studentsResult,
+        teachersResult,
+        quranResult,
+        readingResult
+      ] = await Promise.all([
 
         window.db
           .from("students")
@@ -72,7 +88,17 @@ window.Dashboard = {
           .from("profiles")
           .select("id", { count: "exact", head: true })
           .eq("role", "guru")
-          .eq("account_status", "active")
+          .eq("account_status", "active"),
+
+        window.db
+          .from("quran_reading_sessions")
+          .select("id", { count: "exact", head: true })
+          .eq("session_date", today),
+
+        window.db
+          .from("reading_progress_sessions")
+          .select("id", { count: "exact", head: true })
+          .eq("session_date", today)
 
       ]);
 
@@ -88,18 +114,43 @@ window.Dashboard = {
         );
       }
 
+      if (quranResult.error) {
+        throw new Error(
+          "Pembelajaran Al-Qur'an: " + quranResult.error.message
+        );
+      }
+
+      if (readingResult.error) {
+        throw new Error(
+          "Pembelajaran membaca: " + readingResult.error.message
+        );
+      }
+
       this.stats.students = studentsResult.count ?? 0;
       this.stats.teachers = teachersResult.count ?? 0;
+
+      this.stats.learning =
+        (quranResult.count ?? 0) +
+        (readingResult.count ?? 0);
 
       this.updateStatDisplay();
       this.showStatError("");
 
-      console.log("Statistik dashboard berhasil dimuat.", this.stats);
+      console.log(
+        "Statistik dashboard berhasil dimuat.",
+        this.stats
+      );
 
     } catch (error) {
       console.error("Gagal memuat statistik:", error);
 
-      this.showStatError(error.message || "Gagal mengambil data statistik.");
+      this.showStatError(
+        error.message || "Gagal mengambil data statistik."
+      );
+
+      if (learningElement) {
+        learningElement.textContent = "!";
+      }
 
     } finally {
       this.loading = false;
@@ -113,6 +164,7 @@ window.Dashboard = {
   updateStatDisplay() {
     const students = document.getElementById("stat-students");
     const teachers = document.getElementById("stat-teachers");
+    const learning = document.getElementById("stat-learning");
 
     if (students) {
       students.textContent = this.stats.students;
@@ -120,6 +172,10 @@ window.Dashboard = {
 
     if (teachers) {
       teachers.textContent = this.stats.teachers;
+    }
+
+    if (learning) {
+      learning.textContent = this.stats.learning;
     }
   },
 
@@ -534,8 +590,8 @@ window.Dashboard = {
               <div class="ti-stat-icon purple">
                 <i data-lucide="book-open"></i>
               </div>
-              <div class="ti-stat-number">—</div>
-              <div class="ti-stat-label">Pembelajaran</div>
+              <div class="ti-stat-number" id="stat-learning">...</div>
+              <div class="ti-stat-label">Pembelajaran Hari Ini</div>
             </div>
 
           </div>
