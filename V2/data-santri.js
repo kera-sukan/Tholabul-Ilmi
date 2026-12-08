@@ -2,13 +2,14 @@
 /* =========================================
    THOLABUL ILMI V2
    MODUL DATA SANTRI
-   CRUD SUPABASE
+   CRUD SUPABASE + FILTER STATUS
 ========================================= */
 
 window.DataSantri = {
 
   students: [],
   searchKeyword: "",
+  statusFilter: "semua",
   loading: false,
   saving: false,
   editingId: null,
@@ -63,6 +64,40 @@ window.DataSantri = {
             placeholder="Cari nama atau nomor induk..."
             oninput="DataSantri.search(this.value)"
           >
+        </div>
+
+        <div class="student-filter-wrap">
+          <button
+            type="button"
+            class="student-filter active"
+            data-status="semua"
+            onclick="DataSantri.setStatusFilter('semua')">
+            Semua
+          </button>
+
+          <button
+            type="button"
+            class="student-filter"
+            data-status="aktif"
+            onclick="DataSantri.setStatusFilter('aktif')">
+            Aktif
+          </button>
+
+          <button
+            type="button"
+            class="student-filter"
+            data-status="nonaktif"
+            onclick="DataSantri.setStatusFilter('nonaktif')">
+            Nonaktif
+          </button>
+
+          <button
+            type="button"
+            class="student-filter"
+            data-status="lulus"
+            onclick="DataSantri.setStatusFilter('lulus')">
+            Lulus
+          </button>
         </div>
 
         <div id="student-list">
@@ -173,6 +208,45 @@ window.DataSantri = {
           font:inherit;
           font-size:12px;
           color:#17233c;
+        }
+
+        /* FILTER STATUS */
+
+        .student-filter-wrap {
+          display:flex;
+          align-items:center;
+          gap:8px;
+          overflow-x:auto;
+          padding-bottom:3px;
+          scrollbar-width:none;
+        }
+
+        .student-filter-wrap::-webkit-scrollbar {
+          display:none;
+        }
+
+        .student-filter {
+          flex-shrink:0;
+          padding:9px 15px;
+          border:1px solid #e5eaf2;
+          border-radius:30px;
+          background:white;
+          color:#64748b;
+          font-size:11px;
+          font-weight:800;
+          cursor:pointer;
+          transition:.2s ease;
+        }
+
+        .student-filter.active {
+          background:#246bfd;
+          border-color:#246bfd;
+          color:white;
+          box-shadow:0 4px 10px rgba(36,107,253,.18);
+        }
+
+        .student-filter:active {
+          transform:scale(.96);
         }
 
         .student-list {
@@ -366,6 +440,12 @@ window.DataSantri = {
           padding:0;
           margin-bottom:15px;
         }
+
+        @media(max-width:480px) {
+          .student-filter {
+            padding:9px 13px;
+          }
+        }
       </style>
     `;
 
@@ -417,13 +497,30 @@ window.DataSantri = {
 
   updateTotal() {
     const element = document.getElementById("student-total");
+
     if (element) {
       element.textContent = this.students.length;
     }
   },
 
   search(keyword) {
-    this.searchKeyword = String(keyword || "").toLowerCase().trim();
+    this.searchKeyword = String(keyword || "")
+      .toLowerCase()
+      .trim();
+
+    this.renderList();
+  },
+
+  setStatusFilter(status) {
+    this.statusFilter = status;
+
+    document.querySelectorAll(".student-filter").forEach(button => {
+      button.classList.toggle(
+        "active",
+        button.dataset.status === status
+      );
+    });
+
     this.renderList();
   },
 
@@ -434,18 +531,35 @@ window.DataSantri = {
     const keyword = this.searchKeyword;
 
     const filtered = this.students.filter(student => {
-      return (
-        String(student.full_name || "").toLowerCase().includes(keyword) ||
-        String(student.student_number || "").toLowerCase().includes(keyword)
-      );
+
+      const matchesSearch =
+        String(student.full_name || "")
+          .toLowerCase()
+          .includes(keyword) ||
+        String(student.student_number || "")
+          .toLowerCase()
+          .includes(keyword);
+
+      const matchesStatus =
+        this.statusFilter === "semua" ||
+        student.status === this.statusFilter;
+
+      return matchesSearch && matchesStatus;
     });
 
     if (!filtered.length) {
+      let message = "Belum ada data santri.";
+
+      if (keyword) {
+        message = "Santri yang dicari tidak ditemukan.";
+      } else if (this.statusFilter !== "semua") {
+        message = "Belum ada santri dengan status " +
+          this.statusFilter + ".";
+      }
+
       list.innerHTML = `
         <div class="student-empty">
-          ${keyword
-            ? "Santri yang dicari tidak ditemukan."
-            : "Belum ada data santri. Silakan tambahkan santri pertama."}
+          ${this.escape(message)}
         </div>
       `;
       return;
@@ -455,6 +569,10 @@ window.DataSantri = {
       <div class="student-list">
         ${filtered.map(student => {
           const initials = window.App.getInitials(student.full_name);
+          const status = ["aktif", "nonaktif", "lulus"]
+            .includes(student.status)
+            ? student.status
+            : "aktif";
 
           return `
             <article class="student-card">
@@ -467,8 +585,8 @@ window.DataSantri = {
                 <strong>${this.escape(student.full_name)}</strong>
                 <small>${this.escape(student.student_number)}</small>
 
-                <span class="student-status ${student.status}">
-                  ${this.escape(student.status.toUpperCase())}
+                <span class="student-status ${status}">
+                  ${this.escape(status.toUpperCase())}
                 </span>
               </div>
 
@@ -635,6 +753,7 @@ window.DataSantri = {
     };
 
     const button = document.getElementById("sf-save");
+    const isEditing = Boolean(this.editingId);
 
     this.saving = true;
 
@@ -646,7 +765,7 @@ window.DataSantri = {
     try {
       let result;
 
-      if (this.editingId) {
+      if (isEditing) {
         result = await window.db
           .from("students")
           .update(payload)
@@ -666,7 +785,7 @@ window.DataSantri = {
 
       if (result.error) throw result.error;
 
-      if (!this.editingId) {
+      if (!isEditing) {
         alert(
           "Santri berhasil ditambahkan!\n\n" +
           "Nomor Induk: " + result.data.student_number
@@ -690,7 +809,7 @@ window.DataSantri = {
 
       if (button) {
         button.disabled = false;
-        button.textContent = this.editingId
+        button.textContent = isEditing
           ? "Simpan Perubahan"
           : "Simpan Santri";
       }
