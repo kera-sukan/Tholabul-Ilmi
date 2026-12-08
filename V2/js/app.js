@@ -274,6 +274,24 @@ window.App = {
 };
 
 // Jalankan aplikasi setelah halaman selesai dimuat
-document.addEventListener("DOMContentLoaded", function () {
+
+document.addEventListener("DOMContentLoaded", async function () {
+
   App.init();
+
+  // Periksa koneksi Supabase
+  if (window.SupabaseConnection) {
+
+    const hasil = await SupabaseConnection.check();
+
+    if (hasil.success) {
+      alert("BERHASIL! Supabase terhubung ke Tholabul Ilmi.");
+    } else {
+      alert("Supabase belum dapat membaca data: " + hasil.message);
+    }
+
+  } else {
+    alert("Modul Supabase belum berhasil dimuat.");
+  }
+
 });
