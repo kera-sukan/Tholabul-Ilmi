@@ -105,6 +105,13 @@ window.DataSantri = {
         margin-bottom: 25px;
       }
 
+      .ds-heading h1 {
+        margin: 0;
+        font-size: 27px;
+        font-weight: 800;
+        letter-spacing: -.7px;
+      }
+
       .ds-eyebrow {
         display: block;
         color: #64748b;
@@ -112,13 +119,6 @@ window.DataSantri = {
         font-weight: 800;
         letter-spacing: 1.5px;
         margin-bottom: 7px;
-      }
-
-      .ds-heading h1 {
-        margin: 0;
-        font-size: 27px;
-        font-weight: 800;
-        letter-spacing: -.7px;
       }
 
       .ds-heading p {
@@ -132,8 +132,8 @@ window.DataSantri = {
         justify-content: center;
         align-items: center;
         gap: 8px;
-        min-height: 44px;
-        padding: 0 17px;
+        min-height: 46px;
+        padding: 0 18px;
         border: 0;
         border-radius: 12px;
         background: #2459d3;
@@ -142,11 +142,18 @@ window.DataSantri = {
         font-weight: 750;
         cursor: pointer;
         transition: .2s;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
 
       .ds-primary:hover {
         background: #1949b7;
         transform: translateY(-1px);
+        box-shadow: 0 5px 15px rgba(36, 89, 211, .2);
+      }
+
+      .ds-primary:active {
+        transform: scale(.97);
       }
 
       .ds-summary {
@@ -352,8 +359,6 @@ window.DataSantri = {
         font-size: 13px;
       }
 
-      /* DETAIL PAGE */
-
       .ds-back {
         display: inline-flex;
         align-items: center;
@@ -522,8 +527,6 @@ window.DataSantri = {
         overflow-wrap: anywhere;
       }
 
-      /* EDITOR PAGE */
-
       .ds-editor-heading {
         display: flex;
         align-items: center;
@@ -689,6 +692,11 @@ window.DataSantri = {
           padding: 21px 15px 115px;
         }
 
+        .ds-heading {
+          align-items: flex-start;
+          flex-wrap: wrap;
+        }
+
         .ds-heading h1 {
           font-size: 23px;
         }
@@ -698,9 +706,10 @@ window.DataSantri = {
         }
 
         .ds-primary {
-          min-height: 40px;
+          width: 100%;
+          min-height: 44px;
           padding: 0 12px;
-          font-size: 11px;
+          font-size: 12px;
         }
 
         .ds-detail-hero {
@@ -797,7 +806,11 @@ window.DataSantri = {
             <p>Kelola informasi dan data santri Tholabul Ilmi.</p>
           </div>
 
-          <button class="ds-primary" id="ds-add">
+          <button
+            type="button"
+            class="ds-primary"
+            id="ds-add"
+          >
             <i data-lucide="plus"></i>
             Tambah Santri
           </button>
@@ -824,7 +837,12 @@ window.DataSantri = {
             >
           </div>
 
-          <button class="ds-refresh" id="ds-refresh" title="Muat ulang">
+          <button
+            type="button"
+            class="ds-refresh"
+            id="ds-refresh"
+            title="Muat ulang"
+          >
             <i data-lucide="refresh-cw"></i>
           </button>
         </div>
@@ -843,8 +861,13 @@ window.DataSantri = {
       </section>
     `;
 
-    document.getElementById("ds-add")
-      ?.addEventListener("click", () => this.showForm());
+    const addButton = document.getElementById("ds-add");
+
+    if (addButton) {
+      addButton.addEventListener("click", () => {
+        this.showForm();
+      });
+    }
 
     document.getElementById("ds-refresh")
       ?.addEventListener("click", () => this.load());
@@ -883,13 +906,19 @@ window.DataSantri = {
 
     if (!window.db) {
       if (list) {
-        list.innerHTML = `<div class="ds-empty">Koneksi database belum tersedia.</div>`;
+        list.innerHTML = `
+          <div class="ds-empty">
+            Koneksi database belum tersedia.
+          </div>
+        `;
       }
       return;
     }
 
     if (list) {
-      list.innerHTML = `<div class="ds-empty">Memuat data santri...</div>`;
+      list.innerHTML = `
+        <div class="ds-empty">Memuat data santri...</div>
+      `;
     }
 
     const { data, error } = await window.db
