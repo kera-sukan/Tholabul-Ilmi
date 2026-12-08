@@ -2,7 +2,8 @@
 /* =========================================
    THOLABUL ILMI V2
    MODUL DATA SANTRI
-   DETAIL PROFIL + SUPABASE CRUD
+   PREMIUM PROFILE + FULL PAGE EDITOR
+   SUPABASE CRUD
 ========================================= */
 
 window.DataSantri = {
@@ -13,7 +14,11 @@ window.DataSantri = {
   loading: false,
   saving: false,
   editingId: null,
-  activeStudentId: null,
+  returnView: "list",
+
+  /* =====================================
+     HELPER
+  ===================================== */
 
   escape(value) {
     return window.App.escapeHTML(value ?? "");
@@ -23,10 +28,16 @@ window.DataSantri = {
     return this.students.find(item => item.id === id);
   },
 
+  getInitials(name) {
+    return window.App.getInitials(name || "Santri");
+  },
+
   formatDate(value) {
     if (!value) return "Belum diisi";
 
     const date = new Date(value + "T00:00:00");
+
+    if (Number.isNaN(date.getTime())) return "Belum diisi";
 
     return date.toLocaleDateString("id-ID", {
       day: "numeric",
@@ -35,16 +46,8 @@ window.DataSantri = {
     });
   },
 
-  formatDateTime(value) {
-    if (!value) return "—";
-
-    return new Date(value).toLocaleString("id-ID", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit"
-    });
+  formatYear(value) {
+    return value ? String(value) : "—";
   },
 
   statusLabel(status) {
@@ -54,735 +57,839 @@ window.DataSantri = {
       lulus: "Lulus"
     };
 
-    return labels[status] || status || "Aktif";
+    return labels[status] || "Belum ditentukan";
   },
 
   genderLabel(gender) {
-    if (gender === "laki_laki") return "Laki-laki";
-    if (gender === "perempuan") return "Perempuan";
+    const labels = {
+      laki_laki: "Laki-laki",
+      perempuan: "Perempuan"
+    };
 
-    return "Belum diisi";
+    return labels[gender] || "Belum diisi";
   },
+
+  refreshIcons() {
+    if (window.lucide) window.lucide.createIcons();
+  },
+
+  /* =====================================
+     STYLE
+  ===================================== */
+
+  ensureStyles() {
+    if (document.getElementById("data-santri-styles")) return;
+
+    const style = document.createElement("style");
+    style.id = "data-santri-styles";
+
+    style.textContent = `
+      .ds-page {
+        width: 100%;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 28px 24px 120px;
+        color: #172033;
+        box-sizing: border-box;
+      }
+
+      .ds-page * {
+        box-sizing: border-box;
+      }
+
+      .ds-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 25px;
+      }
+
+      .ds-eyebrow {
+        display: block;
+        color: #64748b;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        margin-bottom: 7px;
+      }
+
+      .ds-heading h1 {
+        margin: 0;
+        font-size: 27px;
+        font-weight: 800;
+        letter-spacing: -.7px;
+      }
+
+      .ds-heading p {
+        margin: 7px 0 0;
+        color: #8290a3;
+        font-size: 13px;
+      }
+
+      .ds-primary {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 17px;
+        border: 0;
+        border-radius: 12px;
+        background: #2459d3;
+        color: white;
+        font-size: 12px;
+        font-weight: 750;
+        cursor: pointer;
+        transition: .2s;
+      }
+
+      .ds-primary:hover {
+        background: #1949b7;
+        transform: translateY(-1px);
+      }
+
+      .ds-summary {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 19px;
+        margin-bottom: 20px;
+        background: white;
+        border: 1px solid #e9eef5;
+        border-radius: 17px;
+        box-shadow: 0 5px 18px rgba(15, 23, 42, .035);
+      }
+
+      .ds-summary-icon {
+        width: 48px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        border-radius: 14px;
+        background: #edf3ff;
+        color: #2459d3;
+      }
+
+      .ds-summary span {
+        display: block;
+        color: #8490a1;
+        font-size: 12px;
+      }
+
+      .ds-summary strong {
+        display: block;
+        margin-top: 3px;
+        font-size: 25px;
+        font-weight: 800;
+      }
+
+      .ds-toolbar {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 15px;
+      }
+
+      .ds-search {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: 1;
+        min-width: 0;
+        height: 47px;
+        padding: 0 14px;
+        border: 1px solid #e5eaf1;
+        border-radius: 12px;
+        background: white;
+        color: #94a3b8;
+      }
+
+      .ds-search input {
+        width: 100%;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: #172033;
+        font: inherit;
+        font-size: 13px;
+      }
+
+      .ds-refresh {
+        width: 47px;
+        height: 47px;
+        display: grid;
+        place-items: center;
+        border: 1px solid #e5eaf1;
+        border-radius: 12px;
+        background: white;
+        color: #475569;
+        cursor: pointer;
+      }
+
+      .ds-filters {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        margin-bottom: 17px;
+        padding-bottom: 3px;
+      }
+
+      .ds-filter {
+        flex-shrink: 0;
+        padding: 8px 14px;
+        border: 1px solid #e5eaf1;
+        border-radius: 30px;
+        background: white;
+        color: #64748b;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .ds-filter.active {
+        border-color: #2459d3;
+        background: #edf3ff;
+        color: #2459d3;
+      }
+
+      .ds-list {
+        display: grid;
+        gap: 11px;
+      }
+
+      .ds-student-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 15px;
+        border: 1px solid #e9eef5;
+        border-radius: 15px;
+        background: white;
+        cursor: pointer;
+        transition: .2s;
+      }
+
+      .ds-student-card:hover {
+        border-color: #cbd9f4;
+        box-shadow: 0 6px 20px rgba(15, 23, 42, .05);
+        transform: translateY(-1px);
+      }
+
+      .ds-avatar {
+        width: 47px;
+        height: 47px;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        border-radius: 15px;
+        background: linear-gradient(145deg, #e7efff, #dce7ff);
+        color: #2856ad;
+        font-size: 15px;
+        font-weight: 850;
+      }
+
+      .ds-student-info {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .ds-student-info strong {
+        display: block;
+        overflow: hidden;
+        color: #1e293b;
+        font-size: 13px;
+        font-weight: 800;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .ds-student-info small {
+        display: block;
+        margin-top: 5px;
+        color: #94a0b1;
+        font-size: 11px;
+      }
+
+      .ds-status {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 10px;
+        border-radius: 30px;
+        font-size: 10px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+
+      .ds-status.aktif {
+        background: #e5f8ed;
+        color: #16834a;
+      }
+
+      .ds-status.nonaktif {
+        background: #f1f3f6;
+        color: #64748b;
+      }
+
+      .ds-status.lulus {
+        background: #e8f0ff;
+        color: #2859ba;
+      }
+
+      .ds-arrow {
+        color: #a5afbd;
+        flex-shrink: 0;
+      }
+
+      .ds-empty {
+        padding: 40px 18px;
+        border: 1px dashed #dbe2ec;
+        border-radius: 16px;
+        background: white;
+        color: #8995a7;
+        text-align: center;
+        font-size: 13px;
+      }
+
+      /* DETAIL PAGE */
+
+      .ds-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 20px;
+        padding: 8px 0;
+        border: 0;
+        background: transparent;
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .ds-detail-hero {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 27px;
+        margin-bottom: 20px;
+        border: 1px solid #e8edf5;
+        border-radius: 21px;
+        background: linear-gradient(120deg, #ffffff 0%, #f3f7ff 100%);
+      }
+
+      .ds-detail-hero::after {
+        content: "";
+        position: absolute;
+        width: 190px;
+        height: 190px;
+        top: -105px;
+        right: -55px;
+        border-radius: 50%;
+        background: rgba(65, 111, 210, .07);
+      }
+
+      .ds-detail-avatar {
+        width: 82px;
+        height: 82px;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        border: 5px solid white;
+        border-radius: 25px;
+        background: linear-gradient(145deg, #dce8ff, #c6d8ff);
+        color: #2856ad;
+        font-size: 25px;
+        font-weight: 850;
+        box-shadow: 0 5px 17px rgba(30, 64, 130, .1);
+      }
+
+      .ds-detail-identity {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .ds-detail-identity h1 {
+        margin: 0 0 7px;
+        color: #172033;
+        font-size: 23px;
+        font-weight: 850;
+        letter-spacing: -.5px;
+        overflow-wrap: anywhere;
+      }
+
+      .ds-detail-number {
+        color: #7c8ba1;
+        font-size: 12px;
+      }
+
+      .ds-detail-status {
+        margin-top: 12px;
+      }
+
+      .ds-edit-profile {
+        position: relative;
+        z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 42px;
+        padding: 0 15px;
+        border: 1px solid #dce5f4;
+        border-radius: 11px;
+        background: white;
+        color: #2859ba;
+        font-size: 11px;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .ds-section {
+        margin-bottom: 17px;
+        padding: 21px;
+        border: 1px solid #e9eef5;
+        border-radius: 17px;
+        background: white;
+        box-shadow: 0 4px 15px rgba(15, 23, 42, .025);
+      }
+
+      .ds-section-heading {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 19px;
+      }
+
+      .ds-section-icon {
+        width: 35px;
+        height: 35px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        background: #edf3ff;
+        color: #2859ba;
+      }
+
+      .ds-section-heading h3 {
+        margin: 0;
+        color: #263449;
+        font-size: 14px;
+        font-weight: 800;
+      }
+
+      .ds-section-heading p {
+        margin: 4px 0 0;
+        color: #94a0b1;
+        font-size: 10px;
+      }
+
+      .ds-info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px 24px;
+      }
+
+      .ds-info-item span {
+        display: block;
+        margin-bottom: 6px;
+        color: #94a0b1;
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .ds-info-item strong {
+        display: block;
+        color: #334155;
+        font-size: 13px;
+        font-weight: 750;
+        overflow-wrap: anywhere;
+      }
+
+      .ds-notes {
+        min-height: 48px;
+        padding: 13px 15px;
+        border-radius: 11px;
+        background: #f7f9fc;
+        color: #536176;
+        font-size: 12px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      /* EDITOR PAGE */
+
+      .ds-editor-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin-bottom: 22px;
+      }
+
+      .ds-editor-heading h1 {
+        margin: 0;
+        color: #172033;
+        font-size: 24px;
+        font-weight: 850;
+        letter-spacing: -.5px;
+      }
+
+      .ds-editor-heading p {
+        margin: 6px 0 0;
+        color: #8490a1;
+        font-size: 12px;
+      }
+
+      .ds-editor-card {
+        padding: 24px;
+        margin-bottom: 18px;
+        border: 1px solid #e8edf4;
+        border-radius: 18px;
+        background: white;
+        box-shadow: 0 5px 18px rgba(15, 23, 42, .025);
+      }
+
+      .ds-editor-section-title {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding-bottom: 17px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid #eef1f5;
+      }
+
+      .ds-editor-section-title .ds-section-icon {
+        flex-shrink: 0;
+      }
+
+      .ds-editor-section-title h3 {
+        margin: 0;
+        color: #263449;
+        font-size: 14px;
+        font-weight: 800;
+      }
+
+      .ds-editor-section-title p {
+        margin: 4px 0 0;
+        color: #94a0b1;
+        font-size: 10px;
+      }
+
+      .ds-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .ds-field {
+        min-width: 0;
+        margin-bottom: 17px;
+      }
+
+      .ds-field:last-child {
+        margin-bottom: 0;
+      }
+
+      .ds-field.full {
+        grid-column: 1 / -1;
+      }
+
+      .ds-field label {
+        display: block;
+        margin-bottom: 8px;
+        color: #475569;
+        font-size: 11px;
+        font-weight: 800;
+      }
+
+      .ds-field label span {
+        color: #dc5555;
+      }
+
+      .ds-field input,
+      .ds-field select,
+      .ds-field textarea {
+        display: block;
+        width: 100%;
+        min-height: 45px;
+        padding: 11px 13px;
+        border: 1px solid #e1e7ef;
+        border-radius: 11px;
+        outline: none;
+        background: #fff;
+        color: #263449;
+        font: inherit;
+        font-size: 12px;
+        transition: .2s;
+      }
+
+      .ds-field textarea {
+        min-height: 105px;
+        resize: vertical;
+        line-height: 1.6;
+      }
+
+      .ds-field input:focus,
+      .ds-field select:focus,
+      .ds-field textarea:focus {
+        border-color: #7397e5;
+        box-shadow: 0 0 0 3px rgba(37, 89, 211, .09);
+      }
+
+      .ds-field input::placeholder,
+      .ds-field textarea::placeholder {
+        color: #b0bac8;
+      }
+
+      .ds-editor-actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 10px;
+        padding: 17px 0 5px;
+      }
+
+      .ds-cancel {
+        min-height: 44px;
+        padding: 0 18px;
+        border: 1px solid #e1e7ef;
+        border-radius: 11px;
+        background: white;
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 750;
+        cursor: pointer;
+      }
+
+      .ds-save {
+        min-height: 44px;
+        padding: 0 21px;
+        border: 0;
+        border-radius: 11px;
+        background: #2459d3;
+        color: white;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      .ds-save:disabled {
+        opacity: .6;
+        cursor: wait;
+      }
+
+      @media (max-width: 650px) {
+        .ds-page {
+          padding: 21px 15px 115px;
+        }
+
+        .ds-heading h1 {
+          font-size: 23px;
+        }
+
+        .ds-heading p {
+          font-size: 11px;
+        }
+
+        .ds-primary {
+          min-height: 40px;
+          padding: 0 12px;
+          font-size: 11px;
+        }
+
+        .ds-detail-hero {
+          align-items: flex-start;
+          flex-wrap: wrap;
+          gap: 14px;
+          padding: 19px;
+        }
+
+        .ds-detail-avatar {
+          width: 65px;
+          height: 65px;
+          border-radius: 19px;
+          font-size: 21px;
+        }
+
+        .ds-detail-identity h1 {
+          font-size: 19px;
+        }
+
+        .ds-edit-profile {
+          width: 100%;
+        }
+
+        .ds-section {
+          padding: 17px;
+        }
+
+        .ds-info-grid {
+          gap: 17px 13px;
+        }
+
+        .ds-editor-card {
+          padding: 18px;
+        }
+
+        .ds-form-grid {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+
+        .ds-field.full {
+          grid-column: auto;
+        }
+
+        .ds-editor-heading h1 {
+          font-size: 21px;
+        }
+
+        .ds-editor-actions {
+          display: grid;
+          grid-template-columns: 1fr 1.4fr;
+        }
+
+        .ds-cancel,
+        .ds-save {
+          width: 100%;
+          padding: 0 10px;
+        }
+      }
+    `;
+
+    document.head.appendChild(style);
+  },
+
+  /* =====================================
+     HALAMAN UTAMA
+  ===================================== */
 
   async render() {
     const container = document.getElementById("app-content");
     if (!container) return;
 
+    this.ensureStyles();
+
     if (window.App?.currentUser?.role !== "admin") {
       container.innerHTML = `
-        <section class="page-container">
-          <h2>Akses Ditolak</h2>
-          <p>Halaman ini hanya dapat diakses Admin.</p>
+        <section class="ds-page">
+          <div class="ds-empty">
+            Anda tidak memiliki akses ke halaman ini.
+          </div>
         </section>
       `;
       return;
     }
 
-    this.activeStudentId = null;
-
     container.innerHTML = `
-      <section class="student-page">
+      <section class="ds-page">
 
-        <header class="student-header">
+        <header class="ds-heading">
           <div>
-            <span class="student-eyebrow">MANAJEMEN DATA</span>
+            <span class="ds-eyebrow">MANAJEMEN DATA</span>
             <h1>Data Santri</h1>
-            <p>Kelola data santri Tholabul Ilmi.</p>
+            <p>Kelola informasi dan data santri Tholabul Ilmi.</p>
           </div>
 
-          <button class="student-add-button" id="student-add">
+          <button class="ds-primary" id="ds-add">
             <i data-lucide="plus"></i>
-            <span>Tambah Santri</span>
+            Tambah Santri
           </button>
         </header>
 
-        <div class="student-summary">
-          <div class="student-summary-icon">
+        <div class="ds-summary">
+          <div class="ds-summary-icon">
             <i data-lucide="users-round"></i>
           </div>
-
           <div>
-            <span>Total Santri</span>
-            <strong id="student-total">0</strong>
+            <span>Total Data Santri</span>
+            <strong id="ds-total">0</strong>
           </div>
         </div>
 
-        <div class="student-toolbar">
-          <div class="student-search">
+        <div class="ds-toolbar">
+          <div class="ds-search">
             <i data-lucide="search"></i>
-
             <input
-              id="student-search"
+              id="ds-search"
               type="search"
               placeholder="Cari nama atau nomor santri..."
               autocomplete="off"
-              value="${this.escape(this.searchKeyword)}"
             >
           </div>
 
-          <button
-            class="student-refresh"
-            id="student-refresh"
-            title="Muat ulang"
-          >
+          <button class="ds-refresh" id="ds-refresh" title="Muat ulang">
             <i data-lucide="refresh-cw"></i>
           </button>
         </div>
 
-        <div class="student-filters">
-
-          <button
-            class="student-filter ${this.statusFilter === "semua" ? "active" : ""}"
-            data-status-filter="semua"
-          >
-            Semua
-          </button>
-
-          <button
-            class="student-filter ${this.statusFilter === "aktif" ? "active" : ""}"
-            data-status-filter="aktif"
-          >
-            Aktif
-          </button>
-
-          <button
-            class="student-filter ${this.statusFilter === "nonaktif" ? "active" : ""}"
-            data-status-filter="nonaktif"
-          >
-            Nonaktif
-          </button>
-
-          <button
-            class="student-filter ${this.statusFilter === "lulus" ? "active" : ""}"
-            data-status-filter="lulus"
-          >
-            Lulus
-          </button>
-
+        <div class="ds-filters">
+          <button class="ds-filter active" data-filter="semua">Semua</button>
+          <button class="ds-filter" data-filter="aktif">Aktif</button>
+          <button class="ds-filter" data-filter="nonaktif">Nonaktif</button>
+          <button class="ds-filter" data-filter="lulus">Lulus</button>
         </div>
 
-        <div id="student-list" class="student-list">
-          <div class="student-loading">
-            Memuat data santri...
-          </div>
+        <div class="ds-list" id="ds-list">
+          <div class="ds-empty">Memuat data santri...</div>
         </div>
 
       </section>
-
-      <style>
-
-        /* =================================
-           HALAMAN DAFTAR SANTRI
-        ================================= */
-
-        .student-page {
-          max-width: 1100px;
-          margin: 0 auto;
-          padding: 28px 24px 110px;
-          color: var(--text-primary, #172033);
-        }
-
-        .student-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 16px;
-          margin-bottom: 25px;
-        }
-
-        .student-eyebrow {
-          color: #64748b;
-          font-size: 11px;
-          font-weight: 800;
-          letter-spacing: 1.5px;
-        }
-
-        .student-header h1 {
-          margin: 7px 0 5px;
-          font-size: 27px;
-          font-weight: 800;
-        }
-
-        .student-header p {
-          margin: 0;
-          color: #7b8495;
-          font-size: 13px;
-        }
-
-        .student-add-button {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 12px 17px;
-          border: 0;
-          border-radius: 13px;
-          background: #2563eb;
-          color: white;
-          font-weight: 700;
-          cursor: pointer;
-        }
-
-        .student-summary {
-          display: flex;
-          align-items: center;
-          gap: 15px;
-          padding: 20px;
-          margin-bottom: 22px;
-          background: white;
-          border: 1px solid #edf0f5;
-          border-radius: 17px;
-          box-shadow: 0 5px 20px rgba(15, 23, 42, .035);
-        }
-
-        .student-summary-icon {
-          width: 48px;
-          height: 48px;
-          display: grid;
-          place-items: center;
-          border-radius: 14px;
-          background: #eff6ff;
-          color: #2563eb;
-        }
-
-        .student-summary span {
-          display: block;
-          color: #7b8495;
-          font-size: 12px;
-        }
-
-        .student-summary strong {
-          display: block;
-          margin-top: 3px;
-          font-size: 25px;
-        }
-
-        .student-toolbar {
-          display: flex;
-          gap: 10px;
-          margin-bottom: 13px;
-        }
-
-        .student-search {
-          flex: 1;
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          padding: 0 14px;
-          background: white;
-          border: 1px solid #e8edf4;
-          border-radius: 13px;
-          color: #94a3b8;
-        }
-
-        .student-search input {
-          width: 100%;
-          height: 47px;
-          border: 0;
-          outline: none;
-          background: transparent;
-          color: #172033;
-          font: inherit;
-          font-size: 13px;
-        }
-
-        .student-refresh {
-          width: 48px;
-          border: 1px solid #e8edf4;
-          border-radius: 13px;
-          background: white;
-          color: #475569;
-          cursor: pointer;
-        }
-
-        .student-filters {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-          margin-bottom: 17px;
-        }
-
-        .student-filter {
-          padding: 8px 15px;
-          border: 1px solid #e8edf4;
-          border-radius: 20px;
-          background: white;
-          color: #64748b;
-          font-size: 12px;
-          font-weight: 700;
-          cursor: pointer;
-        }
-
-        .student-filter.active {
-          border-color: #2563eb;
-          background: #eff6ff;
-          color: #2563eb;
-        }
-
-        .student-list {
-          display: grid;
-          gap: 11px;
-        }
-
-        .student-card {
-          display: flex;
-          align-items: center;
-          gap: 13px;
-          padding: 16px;
-          background: white;
-          border: 1px solid #edf0f5;
-          border-radius: 15px;
-          cursor: pointer;
-          transition: border-color .2s, transform .2s;
-        }
-
-        .student-card:hover {
-          border-color: #bfdbfe;
-          transform: translateY(-1px);
-        }
-
-        .student-card:focus-visible {
-          outline: 3px solid #93c5fd;
-          outline-offset: 3px;
-        }
-
-        .student-avatar {
-          width: 43px;
-          height: 43px;
-          flex-shrink: 0;
-          display: grid;
-          place-items: center;
-          border-radius: 13px;
-          background: #eef2ff;
-          color: #4056a1;
-          font-weight: 800;
-        }
-
-        .student-info {
-          flex: 1;
-          min-width: 0;
-        }
-
-        .student-info strong {
-          display: block;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          font-size: 14px;
-        }
-
-        .student-info small {
-          display: block;
-          margin-top: 5px;
-          color: #8993a4;
-          font-size: 11px;
-        }
-
-        .student-status {
-          display: inline-block;
-          padding: 5px 9px;
-          border-radius: 20px;
-          font-size: 10px;
-          font-weight: 800;
-          white-space: nowrap;
-        }
-
-        .student-status.aktif {
-          background: #dcfce7;
-          color: #15803d;
-        }
-
-        .student-status.nonaktif {
-          background: #f1f5f9;
-          color: #64748b;
-        }
-
-        .student-status.lulus {
-          background: #dbeafe;
-          color: #1d4ed8;
-        }
-
-        .student-edit-button {
-          display: grid;
-          place-items: center;
-          width: 38px;
-          height: 38px;
-          flex-shrink: 0;
-          border: 0;
-          border-radius: 11px;
-          background: #f1f5f9;
-          color: #475569;
-          cursor: pointer;
-        }
-
-        .student-loading,
-        .student-empty {
-          padding: 35px 15px;
-          text-align: center;
-          color: #8993a4;
-          background: white;
-          border: 1px solid #edf0f5;
-          border-radius: 15px;
-          font-size: 13px;
-        }
-
-        /* =================================
-           HALAMAN DETAIL PROFIL
-        ================================= */
-
-        .student-detail-page {
-          max-width: 1000px;
-          margin: 0 auto;
-          padding: 28px 24px 110px;
-          color: #172033;
-        }
-
-        .student-detail-top {
-          display: flex;
-          align-items: center;
-          gap: 13px;
-          margin-bottom: 24px;
-        }
-
-        .student-back-button {
-          width: 43px;
-          height: 43px;
-          display: grid;
-          place-items: center;
-          border: 1px solid #e8edf4;
-          border-radius: 13px;
-          background: white;
-          color: #334155;
-          cursor: pointer;
-        }
-
-        .student-detail-top h1 {
-          margin: 0;
-          font-size: 23px;
-          font-weight: 800;
-        }
-
-        .student-detail-top p {
-          margin: 5px 0 0;
-          color: #8993a4;
-          font-size: 12px;
-        }
-
-        .student-profile-card {
-          padding: 25px;
-          margin-bottom: 18px;
-          background: white;
-          border: 1px solid #edf0f5;
-          border-radius: 20px;
-          box-shadow: 0 5px 20px rgba(15, 23, 42, .035);
-        }
-
-        .student-profile-main {
-          display: flex;
-          align-items: center;
-          gap: 17px;
-        }
-
-        .student-profile-avatar {
-          width: 72px;
-          height: 72px;
-          flex-shrink: 0;
-          display: grid;
-          place-items: center;
-          border-radius: 22px;
-          background: #eef2ff;
-          color: #4056a1;
-          font-size: 23px;
-          font-weight: 800;
-        }
-
-        .student-profile-name {
-          flex: 1;
-          min-width: 0;
-        }
-
-        .student-profile-name h2 {
-          margin: 0 0 7px;
-          font-size: 21px;
-          overflow-wrap: anywhere;
-        }
-
-        .student-profile-name p {
-          margin: 0;
-          color: #8993a4;
-          font-size: 13px;
-        }
-
-        .student-detail-actions {
-          display: flex;
-          gap: 9px;
-          margin-top: 22px;
-        }
-
-        .student-detail-edit {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          padding: 11px 17px;
-          border: 0;
-          border-radius: 12px;
-          background: #2563eb;
-          color: white;
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
-        }
-
-        .student-detail-section {
-          padding: 23px;
-          margin-bottom: 17px;
-          background: white;
-          border: 1px solid #edf0f5;
-          border-radius: 18px;
-        }
-
-        .student-detail-section h3 {
-          margin: 0 0 19px;
-          font-size: 15px;
-          font-weight: 800;
-        }
-
-        .student-detail-grid {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 21px 25px;
-        }
-
-        .student-detail-item span {
-          display: block;
-          margin-bottom: 7px;
-          color: #8993a4;
-          font-size: 11px;
-        }
-
-        .student-detail-item strong {
-          display: block;
-          color: #273449;
-          font-size: 13px;
-          font-weight: 700;
-          overflow-wrap: anywhere;
-        }
-
-        .student-detail-notes {
-          padding: 14px;
-          border-radius: 12px;
-          background: #f8fafc;
-          color: #475569;
-          font-size: 13px;
-          line-height: 1.7;
-          white-space: pre-wrap;
-          overflow-wrap: anywhere;
-        }
-
-        .student-detail-empty {
-          padding: 18px;
-          border: 1px dashed #dbe2ec;
-          border-radius: 13px;
-          color: #8993a4;
-          font-size: 12px;
-          text-align: center;
-        }
-
-        /* =================================
-           FORM TAMBAH DAN EDIT
-        ================================= */
-
-        .student-modal {
-          position: fixed;
-          inset: 0;
-          z-index: 9999;
-          display: grid;
-          place-items: center;
-          padding: 18px;
-          background: rgba(15, 23, 42, .48);
-        }
-
-        .student-modal-box {
-          width: 100%;
-          max-width: 470px;
-          max-height: 90vh;
-          overflow-y: auto;
-          padding: 23px;
-          background: white;
-          border-radius: 20px;
-          box-shadow: 0 20px 60px rgba(0,0,0,.18);
-        }
-
-        .student-modal-head {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 20px;
-        }
-
-        .student-modal-head h2 {
-          margin: 0;
-          font-size: 19px;
-        }
-
-        .student-close {
-          width: 35px;
-          height: 35px;
-          border: 0;
-          border-radius: 10px;
-          background: #f1f5f9;
-          cursor: pointer;
-        }
-
-        .student-field {
-          margin-bottom: 15px;
-        }
-
-        .student-field label {
-          display: block;
-          margin-bottom: 7px;
-          color: #475569;
-          font-size: 12px;
-          font-weight: 700;
-        }
-
-        .student-field input,
-        .student-field select,
-        .student-field textarea {
-          box-sizing: border-box;
-          width: 100%;
-          padding: 12px;
-          border: 1px solid #e2e8f0;
-          border-radius: 11px;
-          outline: none;
-          background: white;
-          color: #172033;
-          font: inherit;
-          font-size: 13px;
-        }
-
-        .student-field textarea {
-          min-height: 75px;
-          resize: vertical;
-        }
-
-        .student-save {
-          width: 100%;
-          padding: 13px;
-          border: 0;
-          border-radius: 12px;
-          background: #2563eb;
-          color: white;
-          font-weight: 800;
-          cursor: pointer;
-        }
-
-        .student-save:disabled {
-          opacity: .6;
-          cursor: wait;
-        }
-
-        /* =================================
-           RESPONSIVE
-        ================================= */
-
-        @media (max-width: 600px) {
-
-          .student-page,
-          .student-detail-page {
-            padding: 22px 16px 110px;
-          }
-
-          .student-header {
-            align-items: flex-start;
-          }
-
-          .student-header h1 {
-            font-size: 23px;
-          }
-
-          .student-add-button {
-            padding: 11px;
-            font-size: 12px;
-          }
-
-          .student-card {
-            gap: 10px;
-            padding: 13px;
-          }
-
-          .student-profile-card,
-          .student-detail-section {
-            padding: 18px;
-          }
-
-          .student-profile-avatar {
-            width: 59px;
-            height: 59px;
-            border-radius: 18px;
-          }
-
-          .student-profile-name h2 {
-            font-size: 17px;
-          }
-
-          .student-detail-grid {
-            grid-template-columns: 1fr;
-            gap: 17px;
-          }
-        }
-
-      </style>
     `;
 
-    document.getElementById("student-add")
+    document.getElementById("ds-add")
       ?.addEventListener("click", () => this.showForm());
 
-    document.getElementById("student-refresh")
+    document.getElementById("ds-refresh")
       ?.addEventListener("click", () => this.load());
 
-    document.getElementById("student-search")
+    document.getElementById("ds-search")
       ?.addEventListener("input", event => {
         this.searchKeyword = event.target.value.toLowerCase().trim();
         this.renderList();
       });
 
-    document.querySelectorAll("[data-status-filter]")
-      .forEach(button => {
-        button.addEventListener("click", () => {
-          this.setStatusFilter(button.dataset.statusFilter);
+    document.querySelectorAll("[data-filter]").forEach(button => {
+      button.addEventListener("click", () => {
+        this.statusFilter = button.dataset.filter;
+
+        document.querySelectorAll("[data-filter]").forEach(item => {
+          item.classList.toggle(
+            "active",
+            item.dataset.filter === this.statusFilter
+          );
         });
+
+        this.renderList();
       });
+    });
 
     this.refreshIcons();
-
     await this.load();
   },
 
-  /* =========================================
-     MEMUAT DATA DARI SUPABASE
-  ========================================= */
+  /* =====================================
+     AMBIL DATA SUPABASE
+  ===================================== */
 
   async load() {
-    const list = document.getElementById("student-list");
+    const list = document.getElementById("ds-list");
 
     if (!window.db) {
       if (list) {
-        list.innerHTML = `
-          <div class="student-empty">
-            Koneksi database belum tersedia.
-          </div>
-        `;
+        list.innerHTML = `<div class="ds-empty">Koneksi database belum tersedia.</div>`;
       }
       return;
     }
 
     if (list) {
-      list.innerHTML = `
-        <div class="student-loading">
-          Memuat data santri...
-        </div>
-      `;
+      list.innerHTML = `<div class="ds-empty">Memuat data santri...</div>`;
     }
 
     const { data, error } = await window.db
@@ -801,49 +908,33 @@ window.DataSantri = {
       .order("created_at", { ascending: false });
 
     if (error) {
-      console.error("Gagal memuat santri:", error);
+      console.error("Gagal memuat data santri:", error);
 
       if (list) {
         list.innerHTML = `
-          <div class="student-empty">
+          <div class="ds-empty">
             Gagal mengambil data santri.<br>
             ${this.escape(error.message)}
           </div>
         `;
       }
-
       return;
     }
 
     this.students = data || [];
 
-    const total = document.getElementById("student-total");
+    const total = document.getElementById("ds-total");
+    if (total) total.textContent = this.students.length;
 
-    if (total) {
-      total.textContent = this.students.length;
-    }
-
-    if (list) {
-      this.renderList();
-    }
+    this.renderList();
   },
 
-  /* =========================================
-     FILTER STATUS
-  ========================================= */
-
-  setStatusFilter(status) {
-    this.statusFilter = status;
-    this.render();
-  },
-
-  /* =========================================
-     MENAMPILKAN DAFTAR SANTRI
-  ========================================= */
+  /* =====================================
+     TAMPILKAN DAFTAR
+  ===================================== */
 
   renderList() {
-    const list = document.getElementById("student-list");
-
+    const list = document.getElementById("ds-list");
     if (!list) return;
 
     const keyword = this.searchKeyword;
@@ -852,458 +943,400 @@ window.DataSantri = {
       const name = (student.full_name || "").toLowerCase();
       const number = (student.student_number || "").toLowerCase();
 
-      const matchesSearch =
+      const matchesKeyword =
         name.includes(keyword) || number.includes(keyword);
 
       const matchesStatus =
         this.statusFilter === "semua" ||
-        (student.status || "aktif") === this.statusFilter;
+        student.status === this.statusFilter;
 
-      return matchesSearch && matchesStatus;
+      return matchesKeyword && matchesStatus;
     });
 
     if (!filtered.length) {
       list.innerHTML = `
-        <div class="student-empty">
-          ${
-            keyword || this.statusFilter !== "semua"
-              ? "Santri yang dicari tidak ditemukan."
-              : "Belum ada data santri. Silakan tambahkan santri pertama."
-          }
+        <div class="ds-empty">
+          ${keyword || this.statusFilter !== "semua"
+            ? "Data santri yang dicari tidak ditemukan."
+            : "Belum ada data santri. Silakan tambahkan santri pertama."}
         </div>
       `;
-
       return;
     }
 
-    list.innerHTML = filtered.map(student => {
-      const initials = window.App.getInitials(student.full_name);
-      const status = student.status || "aktif";
+    list.innerHTML = filtered.map(student => `
+      <article
+        class="ds-student-card"
+        data-open-student="${this.escape(student.id)}"
+        tabindex="0"
+        role="button"
+      >
+        <div class="ds-avatar">
+          ${this.escape(this.getInitials(student.full_name))}
+        </div>
 
-      return `
-        <article
-          class="student-card"
-          data-open-student="${this.escape(student.id)}"
-          role="button"
-          tabindex="0"
-          aria-label="Lihat profil ${this.escape(student.full_name)}"
-        >
+        <div class="ds-student-info">
+          <strong>${this.escape(student.full_name)}</strong>
+          <small>${this.escape(student.student_number || "Nomor belum tersedia")}</small>
+        </div>
 
-          <div class="student-avatar">
-            ${this.escape(initials)}
-          </div>
+        <span class="ds-status ${this.escape(student.status || "aktif")}">
+          ${this.escape(this.statusLabel(student.status || "aktif"))}
+        </span>
 
-          <div class="student-info">
-            <strong>${this.escape(student.full_name)}</strong>
-            <small>${this.escape(student.student_number)}</small>
-          </div>
+        <i class="ds-arrow" data-lucide="chevron-right"></i>
+      </article>
+    `).join("");
 
-          <span class="student-status ${this.escape(status)}">
-            ${this.escape(this.statusLabel(status))}
-          </span>
-
-          <button
-            type="button"
-            class="student-edit-button"
-            data-edit-student="${this.escape(student.id)}"
-            title="Edit data"
-            aria-label="Edit data santri"
-          >
-            <i data-lucide="pencil"></i>
-          </button>
-
-        </article>
-      `;
-    }).join("");
-
-    /*
-       EVENT KLIK KARTU SANTRI
-
-       Klik bagian mana pun pada kartu
-       akan membuka halaman detail.
-
-       Tombol pensil dikecualikan.
-    */
-
-    list.onclick = event => {
-
-      const editButton = event.target.closest("[data-edit-student]");
-
-      if (editButton) {
-        event.preventDefault();
-        event.stopPropagation();
-
-        this.showForm(editButton.dataset.editStudent);
-        return;
-      }
-
-      const card = event.target.closest("[data-open-student]");
-
-      if (card) {
+    list.querySelectorAll("[data-open-student]").forEach(card => {
+      card.addEventListener("click", () => {
         this.showDetail(card.dataset.openStudent);
-      }
-    };
+      });
 
-    /*
-       DUKUNGAN KEYBOARD
-    */
-
-    list.onkeydown = event => {
-      const card = event.target.closest("[data-open-student]");
-
-      if (!card) return;
-
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-
-        this.showDetail(card.dataset.openStudent);
-      }
-    };
+      card.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          this.showDetail(card.dataset.openStudent);
+        }
+      });
+    });
 
     this.refreshIcons();
   },
 
-  /* =========================================
-     HALAMAN DETAIL PROFIL SANTRI
-  ========================================= */
+  /* =====================================
+     HALAMAN PROFIL SANTRI
+  ===================================== */
 
   showDetail(id) {
     const student = this.getStudent(id);
+    if (!student) return;
+
     const container = document.getElementById("app-content");
+    if (!container) return;
 
-    if (!student || !container) return;
-
-    this.activeStudentId = id;
-
-    const initials = window.App.getInitials(student.full_name);
-    const status = student.status || "aktif";
+    this.ensureStyles();
 
     container.innerHTML = `
-      <section class="student-detail-page">
+      <section class="ds-page">
 
-        <div class="student-detail-top">
+        <button class="ds-back" id="ds-back">
+          <i data-lucide="arrow-left"></i>
+          Kembali ke Data Santri
+        </button>
 
-          <button
-            class="student-back-button"
-            id="student-detail-back"
-            title="Kembali ke daftar"
-          >
-            <i data-lucide="arrow-left"></i>
+        <div class="ds-detail-hero">
+
+          <div class="ds-detail-avatar">
+            ${this.escape(this.getInitials(student.full_name))}
+          </div>
+
+          <div class="ds-detail-identity">
+            <h1>${this.escape(student.full_name)}</h1>
+
+            <div class="ds-detail-number">
+              Nomor Induk: ${this.escape(student.student_number || "—")}
+            </div>
+
+            <div class="ds-detail-status">
+              <span class="ds-status ${this.escape(student.status || "aktif")}">
+                ${this.escape(this.statusLabel(student.status || "aktif"))}
+              </span>
+            </div>
+          </div>
+
+          <button class="ds-edit-profile" id="ds-edit">
+            <i data-lucide="pencil"></i>
+            Edit Profil
           </button>
 
-          <div>
-            <h1>Profil Santri</h1>
-            <p>Informasi lengkap data santri</p>
-          </div>
-
         </div>
 
-        <div class="student-profile-card">
-
-          <div class="student-profile-main">
-
-            <div class="student-profile-avatar">
-              ${this.escape(initials)}
+        <section class="ds-section">
+          <div class="ds-section-heading">
+            <div class="ds-section-icon">
+              <i data-lucide="user-round"></i>
             </div>
-
-            <div class="student-profile-name">
-
-              <h2>${this.escape(student.full_name)}</h2>
-
-              <p>${this.escape(student.student_number)}</p>
-
-              <div style="margin-top:10px">
-                <span class="student-status ${this.escape(status)}">
-                  ${this.escape(this.statusLabel(status))}
-                </span>
-              </div>
-
+            <div>
+              <h3>Informasi Pribadi</h3>
+              <p>Identitas dan informasi dasar santri</p>
             </div>
-
           </div>
 
-          <div class="student-detail-actions">
+          <div class="ds-info-grid">
 
-            <button
-              class="student-detail-edit"
-              id="student-detail-edit"
-            >
-              <i data-lucide="pencil"></i>
-              Edit Profil
-            </button>
-
-          </div>
-
-        </div>
-
-        <div class="student-detail-section">
-
-          <h3>Informasi Pribadi</h3>
-
-          <div class="student-detail-grid">
-
-            <div class="student-detail-item">
+            <div class="ds-info-item">
               <span>Nama Lengkap</span>
               <strong>${this.escape(student.full_name)}</strong>
             </div>
 
-            <div class="student-detail-item">
+            <div class="ds-info-item">
               <span>Nomor Induk Santri</span>
-              <strong>${this.escape(student.student_number)}</strong>
+              <strong>${this.escape(student.student_number || "—")}</strong>
             </div>
 
-            <div class="student-detail-item">
+            <div class="ds-info-item">
               <span>Tanggal Lahir</span>
               <strong>${this.escape(this.formatDate(student.birth_date))}</strong>
             </div>
 
-            <div class="student-detail-item">
+            <div class="ds-info-item">
               <span>Jenis Kelamin</span>
               <strong>${this.escape(this.genderLabel(student.gender))}</strong>
             </div>
 
-            <div class="student-detail-item">
+            <div class="ds-info-item">
               <span>Status Santri</span>
-              <strong>${this.escape(this.statusLabel(status))}</strong>
+              <strong>${this.escape(this.statusLabel(student.status))}</strong>
             </div>
 
-            <div class="student-detail-item">
+            <div class="ds-info-item">
               <span>Tahun Pendaftaran</span>
-              <strong>${this.escape(student.registration_year || "—")}</strong>
-            </div>
-
-            <div class="student-detail-item">
-              <span>Terdaftar Sejak</span>
-              <strong>${this.escape(this.formatDateTime(student.created_at))}</strong>
+              <strong>${this.escape(this.formatYear(student.registration_year))}</strong>
             </div>
 
           </div>
+        </section>
 
-        </div>
-
-        <div class="student-detail-section">
-
-          <h3>Catatan Tambahan</h3>
-
-          ${
-            student.notes
-              ? `
-                <div class="student-detail-notes">
-                  ${this.escape(student.notes)}
-                </div>
-              `
-              : `
-                <div class="student-detail-empty">
-                  Belum ada catatan untuk santri ini.
-                </div>
-              `
-          }
-
-        </div>
-
-        <div class="student-detail-section">
-
-          <h3>Riwayat Pembelajaran</h3>
-
-          <div class="student-detail-empty">
-            Riwayat pembelajaran akan ditampilkan setelah modul
-            pembelajaran dan laporan terhubung.
+        <section class="ds-section">
+          <div class="ds-section-heading">
+            <div class="ds-section-icon">
+              <i data-lucide="notebook-pen"></i>
+            </div>
+            <div>
+              <h3>Catatan Santri</h3>
+              <p>Informasi tambahan mengenai santri</p>
+            </div>
           </div>
 
-        </div>
+          <div class="ds-notes">
+            ${student.notes
+              ? this.escape(student.notes)
+              : "Belum ada catatan tambahan untuk santri ini."}
+          </div>
+        </section>
+
+        <section class="ds-section">
+          <div class="ds-section-heading">
+            <div class="ds-section-icon">
+              <i data-lucide="graduation-cap"></i>
+            </div>
+            <div>
+              <h3>Riwayat Pembelajaran</h3>
+              <p>Perkembangan kegiatan belajar santri</p>
+            </div>
+          </div>
+
+          <div class="ds-notes">
+            Riwayat pembelajaran akan ditampilkan setelah modul pembelajaran diaktifkan.
+          </div>
+        </section>
 
       </section>
     `;
 
-    document.getElementById("student-detail-back")
-      ?.addEventListener("click", () => {
-        this.render();
-      });
+    document.getElementById("ds-back")
+      ?.addEventListener("click", () => this.render());
 
-    document.getElementById("student-detail-edit")
-      ?.addEventListener("click", () => {
-        this.showForm(id);
-      });
+    document.getElementById("ds-edit")
+      ?.addEventListener("click", () => this.showForm(id));
 
     this.refreshIcons();
   },
 
-  /* =========================================
-     FORM TAMBAH DAN EDIT SANTRI
-  ========================================= */
+  /* =====================================
+     HALAMAN TAMBAH / EDIT SANTRI
+  ===================================== */
 
   showForm(id = null) {
-    this.editingId = id;
-
     const student = id ? this.getStudent(id) : null;
 
-    if (id && !student) return;
+    if (id && !student) {
+      alert("Data santri tidak ditemukan.");
+      return;
+    }
 
-    document.getElementById("student-modal")?.remove();
+    this.editingId = id;
+    this.returnView = id ? "detail" : "list";
 
-    const modal = document.createElement("div");
+    const container = document.getElementById("app-content");
+    if (!container) return;
 
-    modal.id = "student-modal";
-    modal.className = "student-modal";
+    this.ensureStyles();
 
-    modal.innerHTML = `
-      <div class="student-modal-box">
+    container.innerHTML = `
+      <section class="ds-page">
 
-        <div class="student-modal-head">
+        <button class="ds-back" id="ds-form-back">
+          <i data-lucide="arrow-left"></i>
+          ${student ? "Kembali ke Profil Santri" : "Kembali ke Data Santri"}
+        </button>
 
-          <h2>
-            ${student ? "Edit Data Santri" : "Tambah Santri"}
-          </h2>
-
-          <button class="student-close" id="student-close">
-            <i data-lucide="x"></i>
-          </button>
-
-        </div>
-
-        <form id="student-form">
-
-          <div class="student-field">
-
-            <label>Nama Lengkap *</label>
-
-            <input
-              name="full_name"
-              type="text"
-              required
-              maxlength="150"
-              placeholder="Masukkan nama lengkap"
-              value="${this.escape(student?.full_name || "")}"
-            >
-
+        <header class="ds-editor-heading">
+          <div>
+            <span class="ds-eyebrow">MANAJEMEN SANTRI</span>
+            <h1>${student ? "Edit Profil Santri" : "Tambah Santri Baru"}</h1>
+            <p>
+              ${student
+                ? "Perbarui informasi dan identitas santri."
+                : "Lengkapi informasi untuk mendaftarkan santri baru."}
+            </p>
           </div>
+        </header>
 
-          <div class="student-field">
+        <form id="ds-form">
 
-            <label>Tanggal Lahir</label>
+          <section class="ds-editor-card">
 
-            <input
-              name="birth_date"
-              type="date"
-              value="${this.escape(student?.birth_date || "")}"
-            >
+            <div class="ds-editor-section-title">
+              <div class="ds-section-icon">
+                <i data-lucide="user-round"></i>
+              </div>
+              <div>
+                <h3>Informasi Pribadi</h3>
+                <p>Identitas dasar santri</p>
+              </div>
+            </div>
 
+            <div class="ds-form-grid">
+
+              <div class="ds-field full">
+                <label>Nama Lengkap <span>*</span></label>
+                <input
+                  name="full_name"
+                  type="text"
+                  required
+                  maxlength="150"
+                  placeholder="Masukkan nama lengkap santri"
+                  value="${this.escape(student?.full_name || "")}"
+                >
+              </div>
+
+              <div class="ds-field">
+                <label>Tanggal Lahir</label>
+                <input
+                  name="birth_date"
+                  type="date"
+                  value="${this.escape(student?.birth_date || "")}"
+                >
+              </div>
+
+              <div class="ds-field">
+                <label>Jenis Kelamin</label>
+                <select name="gender">
+                  <option value="">Pilih jenis kelamin</option>
+                  <option value="laki_laki" ${student?.gender === "laki_laki" ? "selected" : ""}>
+                    Laki-laki
+                  </option>
+                  <option value="perempuan" ${student?.gender === "perempuan" ? "selected" : ""}>
+                    Perempuan
+                  </option>
+                </select>
+              </div>
+
+            </div>
+          </section>
+
+          <section class="ds-editor-card">
+
+            <div class="ds-editor-section-title">
+              <div class="ds-section-icon">
+                <i data-lucide="clipboard-list"></i>
+              </div>
+              <div>
+                <h3>Status Santri</h3>
+                <p>Pengaturan status keaktifan</p>
+              </div>
+            </div>
+
+            <div class="ds-form-grid">
+
+              <div class="ds-field">
+                <label>Status</label>
+                <select name="status">
+                  <option value="aktif" ${!student || student.status === "aktif" ? "selected" : ""}>
+                    Aktif
+                  </option>
+                  <option value="nonaktif" ${student?.status === "nonaktif" ? "selected" : ""}>
+                    Nonaktif
+                  </option>
+                  <option value="lulus" ${student?.status === "lulus" ? "selected" : ""}>
+                    Lulus
+                  </option>
+                </select>
+              </div>
+
+            </div>
+          </section>
+
+          <section class="ds-editor-card">
+
+            <div class="ds-editor-section-title">
+              <div class="ds-section-icon">
+                <i data-lucide="notebook-pen"></i>
+              </div>
+              <div>
+                <h3>Catatan Tambahan</h3>
+                <p>Informasi lain yang perlu diperhatikan</p>
+              </div>
+            </div>
+
+            <div class="ds-field">
+              <label>Catatan</label>
+              <textarea
+                name="notes"
+                placeholder="Tambahkan catatan mengenai santri (opsional)"
+              >${this.escape(student?.notes || "")}</textarea>
+            </div>
+
+          </section>
+
+          <div class="ds-editor-actions">
+            <button type="button" class="ds-cancel" id="ds-cancel">
+              Batal
+            </button>
+
+            <button type="submit" class="ds-save" id="ds-save">
+              <i data-lucide="save"></i>
+              ${student ? "Simpan Perubahan" : "Simpan Santri"}
+            </button>
           </div>
-
-          <div class="student-field">
-
-            <label>Jenis Kelamin</label>
-
-            <select name="gender">
-
-              <option value="">Belum dipilih</option>
-
-              <option
-                value="laki_laki"
-                ${student?.gender === "laki_laki" ? "selected" : ""}
-              >
-                Laki-laki
-              </option>
-
-              <option
-                value="perempuan"
-                ${student?.gender === "perempuan" ? "selected" : ""}
-              >
-                Perempuan
-              </option>
-
-            </select>
-
-          </div>
-
-          <div class="student-field">
-
-            <label>Status</label>
-
-            <select name="status">
-
-              <option
-                value="aktif"
-                ${!student || student.status === "aktif" ? "selected" : ""}
-              >
-                Aktif
-              </option>
-
-              <option
-                value="nonaktif"
-                ${student?.status === "nonaktif" ? "selected" : ""}
-              >
-                Nonaktif
-              </option>
-
-              <option
-                value="lulus"
-                ${student?.status === "lulus" ? "selected" : ""}
-              >
-                Lulus
-              </option>
-
-            </select>
-
-          </div>
-
-          <div class="student-field">
-
-            <label>Catatan</label>
-
-            <textarea
-              name="notes"
-              placeholder="Catatan tambahan (opsional)"
-            >${this.escape(student?.notes || "")}</textarea>
-
-          </div>
-
-          <button
-            class="student-save"
-            id="student-save"
-            type="submit"
-          >
-            ${student ? "Simpan Perubahan" : "Simpan Data Santri"}
-          </button>
 
         </form>
-
-      </div>
+      </section>
     `;
 
-    document.body.appendChild(modal);
-
-    this.refreshIcons();
-
-    document.getElementById("student-close")
-      ?.addEventListener("click", () => {
-        modal.remove();
-        this.editingId = null;
-      });
-
-    modal.addEventListener("click", event => {
-      if (event.target === modal) {
-        modal.remove();
-        this.editingId = null;
+    const goBack = () => {
+      if (this.returnView === "detail" && this.editingId) {
+        this.showDetail(this.editingId);
+      } else {
+        this.render();
       }
-    });
+    };
 
-    document.getElementById("student-form")
+    document.getElementById("ds-form-back")
+      ?.addEventListener("click", goBack);
+
+    document.getElementById("ds-cancel")
+      ?.addEventListener("click", goBack);
+
+    document.getElementById("ds-form")
       ?.addEventListener("submit", event => {
         event.preventDefault();
-
         this.save(event.currentTarget);
       });
+
+    this.refreshIcons();
   },
 
-  /* =========================================
-     SIMPAN DATA KE SUPABASE
-  ========================================= */
+  /* =====================================
+     SIMPAN DATA
+  ===================================== */
 
   async save(form) {
     if (this.saving) return;
 
-    const button = document.getElementById("student-save");
+    const button = document.getElementById("ds-save");
     const formData = new FormData(form);
 
     const fullName = String(
@@ -1315,9 +1348,6 @@ window.DataSantri = {
       return;
     }
 
-    const isEditing = Boolean(this.editingId);
-    const editedId = this.editingId;
-
     const payload = {
       full_name: fullName,
       birth_date: formData.get("birth_date") || null,
@@ -1325,6 +1355,9 @@ window.DataSantri = {
       status: formData.get("status") || "aktif",
       notes: String(formData.get("notes") || "").trim() || null
     };
+
+    const editedId = this.editingId;
+    const isEditing = Boolean(editedId);
 
     this.saving = true;
 
@@ -1347,48 +1380,30 @@ window.DataSantri = {
           .insert(payload);
       }
 
-      if (result.error) {
-        throw result.error;
-      }
-
-      document.getElementById("student-modal")?.remove();
-
-      this.editingId = null;
+      if (result.error) throw result.error;
 
       await this.load();
 
+      this.editingId = null;
+
       if (isEditing) {
         this.showDetail(editedId);
-
-        alert("Data santri berhasil diperbarui.");
+        alert("Profil santri berhasil diperbarui.");
       } else {
-        alert("Data santri berhasil disimpan.");
+        this.render();
+        alert("Santri baru berhasil ditambahkan.");
       }
 
     } catch (error) {
-      console.error("Gagal menyimpan santri:", error);
+      console.error("Gagal menyimpan data santri:", error);
 
       alert(
-        "Gagal menyimpan data: " +
+        "Gagal menyimpan data santri: " +
         (error.message || "Kesalahan database.")
       );
 
     } finally {
       this.saving = false;
-
-      if (button) {
-        button.disabled = false;
-      }
-    }
-  },
-
-  /* =========================================
-     ICON
-  ========================================= */
-
-  refreshIcons() {
-    if (window.lucide) {
-      window.lucide.createIcons();
     }
   }
 
