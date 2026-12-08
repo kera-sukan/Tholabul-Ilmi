@@ -1,0 +1,74 @@
+
+:root {
+  --primary: #246BFD;
+  --primary-dark: #1554D1;
+  --background: #F4F7FC;
+  --surface: #FFFFFF;
+  --text: #17233C;
+  --muted: #8491A7;
+  --border: #E8EDF5;
+  --success: #16A36A;
+  --radius: 22px;
+  --shadow: 0 8px 28px rgba(30, 65, 130, 0.07);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  min-height: 100%;
+  background: var(--background);
+}
+
+body {
+  min-height: 100vh;
+  color: var(--text);
+  background: var(--background);
+  overflow-x: hidden;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+#app {
+  width: 100%;
+  min-height: 100vh;
+  padding-bottom: 105px;
+}
+
+#app-content {
+  width: 100%;
+  max-width: 560px;
+  min-height: 100vh;
+  margin: auto;
+  padding: 18px 18px 30px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+button:focus-visible {
+  outline: 3px solid rgba(36, 107, 253, 0.3);
+  outline-offset: 3px;
+}
+
+@media (min-width: 900px) {
+  #app {
+    padding-left: 100px;
+  }
+
+  #app-content {
+    max-width: 760px;
+  }
+}
