@@ -92,13 +92,18 @@ window.App = {
         );
         break;
 
-      case "data":
-        this.showPlaceholder(
-          "Data Santri",
-          "users-round",
-          "Pengelolaan data santri dan guru akan tersedia di sini."
-        );
-        break;
+case "data":
+case "santri":
+  if (window.DataSantri) {
+    DataSantri.render();
+  } else {
+    this.showPlaceholder(
+      "Data Santri",
+      "users-round",
+      "Modul Data Santri belum berhasil dimuat."
+    );
+  }
+  break;
 
       case "menu":
         this.showMenu();
@@ -254,6 +259,10 @@ window.App = {
       return;
     }
 
+     if (page === "santri") {
+  this.navigate("data");
+  return;
+}
     if (page === "absensi") {
       this.navigate("absensi");
       return;
