@@ -1,8 +1,8 @@
 
 /* =========================================
-   THOLABUL ILMI
-   APPLICATION CONTROLLER V2
-   PROFILE PAGE REDESIGN
+   THOLABUL ILMI V2
+   APPLICATION CONTROLLER
+   MODERN MINIMALIST PROFILE
 ========================================= */
 
 window.App = {
@@ -227,20 +227,20 @@ window.App = {
         style="
           border:1px solid #e8edf5;
           background:white;
-          border-radius:18px;
+          border-radius:16px;
           padding:20px 14px;
           text-align:left;
-          min-height:115px;
+          min-height:110px;
           color:#17233c;
         ">
 
         <div style="
-          width:39px;
-          height:39px;
+          width:38px;
+          height:38px;
           display:grid;
           place-items:center;
-          border-radius:13px;
-          background:#eaf1ff;
+          border-radius:12px;
+          background:#edf3ff;
           color:#246bfd;
           margin-bottom:13px;
         ">
@@ -292,7 +292,7 @@ window.App = {
   },
 
   /* =========================================
-     PROFILE STYLES
+     MINIMALIST PROFILE STYLES
   ========================================= */
 
   ensureProfileStyles() {
@@ -303,196 +303,131 @@ window.App = {
 
     style.textContent = `
       .ti-profile {
+        width:100%;
+        max-width:680px;
+        margin:0 auto;
+        padding:8px 0 30px;
         display:flex;
         flex-direction:column;
-        gap:18px;
-        padding-top:5px;
-        padding-bottom:25px;
-        color:#17233c;
-      }
-
-      .ti-profile-heading {
-        display:flex;
-        flex-direction:column;
-        gap:5px;
+        gap:25px;
+        color:#1c2b43;
       }
 
       .ti-profile-heading h2 {
-        font-size:24px;
-        font-weight:850;
-        letter-spacing:-.7px;
         margin:0;
+        font-size:23px;
+        font-weight:800;
+        letter-spacing:-.5px;
       }
 
       .ti-profile-heading p {
-        color:#8995a9;
+        margin:6px 0 0;
+        color:#8793a5;
         font-size:12px;
-        margin:0;
       }
 
-      .ti-profile-hero {
-        position:relative;
-        overflow:hidden;
-        border-radius:23px;
-        padding:25px 21px;
-        color:white;
-        background:linear-gradient(135deg,#246bfd 0%,#164bb5 100%);
-        box-shadow:0 12px 28px rgba(36,107,253,.17);
-      }
-
-      .ti-profile-hero::before {
-        content:"";
-        position:absolute;
-        width:180px;
-        height:180px;
-        right:-65px;
-        top:-85px;
-        border:1px solid rgba(255,255,255,.12);
-        border-radius:50%;
-        box-shadow:
-          0 0 0 22px rgba(255,255,255,.035),
-          0 0 0 44px rgba(255,255,255,.025);
-      }
-
-      .ti-profile-hero-content {
-        position:relative;
-        z-index:1;
+      .ti-profile-user {
         display:flex;
         align-items:center;
         gap:16px;
+        padding:5px 0 23px;
+        border-bottom:1px solid #e9edf3;
       }
 
       .ti-profile-avatar {
-        flex-shrink:0;
         width:68px;
         height:68px;
+        flex-shrink:0;
         display:grid;
         place-items:center;
-        border-radius:21px;
-        background:rgba(255,255,255,.18);
-        border:1px solid rgba(255,255,255,.3);
+        border-radius:20px;
+        background:#edf3ff;
+        color:#246bfd;
         font-size:23px;
-        font-weight:850;
-        letter-spacing:1px;
+        font-weight:800;
+        letter-spacing:-1px;
       }
 
-      .ti-profile-identity {
+      .ti-profile-user-info {
         min-width:0;
       }
 
-      .ti-profile-identity h3 {
-        font-size:18px;
-        font-weight:800;
-        line-height:1.35;
-        overflow-wrap:anywhere;
+      .ti-profile-user-info h3 {
         margin:0;
+        font-size:17px;
+        font-weight:800;
+        overflow-wrap:anywhere;
       }
 
-      .ti-profile-identity p {
-        font-size:11px;
-        color:rgba(255,255,255,.78);
-        margin:6px 0 0;
+      .ti-profile-user-info p {
+        margin:5px 0 0;
+        color:#8995a8;
+        font-size:12px;
       }
 
       .ti-profile-role {
         display:inline-flex;
         align-items:center;
-        gap:6px;
-        margin-top:11px;
-        padding:6px 10px;
-        border-radius:30px;
-        background:rgba(255,255,255,.15);
+        gap:5px;
+        margin-top:9px;
+        padding:5px 9px;
+        border-radius:7px;
+        background:#f0f5ff;
+        color:#3569c5;
         font-size:10px;
         font-weight:700;
       }
 
-      .ti-profile-card {
-        padding:20px;
-        background:#fff;
-        border:1px solid #e9eef5;
-        border-radius:20px;
-        box-shadow:0 4px 14px rgba(25,48,85,.025);
-      }
-
-      .ti-profile-card-heading {
-        display:flex;
-        align-items:center;
-        gap:11px;
-        margin-bottom:19px;
-      }
-
-      .ti-profile-card-icon {
-        width:38px;
-        height:38px;
-        display:grid;
-        place-items:center;
-        flex-shrink:0;
-        border-radius:12px;
-        background:#edf3ff;
-        color:#246bfd;
-      }
-
-      .ti-profile-card-heading h3 {
-        font-size:14px;
-        font-weight:800;
-        margin:0;
-      }
-
-      .ti-profile-card-heading p {
-        color:#98a3b5;
-        font-size:10px;
-        margin:4px 0 0;
-      }
-
-      .ti-profile-info {
+      .ti-profile-section {
         display:flex;
         flex-direction:column;
-        gap:15px;
+        gap:0;
+      }
+
+      .ti-profile-section-title {
+        margin:0 0 9px;
+        color:#8b97a9;
+        font-size:10px;
+        font-weight:800;
+        letter-spacing:1px;
+        text-transform:uppercase;
       }
 
       .ti-profile-info-row {
+        min-height:62px;
         display:flex;
         align-items:center;
         justify-content:space-between;
-        gap:12px;
-        padding-bottom:14px;
-        border-bottom:1px solid #f0f3f8;
+        gap:15px;
+        border-bottom:1px solid #edf0f4;
       }
 
       .ti-profile-info-row:last-child {
-        padding-bottom:0;
         border-bottom:0;
       }
 
       .ti-profile-info-label {
         display:flex;
         align-items:center;
-        gap:9px;
-        min-width:0;
-        color:#8a96aa;
-        font-size:11px;
+        gap:11px;
+        color:#7f8ca0;
+        font-size:12px;
       }
 
       .ti-profile-info-label i {
-        width:16px;
-        color:#9aa8bd;
+        color:#9aa7ba;
       }
 
       .ti-profile-info-value {
-        color:#263653;
-        font-size:12px;
-        font-weight:750;
+        max-width:60%;
         text-align:right;
+        color:#263650;
+        font-size:12px;
+        font-weight:700;
         overflow-wrap:anywhere;
       }
 
-      .ti-profile-actions {
-        display:flex;
-        flex-direction:column;
-        gap:10px;
-      }
-
-      .ti-profile-button {
+      .ti-profile-action {
         width:100%;
         min-height:47px;
         display:flex;
@@ -500,65 +435,46 @@ window.App = {
         justify-content:center;
         gap:9px;
         border:0;
-        border-radius:14px;
-        padding:13px 16px;
+        border-radius:12px;
+        padding:12px 16px;
         font-family:inherit;
         font-size:12px;
-        font-weight:800;
+        font-weight:750;
         cursor:pointer;
-        transition:transform .15s ease, opacity .15s ease;
+        transition:background .2s, transform .15s;
       }
 
-      .ti-profile-button:active {
+      .ti-profile-action:active {
         transform:scale(.985);
       }
 
-      .ti-profile-button:disabled {
-        opacity:.6;
-        cursor:not-allowed;
+      .ti-profile-primary {
+        background:#246bfd;
+        color:#fff;
       }
 
-      .ti-profile-primary {
-        color:white;
-        background:#246bfd;
-        box-shadow:0 7px 16px rgba(36,107,253,.16);
+      .ti-profile-primary:hover {
+        background:#1959d0;
       }
 
       .ti-profile-secondary {
-        color:#52617a;
         background:#f1f4f8;
+        color:#53627a;
       }
 
       .ti-profile-danger {
+        background:transparent;
         color:#d94b52;
-        background:#fff1f1;
-      }
-
-      .ti-profile-note {
-        display:flex;
-        align-items:flex-start;
-        gap:10px;
-        padding:13px 14px;
-        border-radius:14px;
-        background:#f5f8fd;
-        color:#7d8ba2;
-        font-size:10px;
-        line-height:1.7;
-      }
-
-      .ti-profile-note i {
-        flex-shrink:0;
-        margin-top:1px;
-        color:#7393c9;
+        border:1px solid #f0dede;
       }
 
       .ti-profile-back {
         display:inline-flex;
         align-items:center;
-        gap:8px;
+        gap:7px;
         width:max-content;
+        padding:4px 0;
         border:0;
-        padding:5px 0;
         background:transparent;
         color:#64738a;
         font-family:inherit;
@@ -570,19 +486,19 @@ window.App = {
       .ti-profile-form {
         display:flex;
         flex-direction:column;
-        gap:17px;
+        gap:19px;
       }
 
       .ti-profile-form-group {
         display:flex;
         flex-direction:column;
-        gap:8px;
+        gap:9px;
       }
 
       .ti-profile-form-group label {
-        color:#697891;
-        font-size:11px;
-        font-weight:750;
+        color:#53627a;
+        font-size:12px;
+        font-weight:700;
       }
 
       .ti-profile-input {
@@ -590,11 +506,11 @@ window.App = {
         min-height:48px;
         box-sizing:border-box;
         padding:13px 14px;
-        border:1px solid #dfe6f0;
-        border-radius:13px;
+        border:1px solid #dfe5ed;
+        border-radius:11px;
         outline:none;
-        background:#fbfcfe;
-        color:#17233c;
+        background:#fff;
+        color:#1c2b43;
         font-family:inherit;
         font-size:13px;
         transition:border-color .2s, box-shadow .2s;
@@ -602,28 +518,53 @@ window.App = {
 
       .ti-profile-input:focus {
         border-color:#246bfd;
-        background:#fff;
-        box-shadow:0 0 0 3px rgba(36,107,253,.09);
+        box-shadow:0 0 0 3px rgba(36,107,253,.08);
       }
 
       .ti-profile-help {
-        color:#98a3b5;
+        margin:0;
+        color:#97a2b2;
         font-size:10px;
         line-height:1.7;
-        margin:0;
+      }
+
+      .ti-profile-notice {
+        display:flex;
+        align-items:flex-start;
+        gap:9px;
+        padding:12px;
+        border-radius:10px;
+        background:#f5f7fa;
+        color:#7d899b;
+        font-size:10px;
+        line-height:1.7;
+      }
+
+      .ti-profile-notice i {
+        flex-shrink:0;
+        color:#8295b2;
       }
 
       .ti-profile-form-actions {
         display:flex;
         flex-direction:column;
         gap:9px;
-        margin-top:3px;
+        margin-top:5px;
       }
 
-      @media(min-width:650px) {
+      @media(max-width:480px) {
         .ti-profile {
-          max-width:650px;
-          margin:0 auto;
+          gap:22px;
+        }
+
+        .ti-profile-user {
+          gap:13px;
+        }
+
+        .ti-profile-avatar {
+          width:60px;
+          height:60px;
+          border-radius:17px;
         }
       }
     `;
@@ -653,118 +594,101 @@ window.App = {
     };
 
     const role = roleLabels[user.role] || "Pengguna";
-    const initials = this.getInitials(nama || username);
 
     container.innerHTML = `
       <div class="ti-profile">
 
         <div class="ti-profile-heading">
           <h2>Profil Saya</h2>
-          <p>Kelola informasi pribadi dan akun Anda.</p>
+          <p>Informasi pribadi dan pengaturan akun.</p>
         </div>
 
-        <section class="ti-profile-hero">
-          <div class="ti-profile-hero-content">
+        <section class="ti-profile-user">
 
-            <div class="ti-profile-avatar">
-              ${this.escapeHTML(initials)}
-            </div>
-
-            <div class="ti-profile-identity">
-              <h3>${this.escapeHTML(nama || "Nama belum diisi")}</h3>
-              <p>@${this.escapeHTML(username)}</p>
-
-              <div class="ti-profile-role">
-                <i data-lucide="shield-check" size="13"></i>
-                ${this.escapeHTML(role)}
-              </div>
-            </div>
-
-          </div>
-        </section>
-
-        <section class="ti-profile-card">
-
-          <div class="ti-profile-card-heading">
-            <div class="ti-profile-card-icon">
-              <i data-lucide="user-round" size="18"></i>
-            </div>
-
-            <div>
-              <h3>Informasi Akun</h3>
-              <p>Informasi dasar akun Anda</p>
-            </div>
+          <div class="ti-profile-avatar">
+            ${this.escapeHTML(this.getInitials(nama || username))}
           </div>
 
-          <div class="ti-profile-info">
+          <div class="ti-profile-user-info">
+            <h3>${this.escapeHTML(nama || "Nama belum diisi")}</h3>
+            <p>@${this.escapeHTML(username)}</p>
 
-            <div class="ti-profile-info-row">
-              <div class="ti-profile-info-label">
-                <i data-lucide="user" size="15"></i>
-                Nama Lengkap
-              </div>
-
-              <div class="ti-profile-info-value">
-                ${this.escapeHTML(nama || "Belum diisi")}
-              </div>
+            <div class="ti-profile-role">
+              <i data-lucide="shield-check" size="12"></i>
+              ${this.escapeHTML(role)}
             </div>
-
-            <div class="ti-profile-info-row">
-              <div class="ti-profile-info-label">
-                <i data-lucide="at-sign" size="15"></i>
-                Username
-              </div>
-
-              <div class="ti-profile-info-value">
-                ${this.escapeHTML(username)}
-              </div>
-            </div>
-
-            <div class="ti-profile-info-row">
-              <div class="ti-profile-info-label">
-                <i data-lucide="shield-check" size="15"></i>
-                Jenis Akun
-              </div>
-
-              <div class="ti-profile-info-value">
-                ${this.escapeHTML(role)}
-              </div>
-            </div>
-
           </div>
 
         </section>
 
-        <div class="ti-profile-actions">
+        <section class="ti-profile-section">
+
+          <h3 class="ti-profile-section-title">
+            Informasi Akun
+          </h3>
+
+          <div class="ti-profile-info-row">
+            <div class="ti-profile-info-label">
+              <i data-lucide="user-round" size="16"></i>
+              Nama Lengkap
+            </div>
+
+            <div class="ti-profile-info-value">
+              ${this.escapeHTML(nama || "Belum diisi")}
+            </div>
+          </div>
+
+          <div class="ti-profile-info-row">
+            <div class="ti-profile-info-label">
+              <i data-lucide="at-sign" size="16"></i>
+              Username
+            </div>
+
+            <div class="ti-profile-info-value">
+              ${this.escapeHTML(username)}
+            </div>
+          </div>
+
+          <div class="ti-profile-info-row">
+            <div class="ti-profile-info-label">
+              <i data-lucide="shield-check" size="16"></i>
+              Jenis Akun
+            </div>
+
+            <div class="ti-profile-info-value">
+              ${this.escapeHTML(role)}
+            </div>
+          </div>
+
+        </section>
+
+        <section class="ti-profile-section">
+
+          <h3 class="ti-profile-section-title">
+            Pengaturan
+          </h3>
 
           <button type="button"
-            class="ti-profile-button ti-profile-primary"
+            class="ti-profile-action ti-profile-secondary"
             onclick="App.editProfile()">
 
             <i data-lucide="pencil" size="16"></i>
             Edit Informasi Profil
 
-          </button>
-
-          <button type="button"
-            class="ti-profile-button ti-profile-danger"
-            onclick="Auth.logout()">
-
-            <i data-lucide="log-out" size="16"></i>
-            Keluar dari Akun
+            <i data-lucide="arrow-right" size="15"></i>
 
           </button>
 
-        </div>
+        </section>
 
-        <div class="ti-profile-note">
-          <i data-lucide="info" size="15"></i>
-          <span>
-            Username merupakan identitas login akun dan tidak dapat
-            diubah melalui halaman ini. Pengaturan PIN dilakukan
-            melalui mekanisme pengelolaan akun.
-          </span>
-        </div>
+        <button type="button"
+          class="ti-profile-action ti-profile-danger"
+          onclick="Auth.logout()">
+
+          <i data-lucide="log-out" size="16"></i>
+          Keluar dari Akun
+
+        </button>
 
       </div>
     `;
@@ -802,22 +726,16 @@ window.App = {
           <p>Perbarui informasi pribadi akun Anda.</p>
         </div>
 
-        <section class="ti-profile-card">
+        <section class="ti-profile-section">
 
-          <div class="ti-profile-card-heading">
-            <div class="ti-profile-card-icon">
-              <i data-lucide="user-pen" size="18"></i>
-            </div>
-
-            <div>
-              <h3>Informasi Pribadi</h3>
-              <p>Pastikan nama Anda ditulis dengan benar</p>
-            </div>
-          </div>
+          <h3 class="ti-profile-section-title">
+            Informasi Pribadi
+          </h3>
 
           <form id="profile-edit-form" class="ti-profile-form">
 
             <div class="ti-profile-form-group">
+
               <label for="profile-name-input">
                 Nama Lengkap
               </label>
@@ -834,13 +752,14 @@ window.App = {
               >
 
               <p class="ti-profile-help">
-                Nama ini akan ditampilkan pada dashboard,
-                profil, dan informasi akun Anda.
+                Nama ini akan ditampilkan pada dashboard
+                dan profil akun Anda.
               </p>
+
             </div>
 
-            <div class="ti-profile-note">
-              <i data-lucide="lock-keyhole" size="15"></i>
+            <div class="ti-profile-notice">
+              <i data-lucide="info" size="15"></i>
               <span>
                 Username dan PIN tidak diubah melalui formulir ini.
                 Perubahan hanya berlaku untuk nama tampilan akun.
@@ -852,7 +771,7 @@ window.App = {
               <button
                 id="profile-save-button"
                 type="submit"
-                class="ti-profile-button ti-profile-primary">
+                class="ti-profile-action ti-profile-primary">
 
                 <i data-lucide="save" size="16"></i>
                 Simpan Perubahan
@@ -861,7 +780,7 @@ window.App = {
 
               <button
                 type="button"
-                class="ti-profile-button ti-profile-secondary"
+                class="ti-profile-action ti-profile-secondary"
                 onclick="App.cancelProfileEdit()">
 
                 Batal
@@ -890,10 +809,7 @@ window.App = {
 
     const input = document.getElementById("profile-name-input");
 
-    if (input) {
-      input.focus();
-      input.setSelectionRange(input.value.length, input.value.length);
-    }
+    if (input) input.focus();
   },
 
   cancelProfileEdit() {
@@ -964,7 +880,6 @@ window.App = {
       }
 
       this.profileEditMode = false;
-
       this.showProfile();
 
       alert("Nama profil berhasil diperbarui!");
