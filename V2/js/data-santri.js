@@ -2,18 +2,64 @@
 /* =========================================
    THOLABUL ILMI V2
    MODUL DATA SANTRI
-   SUPABASE CRUD
+   DETAIL PROFIL + SUPABASE CRUD
 ========================================= */
 
 window.DataSantri = {
   students: [],
   searchKeyword: "",
+  statusFilter: "semua",
   loading: false,
   saving: false,
   editingId: null,
+  activeStudentId: null,
 
   escape(value) {
     return window.App.escapeHTML(value ?? "");
+  },
+
+  getStudent(id) {
+    return this.students.find(item => item.id === id);
+  },
+
+  formatDate(value) {
+    if (!value) return "Belum diisi";
+
+    const date = new Date(value + "T00:00:00");
+
+    return date.toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+  },
+
+  formatDateTime(value) {
+    if (!value) return "—";
+
+    return new Date(value).toLocaleString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  },
+
+  statusLabel(status) {
+    const labels = {
+      aktif: "Aktif",
+      nonaktif: "Nonaktif",
+      lulus: "Lulus"
+    };
+
+    return labels[status] || status || "Aktif";
+  },
+
+  genderLabel(gender) {
+    if (gender === "laki_laki") return "Laki-laki";
+    if (gender === "perempuan") return "Perempuan";
+    return "Belum diisi";
   },
 
   async render() {
@@ -30,14 +76,18 @@ window.DataSantri = {
       return;
     }
 
+    this.activeStudentId = null;
+
     container.innerHTML = `
       <section class="student-page">
+
         <header class="student-header">
           <div>
             <span class="student-eyebrow">MANAJEMEN DATA</span>
             <h1>Data Santri</h1>
             <p>Kelola data santri Tholabul Ilmi.</p>
           </div>
+
           <button class="student-add-button" id="student-add">
             <i data-lucide="plus"></i>
             <span>Tambah Santri</span>
@@ -62,16 +112,37 @@ window.DataSantri = {
               type="search"
               placeholder="Cari nama atau nomor santri..."
               autocomplete="off"
+              value="${this.escape(this.searchKeyword)}"
             >
           </div>
-          <button class="student-refresh" id="student-refresh" title="Muat ulang">
+
+          <button
+            class="student-refresh"
+            id="student-refresh"
+            title="Muat ulang"
+          >
             <i data-lucide="refresh-cw"></i>
           </button>
+        </div>
+
+        <div class="student-filters">
+          <button class="student-filter ${this.statusFilter === "semua" ? "active" : ""}"
+            data-status-filter="semua">Semua</button>
+
+          <button class="student-filter ${this.statusFilter === "aktif" ? "active" : ""}"
+            data-status-filter="aktif">Aktif</button>
+
+          <button class="student-filter ${this.statusFilter === "nonaktif" ? "active" : ""}"
+            data-status-filter="nonaktif">Nonaktif</button>
+
+          <button class="student-filter ${this.statusFilter === "lulus" ? "active" : ""}"
+            data-status-filter="lulus">Lulus</button>
         </div>
 
         <div id="student-list" class="student-list">
           <div class="student-loading">Memuat data santri...</div>
         </div>
+
       </section>
 
       <style>
@@ -159,7 +230,7 @@ window.DataSantri = {
         .student-toolbar {
           display: flex;
           gap: 10px;
-          margin-bottom: 17px;
+          margin-bottom: 13px;
         }
 
         .student-search {
@@ -194,6 +265,30 @@ window.DataSantri = {
           cursor: pointer;
         }
 
+        .student-filters {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-bottom: 17px;
+        }
+
+        .student-filter {
+          padding: 8px 15px;
+          border: 1px solid #e8edf4;
+          border-radius: 20px;
+          background: white;
+          color: #64748b;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .student-filter.active {
+          border-color: #2563eb;
+          background: #eff6ff;
+          color: #2563eb;
+        }
+
         .student-list {
           display: grid;
           gap: 11px;
@@ -207,6 +302,13 @@ window.DataSantri = {
           background: white;
           border: 1px solid #edf0f5;
           border-radius: 15px;
+          cursor: pointer;
+          transition: border-color .2s, transform .2s;
+        }
+
+        .student-card:hover {
+          border-color: #bfdbfe;
+          transform: translateY(-1px);
         }
 
         .student-avatar {
@@ -247,7 +349,6 @@ window.DataSantri = {
           border-radius: 20px;
           font-size: 10px;
           font-weight: 800;
-          text-transform: capitalize;
         }
 
         .student-status.aktif {
@@ -288,6 +389,169 @@ window.DataSantri = {
           border-radius: 15px;
           font-size: 13px;
         }
+
+        /* DETAIL PROFIL */
+
+        .student-detail-page {
+          max-width: 1000px;
+          margin: 0 auto;
+          padding: 28px 24px 110px;
+          color: #172033;
+        }
+
+        .student-detail-top {
+          display: flex;
+          align-items: center;
+          gap: 13px;
+          margin-bottom: 24px;
+        }
+
+        .student-back-button {
+          width: 43px;
+          height: 43px;
+          display: grid;
+          place-items: center;
+          border: 1px solid #e8edf4;
+          border-radius: 13px;
+          background: white;
+          color: #334155;
+          cursor: pointer;
+        }
+
+        .student-detail-top h1 {
+          margin: 0;
+          font-size: 23px;
+          font-weight: 800;
+        }
+
+        .student-detail-top p {
+          margin: 5px 0 0;
+          color: #8993a4;
+          font-size: 12px;
+        }
+
+        .student-profile-card {
+          padding: 25px;
+          margin-bottom: 18px;
+          background: white;
+          border: 1px solid #edf0f5;
+          border-radius: 20px;
+          box-shadow: 0 5px 20px rgba(15, 23, 42, .035);
+        }
+
+        .student-profile-main {
+          display: flex;
+          align-items: center;
+          gap: 17px;
+        }
+
+        .student-profile-avatar {
+          width: 72px;
+          height: 72px;
+          flex-shrink: 0;
+          display: grid;
+          place-items: center;
+          border-radius: 22px;
+          background: #eef2ff;
+          color: #4056a1;
+          font-size: 23px;
+          font-weight: 800;
+        }
+
+        .student-profile-name {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .student-profile-name h2 {
+          margin: 0 0 7px;
+          font-size: 21px;
+          overflow-wrap: anywhere;
+        }
+
+        .student-profile-name p {
+          margin: 0;
+          color: #8993a4;
+          font-size: 13px;
+        }
+
+        .student-detail-actions {
+          display: flex;
+          gap: 9px;
+          margin-top: 22px;
+        }
+
+        .student-detail-edit {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 11px 17px;
+          border: 0;
+          border-radius: 12px;
+          background: #2563eb;
+          color: white;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .student-detail-section {
+          padding: 23px;
+          margin-bottom: 17px;
+          background: white;
+          border: 1px solid #edf0f5;
+          border-radius: 18px;
+        }
+
+        .student-detail-section h3 {
+          margin: 0 0 19px;
+          font-size: 15px;
+          font-weight: 800;
+        }
+
+        .student-detail-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 21px 25px;
+        }
+
+        .student-detail-item span {
+          display: block;
+          margin-bottom: 7px;
+          color: #8993a4;
+          font-size: 11px;
+        }
+
+        .student-detail-item strong {
+          display: block;
+          color: #273449;
+          font-size: 13px;
+          font-weight: 700;
+          overflow-wrap: anywhere;
+        }
+
+        .student-detail-notes {
+          padding: 14px;
+          border-radius: 12px;
+          background: #f8fafc;
+          color: #475569;
+          font-size: 13px;
+          line-height: 1.7;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+        }
+
+        .student-detail-empty {
+          padding: 18px;
+          border: 1px dashed #dbe2ec;
+          border-radius: 13px;
+          color: #8993a4;
+          font-size: 12px;
+          text-align: center;
+        }
+
+        /* FORM */
 
         .student-modal {
           position: fixed;
@@ -380,7 +644,8 @@ window.DataSantri = {
         }
 
         @media (max-width: 600px) {
-          .student-page {
+          .student-page,
+          .student-detail-page {
             padding: 22px 16px 110px;
           }
 
@@ -401,6 +666,26 @@ window.DataSantri = {
             gap: 10px;
             padding: 13px;
           }
+
+          .student-profile-card,
+          .student-detail-section {
+            padding: 18px;
+          }
+
+          .student-profile-avatar {
+            width: 59px;
+            height: 59px;
+            border-radius: 18px;
+          }
+
+          .student-profile-name h2 {
+            font-size: 17px;
+          }
+
+          .student-detail-grid {
+            grid-template-columns: 1fr;
+            gap: 17px;
+          }
         }
       </style>
     `;
@@ -417,18 +702,36 @@ window.DataSantri = {
         this.renderList();
       });
 
+    document.querySelectorAll("[data-status-filter]")
+      .forEach(button => {
+        button.addEventListener("click", () => {
+          this.setStatusFilter(button.dataset.statusFilter);
+        });
+      });
+
     this.refreshIcons();
     await this.load();
   },
 
   async load() {
     const list = document.getElementById("student-list");
-    if (!list || !window.db) {
-      if (list) list.innerHTML = `<div class="student-empty">Koneksi database belum tersedia.</div>`;
+
+    if (!window.db) {
+      if (list) {
+        list.innerHTML = `
+          <div class="student-empty">
+            Koneksi database belum tersedia.
+          </div>
+        `;
+      }
       return;
     }
 
-    list.innerHTML = `<div class="student-loading">Memuat data santri...</div>`;
+    if (list) {
+      list.innerHTML = `
+        <div class="student-loading">Memuat data santri...</div>
+      `;
+    }
 
     const { data, error } = await window.db
       .from("students")
@@ -440,18 +743,22 @@ window.DataSantri = {
         gender,
         status,
         notes,
-        registration_year
+        registration_year,
+        created_at
       `)
       .order("created_at", { ascending: false });
 
     if (error) {
       console.error("Gagal memuat santri:", error);
-      list.innerHTML = `
-        <div class="student-empty">
-          Gagal mengambil data santri.<br>
-          ${this.escape(error.message)}
-        </div>
-      `;
+
+      if (list) {
+        list.innerHTML = `
+          <div class="student-empty">
+            Gagal mengambil data santri.<br>
+            ${this.escape(error.message)}
+          </div>
+        `;
+      }
       return;
     }
 
@@ -460,7 +767,12 @@ window.DataSantri = {
     const total = document.getElementById("student-total");
     if (total) total.textContent = this.students.length;
 
-    this.renderList();
+    if (list) this.renderList();
+  },
+
+  setStatusFilter(status) {
+    this.statusFilter = status;
+    this.render();
   },
 
   renderList() {
@@ -472,15 +784,25 @@ window.DataSantri = {
     const filtered = this.students.filter(student => {
       const name = (student.full_name || "").toLowerCase();
       const number = (student.student_number || "").toLowerCase();
-      return name.includes(keyword) || number.includes(keyword);
+
+      const matchesSearch =
+        name.includes(keyword) || number.includes(keyword);
+
+      const matchesStatus =
+        this.statusFilter === "semua" ||
+        (student.status || "aktif") === this.statusFilter;
+
+      return matchesSearch && matchesStatus;
     });
 
     if (!filtered.length) {
       list.innerHTML = `
         <div class="student-empty">
-          ${keyword
-            ? "Santri yang dicari tidak ditemukan."
-            : "Belum ada data santri. Silakan tambahkan santri pertama."}
+          ${
+            keyword || this.statusFilter !== "semua"
+              ? "Santri yang dicari tidak ditemukan."
+              : "Belum ada data santri. Silakan tambahkan santri pertama."
+          }
         </div>
       `;
       return;
@@ -491,8 +813,13 @@ window.DataSantri = {
       const status = student.status || "aktif";
 
       return `
-        <article class="student-card">
-          <div class="student-avatar">${this.escape(initials)}</div>
+        <article
+          class="student-card"
+          data-open-student="${this.escape(student.id)}"
+        >
+          <div class="student-avatar">
+            ${this.escape(initials)}
+          </div>
 
           <div class="student-info">
             <strong>${this.escape(student.full_name)}</strong>
@@ -500,13 +827,14 @@ window.DataSantri = {
           </div>
 
           <span class="student-status ${this.escape(status)}">
-            ${this.escape(status)}
+            ${this.escape(this.statusLabel(status))}
           </span>
 
           <button
             class="student-edit-button"
             data-edit-student="${this.escape(student.id)}"
             title="Edit data"
+            aria-label="Edit data santri"
           >
             <i data-lucide="pencil"></i>
           </button>
@@ -514,8 +842,17 @@ window.DataSantri = {
       `;
     }).join("");
 
+    list.querySelectorAll("[data-open-student]").forEach(card => {
+      card.addEventListener("click", event => {
+        if (event.target.closest("[data-edit-student]")) return;
+
+        this.showDetail(card.dataset.openStudent);
+      });
+    });
+
     list.querySelectorAll("[data-edit-student]").forEach(button => {
-      button.addEventListener("click", () => {
+      button.addEventListener("click", event => {
+        event.stopPropagation();
         this.showForm(button.dataset.editStudent);
       });
     });
@@ -523,12 +860,143 @@ window.DataSantri = {
     this.refreshIcons();
   },
 
+  showDetail(id) {
+    const student = this.getStudent(id);
+    const container = document.getElementById("app-content");
+
+    if (!student || !container) return;
+
+    this.activeStudentId = id;
+
+    const initials = window.App.getInitials(student.full_name);
+    const status = student.status || "aktif";
+
+    container.innerHTML = `
+      <section class="student-detail-page">
+
+        <div class="student-detail-top">
+          <button
+            class="student-back-button"
+            id="student-detail-back"
+            title="Kembali ke daftar"
+          >
+            <i data-lucide="arrow-left"></i>
+          </button>
+
+          <div>
+            <h1>Profil Santri</h1>
+            <p>Informasi lengkap data santri</p>
+          </div>
+        </div>
+
+        <div class="student-profile-card">
+          <div class="student-profile-main">
+
+            <div class="student-profile-avatar">
+              ${this.escape(initials)}
+            </div>
+
+            <div class="student-profile-name">
+              <h2>${this.escape(student.full_name)}</h2>
+              <p>${this.escape(student.student_number)}</p>
+              <div style="margin-top:10px">
+                <span class="student-status ${this.escape(status)}">
+                  ${this.escape(this.statusLabel(status))}
+                </span>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="student-detail-actions">
+            <button
+              class="student-detail-edit"
+              id="student-detail-edit"
+            >
+              <i data-lucide="pencil"></i>
+              Edit Profil
+            </button>
+          </div>
+        </div>
+
+        <div class="student-detail-section">
+          <h3>Informasi Pribadi</h3>
+
+          <div class="student-detail-grid">
+
+            <div class="student-detail-item">
+              <span>Nama Lengkap</span>
+              <strong>${this.escape(student.full_name)}</strong>
+            </div>
+
+            <div class="student-detail-item">
+              <span>Nomor Induk Santri</span>
+              <strong>${this.escape(student.student_number)}</strong>
+            </div>
+
+            <div class="student-detail-item">
+              <span>Tanggal Lahir</span>
+              <strong>${this.escape(this.formatDate(student.birth_date))}</strong>
+            </div>
+
+            <div class="student-detail-item">
+              <span>Jenis Kelamin</span>
+              <strong>${this.escape(this.genderLabel(student.gender))}</strong>
+            </div>
+
+            <div class="student-detail-item">
+              <span>Status Santri</span>
+              <strong>${this.escape(this.statusLabel(status))}</strong>
+            </div>
+
+            <div class="student-detail-item">
+              <span>Tahun Pendaftaran</span>
+              <strong>${this.escape(student.registration_year || "—")}</strong>
+            </div>
+
+            <div class="student-detail-item">
+              <span>Terdaftar Sejak</span>
+              <strong>${this.escape(this.formatDateTime(student.created_at))}</strong>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="student-detail-section">
+          <h3>Catatan Tambahan</h3>
+
+          ${
+            student.notes
+              ? `<div class="student-detail-notes">${this.escape(student.notes)}</div>`
+              : `<div class="student-detail-empty">Belum ada catatan untuk santri ini.</div>`
+          }
+        </div>
+
+        <div class="student-detail-section">
+          <h3>Riwayat Pembelajaran</h3>
+
+          <div class="student-detail-empty">
+            Riwayat pembelajaran akan ditampilkan setelah modul
+            pembelajaran dan laporan terhubung.
+          </div>
+        </div>
+
+      </section>
+    `;
+
+    document.getElementById("student-detail-back")
+      ?.addEventListener("click", () => this.render());
+
+    document.getElementById("student-detail-edit")
+      ?.addEventListener("click", () => this.showForm(id));
+
+    this.refreshIcons();
+  },
+
   showForm(id = null) {
     this.editingId = id;
 
-    const student = id
-      ? this.students.find(item => item.id === id)
-      : null;
+    const student = id ? this.getStudent(id) : null;
 
     if (id && !student) return;
 
@@ -540,14 +1008,17 @@ window.DataSantri = {
 
     modal.innerHTML = `
       <div class="student-modal-box">
+
         <div class="student-modal-head">
           <h2>${student ? "Edit Data Santri" : "Tambah Santri"}</h2>
+
           <button class="student-close" id="student-close">
             <i data-lucide="x"></i>
           </button>
         </div>
 
         <form id="student-form">
+
           <div class="student-field">
             <label>Nama Lengkap *</label>
             <input
@@ -573,28 +1044,47 @@ window.DataSantri = {
             <label>Jenis Kelamin</label>
             <select name="gender">
               <option value="">Belum dipilih</option>
-              <option value="laki_laki" ${student?.gender === "laki_laki" ? "selected" : ""}>Laki-laki</option>
-              <option value="perempuan" ${student?.gender === "perempuan" ? "selected" : ""}>Perempuan</option>
+              <option value="laki_laki"
+                ${student?.gender === "laki_laki" ? "selected" : ""}>
+                Laki-laki
+              </option>
+              <option value="perempuan"
+                ${student?.gender === "perempuan" ? "selected" : ""}>
+                Perempuan
+              </option>
             </select>
           </div>
 
           <div class="student-field">
             <label>Status</label>
             <select name="status">
-              <option value="aktif" ${!student || student.status === "aktif" ? "selected" : ""}>Aktif</option>
-              <option value="nonaktif" ${student?.status === "nonaktif" ? "selected" : ""}>Nonaktif</option>
-              <option value="lulus" ${student?.status === "lulus" ? "selected" : ""}>Lulus</option>
+              <option value="aktif"
+                ${!student || student.status === "aktif" ? "selected" : ""}>
+                Aktif
+              </option>
+              <option value="nonaktif"
+                ${student?.status === "nonaktif" ? "selected" : ""}>
+                Nonaktif
+              </option>
+              <option value="lulus"
+                ${student?.status === "lulus" ? "selected" : ""}>
+                Lulus
+              </option>
             </select>
           </div>
 
           <div class="student-field">
             <label>Catatan</label>
-            <textarea name="notes" placeholder="Catatan tambahan (opsional)">${this.escape(student?.notes || "")}</textarea>
+            <textarea
+              name="notes"
+              placeholder="Catatan tambahan (opsional)"
+            >${this.escape(student?.notes || "")}</textarea>
           </div>
 
           <button class="student-save" id="student-save" type="submit">
             ${student ? "Simpan Perubahan" : "Simpan Data Santri"}
           </button>
+
         </form>
       </div>
     `;
@@ -603,10 +1093,16 @@ window.DataSantri = {
     this.refreshIcons();
 
     document.getElementById("student-close")
-      ?.addEventListener("click", () => modal.remove());
+      ?.addEventListener("click", () => {
+        modal.remove();
+        this.editingId = null;
+      });
 
     modal.addEventListener("click", event => {
-      if (event.target === modal) modal.remove();
+      if (event.target === modal) {
+        modal.remove();
+        this.editingId = null;
+      }
     });
 
     document.getElementById("student-form")
@@ -622,12 +1118,17 @@ window.DataSantri = {
     const button = document.getElementById("student-save");
     const formData = new FormData(form);
 
-    const fullName = String(formData.get("full_name") || "").trim();
+    const fullName = String(
+      formData.get("full_name") || ""
+    ).trim();
 
     if (!fullName) {
       alert("Nama lengkap wajib diisi.");
       return;
     }
+
+    const isEditing = Boolean(this.editingId);
+    const editedId = this.editingId;
 
     const payload = {
       full_name: fullName,
@@ -638,6 +1139,7 @@ window.DataSantri = {
     };
 
     this.saving = true;
+
     if (button) {
       button.disabled = true;
       button.textContent = "Menyimpan...";
@@ -646,11 +1148,11 @@ window.DataSantri = {
     try {
       let result;
 
-      if (this.editingId) {
+      if (isEditing) {
         result = await window.db
           .from("students")
           .update(payload)
-          .eq("id", this.editingId);
+          .eq("id", editedId);
       } else {
         result = await window.db
           .from("students")
@@ -664,22 +1166,31 @@ window.DataSantri = {
 
       await this.load();
 
-      alert(
-        this.editingId
-          ? "Data santri berhasil diperbarui."
-          : "Data santri berhasil disimpan."
-      );
+      if (isEditing) {
+        this.showDetail(editedId);
+        alert("Data santri berhasil diperbarui.");
+      } else {
+        alert("Data santri berhasil disimpan.");
+      }
 
     } catch (error) {
       console.error("Gagal menyimpan santri:", error);
-      alert("Gagal menyimpan data: " + (error.message || "Kesalahan database."));
+
+      alert(
+        "Gagal menyimpan data: " +
+        (error.message || "Kesalahan database.")
+      );
+
     } finally {
       this.saving = false;
+
       if (button) button.disabled = false;
     }
   },
 
   refreshIcons() {
-    if (window.lucide) window.lucide.createIcons();
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
   }
 };
