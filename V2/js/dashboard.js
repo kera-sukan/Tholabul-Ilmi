@@ -42,6 +42,7 @@ window.Dashboard = {
 
   // ===================================
   // AMBIL STATISTIK DARI SUPABASE
+  // SETIAP STATISTIK BERJALAN MANDIRI
   // ===================================
 
   async loadStats() {
@@ -62,6 +63,8 @@ window.Dashboard = {
     if (teachersElement) teachersElement.textContent = "...";
     if (learningElement) learningElement.textContent = "...";
 
+    const errors = [];
+
     // Tanggal hari ini berdasarkan waktu lokal perangkat
     const now = new Date();
 
@@ -72,85 +75,163 @@ window.Dashboard = {
     ].join("-");
 
     try {
-      const [
-        studentsResult,
-        teachersResult,
-        quranResult,
-        readingResult
-      ] = await Promise.all([
 
-        window.db
+      // -----------------------------------
+      // 1. TOTAL SANTRI AKTIF
+      // -----------------------------------
+
+      try {
+        const { count, error } = await window.db
           .from("students")
           .select("id", { count: "exact", head: true })
-          .eq("status", "aktif"),
+          .eq("status", "aktif");
 
-        window.db
+        if (error) throw error;
+
+        this.stats.students = count ?? 0;
+
+        if (studentsElement) {
+          studentsElement.textContent = this.stats.students;
+        }
+
+      } catch (error) {
+        console.error("Gagal mengambil data santri:", error);
+
+        if (studentsElement) {
+          studentsElement.textContent = "!";
+        }
+
+        errors.push("Data santri: " + error.message);
+      }
+
+      // -----------------------------------
+      // 2. TOTAL GURU AKTIF
+      // -----------------------------------
+
+      try {
+        const { count, error } = await window.db
           .from("profiles")
           .select("id", { count: "exact", head: true })
           .eq("role", "guru")
-          .eq("account_status", "active"),
+          .eq("account_status", "active");
 
-        window.db
+        if (error) throw error;
+
+        this.stats.teachers = count ?? 0;
+
+        if (teachersElement) {
+          teachersElement.textContent = this.stats.teachers;
+        }
+
+      } catch (error) {
+        console.error("Gagal mengambil data guru:", error);
+
+        if (teachersElement) {
+          teachersElement.textContent = "!";
+        }
+
+        errors.push("Data guru: " + error.message);
+      }
+
+      // -----------------------------------
+      // 3. PEMBELAJARAN AL-QUR'AN
+      // -----------------------------------
+
+      let quranCount = 0;
+      let quranSuccess = false;
+
+      try {
+        const { count, error } = await window.db
           .from("quran_reading_sessions")
           .select("id", { count: "exact", head: true })
-          .eq("session_date", today),
+          .eq("session_date", today);
 
-        window.db
+        if (error) throw error;
+
+        quranCount = count ?? 0;
+        quranSuccess = true;
+
+      } catch (error) {
+        console.error("Gagal mengambil pembelajaran Al-Qur'an:", error);
+
+        errors.push(
+          "Pembelajaran Al-Qur'an: " + error.message
+        );
+      }
+
+      // -----------------------------------
+      // 4. PEMBELAJARAN MEMBACA
+      // -----------------------------------
+
+      let readingCount = 0;
+      let readingSuccess = false;
+
+      try {
+        const { count, error } = await window.db
           .from("reading_progress_sessions")
           .select("id", { count: "exact", head: true })
-          .eq("session_date", today)
+          .eq("session_date", today);
 
-      ]);
+        if (error) throw error;
 
-      if (studentsResult.error) {
-        throw new Error(
-          "Data santri: " + studentsResult.error.message
+        readingCount = count ?? 0;
+        readingSuccess = true;
+
+      } catch (error) {
+        console.error("Gagal mengambil pembelajaran membaca:", error);
+
+        errors.push(
+          "Pembelajaran membaca: " + error.message
         );
       }
 
-      if (teachersResult.error) {
-        throw new Error(
-          "Data guru: " + teachersResult.error.message
-        );
+      // -----------------------------------
+      // 5. GABUNGKAN HASIL PEMBELAJARAN
+      // -----------------------------------
+
+      if (quranSuccess && readingSuccess) {
+
+        this.stats.learning = quranCount + readingCount;
+
+        if (learningElement) {
+          learningElement.textContent = this.stats.learning;
+        }
+
+      } else {
+
+        if (learningElement) {
+          learningElement.textContent = "!";
+        }
+
       }
 
-      if (quranResult.error) {
-        throw new Error(
-          "Pembelajaran Al-Qur'an: " + quranResult.error.message
-        );
+      // -----------------------------------
+      // 6. TAMPILKAN PESAN KESALAHAN
+      // -----------------------------------
+
+      if (errors.length > 0) {
+        this.showStatError(errors.join(" | "));
+      } else {
+        this.showStatError("");
       }
-
-      if (readingResult.error) {
-        throw new Error(
-          "Pembelajaran membaca: " + readingResult.error.message
-        );
-      }
-
-      this.stats.students = studentsResult.count ?? 0;
-      this.stats.teachers = teachersResult.count ?? 0;
-
-      this.stats.learning =
-        (quranResult.count ?? 0) +
-        (readingResult.count ?? 0);
-
-      this.updateStatDisplay();
-      this.showStatError("");
 
       console.log(
-        "Statistik dashboard berhasil dimuat.",
-        this.stats
+        "Hasil statistik dashboard:",
+        {
+          ...this.stats,
+          quran: quranCount,
+          reading: readingCount,
+          tanggal: today,
+          errors
+        }
       );
 
     } catch (error) {
-      console.error("Gagal memuat statistik:", error);
+      console.error("Kesalahan dashboard:", error);
 
       this.showStatError(
         error.message || "Gagal mengambil data statistik."
       );
-
-      if (learningElement) {
-        learningElement.textContent = "!";
-      }
 
     } finally {
       this.loading = false;
