@@ -1,4 +1,20 @@
 
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const SUPABASE_URL = "https://hyggeexvajezqyvzoofi.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_W042L8B9T9vL_7WqKe2pnA_xROq66_S";
+
+window.db = createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+window.SupabaseConnection = {
+  check() {
+    return !!window.db;
+  }
+};
+
 /* =========================================
    THOLABUL ILMI
    DASHBOARD ADMIN V2
