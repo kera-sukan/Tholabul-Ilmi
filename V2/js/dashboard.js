@@ -1,174 +1,479 @@
 
-/* =====================================
+/* =========================================
    THOLABUL ILMI
-   MODUL DASHBOARD
-===================================== */
+   DASHBOARD ADMIN V2
+========================================= */
 
 window.Dashboard = {
 
+  // Mengambil nama pengguna yang sedang login
+  getUser() {
+    return window.App?.currentUser || {};
+  },
+
+  // Mengambil inisial nama untuk avatar
+  getInitials(name) {
+    if (!name) return "A";
+
+    return name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map(word => word.charAt(0).toUpperCase())
+      .join("");
+  },
+
+  // Mencegah teks pengguna dibaca sebagai HTML
+  escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  },
+
   render() {
-    const content = document.getElementById("app-content");
+    const container = document.getElementById("app-content");
 
-    if (!content) return;
+    if (!container) return;
 
-    content.innerHTML = `
-      <div class="dashboard">
+    const user = this.getUser();
 
-        <!-- HEADER -->
-        <header class="dash-header">
-          <div class="dash-brand">
-            <div class="brand-icon">
+    const nama = user.full_name || user.username || "Administrator";
+    const namaAman = this.escapeHTML(nama);
+    const inisial = this.escapeHTML(this.getInitials(nama));
+
+    container.innerHTML = `
+      <style>
+        .ti-dashboard {
+          display: flex;
+          flex-direction: column;
+          gap: 22px;
+          padding-bottom: 20px;
+        }
+
+        .ti-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .ti-brand {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .ti-brand-icon {
+          width: 43px;
+          height: 43px;
+          display: grid;
+          place-items: center;
+          border-radius: 14px;
+          color: white;
+          background: linear-gradient(145deg, #347cff, #1554d1);
+          box-shadow: 0 6px 15px rgba(36,107,253,.22);
+        }
+
+        .ti-brand-name {
+          font-size: 15px;
+          font-weight: 800;
+          letter-spacing: -.5px;
+        }
+
+        .ti-brand-caption {
+          color: #8491a7;
+          font-size: 10px;
+          margin-top: 3px;
+          letter-spacing: 1px;
+          font-weight: 700;
+        }
+
+        .ti-notification {
+          width: 43px;
+          height: 43px;
+          border: 1px solid #e8edf5;
+          border-radius: 14px;
+          background: white;
+          color: #263653;
+          display: grid;
+          place-items: center;
+          position: relative;
+        }
+
+        .ti-notification::after {
+          content: "";
+          position: absolute;
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #ff6b6b;
+          top: 9px;
+          right: 10px;
+          border: 2px solid white;
+        }
+
+        .ti-welcome {
+          background: linear-gradient(135deg, #246bfd, #164dbd);
+          color: white;
+          border-radius: 24px;
+          padding: 23px 21px;
+          position: relative;
+          overflow: hidden;
+          box-shadow: 0 12px 28px rgba(36,107,253,.18);
+        }
+
+        .ti-welcome::after {
+          content: "";
+          position: absolute;
+          width: 180px;
+          height: 180px;
+          border-radius: 50%;
+          background: rgba(255,255,255,.08);
+          right: -65px;
+          top: -85px;
+        }
+
+        .ti-welcome-label {
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 1.3px;
+          opacity: .8;
+        }
+
+        .ti-welcome h2 {
+          font-size: 23px;
+          margin-top: 10px;
+          font-weight: 800;
+          letter-spacing: -.8px;
+        }
+
+        .ti-welcome p {
+          font-size: 12px;
+          line-height: 1.7;
+          margin-top: 8px;
+          opacity: .85;
+          max-width: 260px;
+        }
+
+        .ti-admin-profile {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-top: 20px;
+          position: relative;
+          z-index: 1;
+        }
+
+        .ti-avatar {
+          width: 42px;
+          height: 42px;
+          display: grid;
+          place-items: center;
+          border-radius: 50%;
+          background: rgba(255,255,255,.2);
+          border: 1px solid rgba(255,255,255,.3);
+          font-size: 14px;
+          font-weight: 800;
+        }
+
+        .ti-profile-name {
+          font-size: 13px;
+          font-weight: 800;
+        }
+
+        .ti-profile-role {
+          font-size: 10px;
+          opacity: .8;
+          margin-top: 4px;
+        }
+
+        .ti-section-heading {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 12px;
+        }
+
+        .ti-section-heading h3 {
+          font-size: 15px;
+          font-weight: 800;
+        }
+
+        .ti-section-heading span {
+          font-size: 10px;
+          color: #8491a7;
+        }
+
+        .ti-stats {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+        }
+
+        .ti-stat-card {
+          background: white;
+          border: 1px solid #e8edf5;
+          border-radius: 18px;
+          padding: 16px;
+        }
+
+        .ti-stat-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 12px;
+          display: grid;
+          place-items: center;
+          margin-bottom: 13px;
+        }
+
+        .ti-stat-icon.blue {
+          background: #eaf1ff;
+          color: #246bfd;
+        }
+
+        .ti-stat-icon.green {
+          background: #e8f8f0;
+          color: #16a36a;
+        }
+
+        .ti-stat-icon.orange {
+          background: #fff3e5;
+          color: #ed9637;
+        }
+
+        .ti-stat-icon.purple {
+          background: #f1ebff;
+          color: #8962d8;
+        }
+
+        .ti-stat-number {
+          font-size: 23px;
+          font-weight: 800;
+          letter-spacing: -.8px;
+        }
+
+        .ti-stat-label {
+          font-size: 11px;
+          color: #8491a7;
+          margin-top: 5px;
+        }
+
+        .ti-quick-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 10px;
+        }
+
+        .ti-quick-item {
+          border: 1px solid #e8edf5;
+          background: white;
+          border-radius: 17px;
+          min-height: 88px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          color: #263653;
+          font-size: 10px;
+          font-weight: 700;
+          text-align: center;
+          padding: 9px 4px;
+        }
+
+        .ti-quick-item i {
+          color: #246bfd;
+          width: 21px;
+          height: 21px;
+        }
+
+        .ti-activity {
+          background: white;
+          border: 1px solid #e8edf5;
+          border-radius: 18px;
+          padding: 19px;
+          text-align: center;
+        }
+
+        .ti-activity-icon {
+          width: 43px;
+          height: 43px;
+          display: grid;
+          place-items: center;
+          margin: 0 auto 10px;
+          border-radius: 14px;
+          background: #f0f4fb;
+          color: #8491a7;
+        }
+
+        .ti-activity strong {
+          font-size: 12px;
+          display: block;
+        }
+
+        .ti-activity p {
+          color: #8491a7;
+          font-size: 10px;
+          margin-top: 6px;
+          line-height: 1.6;
+        }
+
+        .ti-footer {
+          text-align: center;
+          color: #a0aabd;
+          font-size: 10px;
+          padding: 5px 0 10px;
+        }
+
+        @media (max-width: 360px) {
+          .ti-quick-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+      </style>
+
+      <div class="ti-dashboard">
+
+        <header class="ti-header">
+          <div class="ti-brand">
+            <div class="ti-brand-icon">
               <i data-lucide="graduation-cap"></i>
             </div>
 
             <div>
-              <div class="brand-name">THOLABUL ILMI</div>
-              <div class="brand-subtitle">Pusat Pendidikan & Pembelajaran</div>
+              <div class="ti-brand-name">THOLABUL ILMI</div>
+              <div class="ti-brand-caption">LEARNING MANAGEMENT</div>
             </div>
           </div>
 
-          <button class="notification-btn"
+          <button class="ti-notification"
+            type="button"
             onclick="Dashboard.showNotification()"
             aria-label="Notifikasi">
             <i data-lucide="bell"></i>
-            <span class="notification-dot"></span>
           </button>
         </header>
 
-        <!-- GREETING -->
-        <section class="welcome-section">
-          <div class="welcome-content">
-            <div class="welcome-label">PANEL ADMINISTRATOR</div>
-            <h1>Assalamu'alaikum 👋</h1>
-            <p>Selamat datang kembali di Tholabul Ilmi.</p>
-          </div>
+        <section class="ti-welcome">
+          <div class="ti-welcome-label">PANEL ADMINISTRATOR</div>
 
-          <div class="welcome-decoration">
-            <i data-lucide="book-open"></i>
+          <h2>Assalamu'alaikum!</h2>
+
+          <p>
+            Selamat datang kembali.
+            Mari pantau perkembangan kegiatan belajar santri hari ini.
+          </p>
+
+          <div class="ti-admin-profile">
+            <div class="ti-avatar">${inisial}</div>
+
+            <div>
+              <div class="ti-profile-name">${namaAman}</div>
+              <div class="ti-profile-role">Administrator</div>
+            </div>
           </div>
         </section>
 
-        <!-- STATISTIK -->
-        <section class="section-block">
-          <div class="section-heading">
-            <div>
-              <h2>Ringkasan Pendidikan</h2>
-              <p>Informasi umum lembaga</p>
-            </div>
-
-            <span class="live-status">
-              <span></span> Aktif
-            </span>
+        <section>
+          <div class="ti-section-heading">
+            <h3>Ringkasan Data</h3>
+            <span>Data aplikasi</span>
           </div>
 
-          <div class="stats-grid">
+          <div class="ti-stats">
 
-            <article class="stat-card">
-              <div class="stat-icon blue">
-                <i data-lucide="users"></i>
-              </div>
-              <div class="stat-label">Total Santri</div>
-              <div class="stat-value">—</div>
-              <div class="stat-foot">Seluruh peserta didik</div>
-            </article>
-
-            <article class="stat-card">
-              <div class="stat-icon purple">
-                <i data-lucide="graduation-cap"></i>
-              </div>
-              <div class="stat-label">Guru Aktif</div>
-              <div class="stat-value">—</div>
-              <div class="stat-foot">Tenaga pengajar</div>
-            </article>
-
-            <article class="stat-card">
-              <div class="stat-icon orange">
-                <i data-lucide="calendar-days"></i>
-              </div>
-              <div class="stat-label">Kelas Hari Ini</div>
-              <div class="stat-value">—</div>
-              <div class="stat-foot">Jadwal pembelajaran</div>
-            </article>
-
-            <article class="stat-card">
-              <div class="stat-icon green">
-                <i data-lucide="clipboard-check"></i>
-              </div>
-              <div class="stat-label">Laporan</div>
-              <div class="stat-value">—</div>
-              <div class="stat-foot">Catatan pembelajaran</div>
-            </article>
-
-          </div>
-        </section>
-
-        <!-- MENU CEPAT -->
-        <section class="section-block">
-          <div class="section-heading">
-            <div>
-              <h2>Akses Cepat</h2>
-              <p>Menu pengelolaan utama</p>
-            </div>
-          </div>
-
-          <div class="quick-menu">
-
-            <button onclick="Navigasi.go('data')">
-              <div class="quick-icon blue">
+            <div class="ti-stat-card">
+              <div class="ti-stat-icon blue">
                 <i data-lucide="users-round"></i>
               </div>
+              <div class="ti-stat-number">—</div>
+              <div class="ti-stat-label">Total Santri</div>
+            </div>
+
+            <div class="ti-stat-card">
+              <div class="ti-stat-icon green">
+                <i data-lucide="user-round-check"></i>
+              </div>
+              <div class="ti-stat-number">—</div>
+              <div class="ti-stat-label">Total Guru</div>
+            </div>
+
+            <div class="ti-stat-card">
+              <div class="ti-stat-icon orange">
+                <i data-lucide="calendar-check"></i>
+              </div>
+              <div class="ti-stat-number">—</div>
+              <div class="ti-stat-label">Kehadiran Hari Ini</div>
+            </div>
+
+            <div class="ti-stat-card">
+              <div class="ti-stat-icon purple">
+                <i data-lucide="book-open"></i>
+              </div>
+              <div class="ti-stat-number">—</div>
+              <div class="ti-stat-label">Pembelajaran</div>
+            </div>
+
+          </div>
+        </section>
+
+        <section>
+          <div class="ti-section-heading">
+            <h3>Akses Cepat</h3>
+            <span>Menu utama</span>
+          </div>
+
+          <div class="ti-quick-grid">
+
+            <button class="ti-quick-item" onclick="App.openMenu('santri')">
+              <i data-lucide="users"></i>
               <span>Data Santri</span>
             </button>
 
-            <button onclick="Navigasi.go('absensi')">
-              <div class="quick-icon orange">
-                <i data-lucide="calendar-check"></i>
-              </div>
+            <button class="ti-quick-item" onclick="App.navigate('absensi')">
+              <i data-lucide="calendar-check"></i>
               <span>Absensi</span>
             </button>
 
-            <button onclick="Navigasi.go('menu')">
-              <div class="quick-icon purple">
-                <i data-lucide="book-open"></i>
-              </div>
-              <span>Pelajaran</span>
+            <button class="ti-quick-item" onclick="App.openMenu('pelajaran')">
+              <i data-lucide="book-open"></i>
+              <span>Pembelajaran</span>
             </button>
 
-            <button onclick="Navigasi.go('profil')">
-              <div class="quick-icon green">
-                <i data-lucide="user-round"></i>
-              </div>
-              <span>Profil</span>
+            <button class="ti-quick-item" onclick="App.openMenu('laporan')">
+              <i data-lucide="file-chart-column"></i>
+              <span>Laporan</span>
             </button>
 
           </div>
         </section>
 
-        <!-- INFORMASI -->
-        <section class="section-block">
-          <div class="section-heading">
-            <div>
-              <h2>Aktivitas Terbaru</h2>
-              <p>Informasi aktivitas lembaga</p>
-            </div>
+        <section>
+          <div class="ti-section-heading">
+            <h3>Aktivitas Terbaru</h3>
+            <span>Riwayat</span>
           </div>
 
-          <div class="activity-card">
-            <div class="activity-empty">
-              <div class="activity-empty-icon">
-                <i data-lucide="clipboard-list"></i>
-              </div>
-
-              <h3>Belum ada aktivitas</h3>
-              <p>Aktivitas terbaru akan muncul di bagian ini.</p>
+          <div class="ti-activity">
+            <div class="ti-activity-icon">
+              <i data-lucide="clock-3"></i>
             </div>
+
+            <strong>Belum ada aktivitas ditampilkan</strong>
+
+            <p>
+              Aktivitas terbaru akan muncul di sini
+              setelah fitur pencatatan aktivitas dihubungkan.
+            </p>
           </div>
         </section>
 
-        <!-- FOOTER -->
-        <footer class="dash-footer">
-          <div>THOLABUL ILMI</div>
-          <p>Belajar, Bertumbuh, dan Berakhlak Mulia</p>
+        <footer class="ti-footer">
+          Tholabul Ilmi · Sistem Informasi Pembelajaran
         </footer>
 
       </div>
