@@ -2,6 +2,7 @@
 /* =========================================
    THOLABUL ILMI V2
    MODUL JADWAL KEGIATAN
+   MULTI HARI + GROUP SERIES
    SUPABASE CRUD
    ADMIN + GURU
 ========================================= */
@@ -17,6 +18,7 @@ window.Jadwal = {
 
   selectedGroupId: "",
   editingId: null,
+  holidaySeriesId: null,
   saving: false,
 
   days: [
@@ -43,6 +45,7 @@ window.Jadwal = {
   today() {
     const d = new Date();
     const offset = d.getTimezoneOffset();
+
     return new Date(d.getTime() - offset * 60000)
       .toISOString().slice(0, 10);
   },
@@ -69,6 +72,48 @@ window.Jadwal = {
   canAccess() {
     const role = window.App?.currentUser?.role;
     return role === "admin" || role === "teacher";
+  },
+
+  makeUUID() {
+    if (window.crypto?.randomUUID) {
+      return window.crypto.randomUUID();
+    }
+
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+    return [...bytes].map((b, i) => {
+      const hex = b.toString(16).padStart(2, "0");
+
+      return [4, 6, 8, 10].includes(i)
+        ? "-" + hex
+        : hex;
+    }).join("");
+  },
+
+  // ID pengelompokan jadwal.
+  // Jadwal lama yang belum memiliki series ID
+  // tetap dianggap sebagai satu jadwal sendiri.
+
+  getSeriesKey(schedule) {
+    return schedule.schedule_series_id || schedule.id;
+  },
+
+  getSeriesRows(key) {
+    return this.schedules.filter(s =>
+      this.getSeriesKey(s) === key
+    );
+  },
+
+  getActiveDays(rows) {
+    return [...new Set(
+      rows
+        .filter(s => s.schedule_type === "recurring" && s.is_active)
+        .map(s => Number(s.day_of_week))
+    )].sort((a, b) => a - b);
   },
 
   // ===================================
@@ -101,47 +146,38 @@ window.Jadwal = {
     `;
 
     try {
-      const [groupResult, scheduleResult, holidayResult,
-             participantResult, studentResult] = await Promise.all([
+      const [groupResult, scheduleResult, holidayResult] =
+        await Promise.all([
 
-        window.db
-          .from("learning_groups")
-          .select("id,group_name,is_active")
-          .eq("is_active", true)
-          .order("group_name"),
+          window.db
+            .from("learning_groups")
+            .select("id,group_name,is_active")
+            .eq("is_active", true)
+            .order("group_name"),
 
-        window.db
-          .from("learning_schedules")
-          .select("*")
-          .order("created_at", { ascending: false }),
+          window.db
+            .from("learning_schedules")
+            .select("*")
+            .order("created_at", { ascending: false }),
 
-        window.db
-          .from("schedule_holidays")
-          .select("*")
-          .order("holiday_date", { ascending: true }),
+          window.db
+            .from("schedule_holidays")
+            .select("*")
+            .order("holiday_date", { ascending: true })
 
-        window.db
-          .from("schedule_students")
-          .select("*"),
-
-        window.db
-          .from("students")
-          .select("id,full_name,student_number,status")
-          .order("full_name")
-
-      ]);
+        ]);
 
       if (groupResult.error) throw groupResult.error;
       if (scheduleResult.error) throw scheduleResult.error;
       if (holidayResult.error) throw holidayResult.error;
-      if (participantResult.error) throw participantResult.error;
-      if (studentResult.error) throw studentResult.error;
 
       this.groups = groupResult.data || [];
       this.schedules = scheduleResult.data || [];
       this.holidays = holidayResult.data || [];
-      this.participants = participantResult.data || [];
-      this.students = studentResult.data || [];
+
+      // Fitur jadwal sekarang selalu berbasis kelompok.
+      this.participants = [];
+      this.students = [];
 
       if (
         !this.selectedGroupId ||
@@ -161,6 +197,7 @@ window.Jadwal = {
           .order("full_name");
 
         if (result.error) throw result.error;
+
         this.teachers = result.data || [];
       }
 
@@ -180,17 +217,35 @@ window.Jadwal = {
   },
 
   // ===================================
-  // TAMPILAN
+  // TAMPILAN UTAMA
   // ===================================
 
   renderContent() {
     const container = document.getElementById("app-content");
     if (!container) return;
 
-    const schedules = this.schedules.filter(s =>
+    const filtered = this.schedules.filter(s =>
       !this.selectedGroupId ||
       s.group_id === this.selectedGroupId
     );
+
+    // Kelompokkan beberapa baris jadwal
+    // menjadi satu kartu berdasarkan series ID.
+
+    const seriesMap = new Map();
+
+    filtered.forEach(schedule => {
+      const key = this.getSeriesKey(schedule);
+
+      if (!seriesMap.has(key)) {
+        seriesMap.set(key, []);
+      }
+
+      seriesMap.get(key).push(schedule);
+    });
+
+    const seriesList = [...seriesMap.entries()]
+      .map(([key, rows]) => ({ key, rows }));
 
     const selectedGroup = this.groups.find(
       g => g.id === this.selectedGroupId
@@ -206,7 +261,7 @@ window.Jadwal = {
           </div>
 
           <span class="ti-schedule-total">
-            ${schedules.length} Jadwal
+            ${seriesList.length} Jadwal
           </span>
         </div>
 
@@ -240,15 +295,18 @@ window.Jadwal = {
           Daftar Jadwal
         </div>
 
-        ${schedules.length ? schedules.map(s =>
-          this.scheduleCard(s)
-        ).join("") : `
-          <div class="ti-schedule-empty">
-            <i data-lucide="calendar-days"></i>
-            <strong>Belum ada jadwal</strong>
-            <span>Buat jadwal kegiatan untuk kelompok ini.</span>
-          </div>
-        `}
+        ${seriesList.length
+          ? seriesList.map(item =>
+              this.scheduleCard(item.key, item.rows)
+            ).join("")
+          : `
+            <div class="ti-schedule-empty">
+              <i data-lucide="calendar-days"></i>
+              <strong>Belum ada jadwal</strong>
+              <span>Buat jadwal kegiatan untuk kelompok ini.</span>
+            </div>
+          `
+        }
 
         <div class="ti-schedule-form-area"
           id="ti-schedule-form-area"></div>
@@ -270,17 +328,35 @@ window.Jadwal = {
   // KARTU JADWAL
   // ===================================
 
-  scheduleCard(schedule) {
+  scheduleCard(key, rows) {
+    const schedule = rows.find(s => s.is_active) || rows[0];
+
     const group = this.groups.find(
       g => g.id === schedule.group_id
     );
 
-    const holidayList = this.holidays.filter(
-      h => h.schedule_id === schedule.id
+    const activeRows = rows.filter(s => s.is_active);
+    const inactiveRows = rows.filter(s => !s.is_active);
+
+    const allActive = activeRows.length === rows.length;
+    const allInactive = activeRows.length === 0;
+
+    let statusLabel = "Aktif";
+
+    if (allInactive) {
+      statusLabel = "Nonaktif";
+    } else if (!allActive) {
+      statusLabel = "Sebagian aktif";
+    }
+
+    const holidayList = this.holidays.filter(h =>
+      rows.some(s => s.id === h.schedule_id)
     );
 
     const scheduleDay = schedule.schedule_type === "recurring"
-      ? this.days[schedule.day_of_week]
+      ? this.getActiveDays(rows)
+          .map(day => this.days[day])
+          .join(", ") || "Tidak ada hari aktif"
       : this.formatDate(schedule.session_date);
 
     const typeLabel = {
@@ -307,8 +383,10 @@ window.Jadwal = {
             <p>${this.escape(group?.group_name || "Kelompok")}</p>
           </div>
 
-          <span class="ti-schedule-status ${schedule.is_active ? "active" : "inactive"}">
-            ${schedule.is_active ? "Aktif" : "Nonaktif"}
+          <span class="ti-schedule-status ${
+            allInactive ? "inactive" : "active"
+          }">
+            ${statusLabel}
           </span>
 
         </div>
@@ -333,9 +411,7 @@ window.Jadwal = {
 
           <div>
             <i data-lucide="users"></i>
-            ${schedule.participant_mode === "group"
-              ? "Seluruh anggota kelompok"
-              : "Santri pilihan"}
+            Seluruh anggota kelompok
           </div>
 
           ${schedule.start_date ? `
@@ -345,6 +421,13 @@ window.Jadwal = {
               ${schedule.end_date
                 ? " – " + this.escape(this.formatDate(schedule.end_date))
                 : ""}
+            </div>
+          ` : ""}
+
+          ${inactiveRows.length && schedule.schedule_type === "recurring" ? `
+            <div class="ti-schedule-muted">
+              <i data-lucide="calendar-minus"></i>
+              ${inactiveRows.length} hari dinonaktifkan
             </div>
           ` : ""}
 
@@ -358,21 +441,21 @@ window.Jadwal = {
 
         <div class="ti-schedule-actions">
 
-          <button onclick="Jadwal.openForm('${schedule.id}')">
+          <button onclick="Jadwal.openForm('${key}')">
             <i data-lucide="pencil"></i> Edit
           </button>
 
-          <button onclick="Jadwal.openHoliday('${schedule.id}')">
+          <button onclick="Jadwal.openHoliday('${key}')">
             <i data-lucide="calendar-x"></i> Atur Libur
           </button>
 
-          <button onclick="Jadwal.toggleActive('${schedule.id}')">
+          <button onclick="Jadwal.toggleActive('${key}')">
             <i data-lucide="power"></i>
-            ${schedule.is_active ? "Nonaktifkan" : "Aktifkan"}
+            ${allInactive ? "Aktifkan" : "Nonaktifkan"}
           </button>
 
           <button class="danger"
-            onclick="Jadwal.deleteSchedule('${schedule.id}')">
+            onclick="Jadwal.deleteSchedule('${key}')">
             <i data-lucide="trash-2"></i> Hapus
           </button>
 
@@ -408,27 +491,27 @@ window.Jadwal = {
   // FORM TAMBAH / EDIT
   // ===================================
 
-  openForm(id = null) {
+  openForm(key = null) {
     if (!this.groups.length) {
       alert("Belum ada kelompok aktif.");
       return;
     }
 
-    this.editingId = id;
+    this.editingId = key;
 
-    const schedule = id
-      ? this.schedules.find(s => s.id === id)
-      : null;
+    const rows = key ? this.getSeriesRows(key) : [];
+    const schedule = rows.find(s => s.is_active) || rows[0] || null;
 
-    if (id && !schedule) {
+    if (key && !schedule) {
       alert("Jadwal tidak ditemukan.");
       return;
     }
 
     const groupId = schedule?.group_id || this.selectedGroupId;
-    const participantIds = this.participants
-      .filter(p => p.schedule_id === id)
-      .map(p => p.student_id);
+
+    const selectedDays = schedule?.schedule_type === "recurring"
+      ? this.getActiveDays(rows)
+      : [new Date().getDay()];
 
     const area = document.getElementById("ti-schedule-form-area");
     if (!area) return;
@@ -476,28 +559,43 @@ window.Jadwal = {
           <label>Jenis Jadwal</label>
           <select name="schedule_type" id="schedule-type"
             onchange="Jadwal.changeScheduleType(this.value)">
+
             <option value="recurring"
               ${!schedule || schedule.schedule_type === "recurring" ? "selected" : ""}>
               Jadwal Rutin
             </option>
+
             <option value="one_time"
               ${schedule?.schedule_type === "one_time" ? "selected" : ""}>
               Jadwal Tambahan / Satu Kali
             </option>
+
           </select>
 
           <div id="schedule-recurring-fields"
             style="${schedule?.schedule_type === "one_time" ? "display:none" : ""}">
 
-            <label>Hari</label>
-            <select name="day_of_week">
+            <label>Pilih Hari Kegiatan</label>
+
+            <div class="ti-schedule-days">
+
               ${this.days.map((day, index) => `
-                <option value="${index}"
-                  ${Number(schedule?.day_of_week ?? new Date().getDay()) === index ? "selected" : ""}>
-                  ${day}
-                </option>
+                <label class="ti-schedule-day-option">
+                  <input type="checkbox"
+                    name="days"
+                    value="${index}"
+                    ${selectedDays.includes(index) ? "checked" : ""}>
+
+                  <span>${day}</span>
+                </label>
               `).join("")}
-            </select>
+
+            </div>
+
+            <small>
+              Centang satu atau beberapa hari. Semua hari akan disimpan
+              sebagai satu rangkaian jadwal.
+            </small>
 
             <label>Berlaku Mulai (opsional)</label>
             <input type="date" name="start_date"
@@ -534,51 +632,26 @@ window.Jadwal = {
             </div>
           </div>
 
-          <label>Peserta</label>
-          <select name="participant_mode" id="schedule-participant-mode"
-            onchange="Jadwal.changeParticipantMode(this.value)">
-            <option value="group"
-              ${!schedule || schedule.participant_mode === "group" ? "selected" : ""}>
-              Seluruh anggota kelompok
-            </option>
-            <option value="selected"
-              ${schedule?.participant_mode === "selected" ? "selected" : ""}>
-              Pilih santri tertentu
-            </option>
-          </select>
-
-          <div id="schedule-selected-students"
-            style="${schedule?.participant_mode === "selected" ? "" : "display:none"}">
-
-            <label>Pilih Santri</label>
-
-            <select name="student_ids" id="schedule-student-ids"
-              multiple size="6">
-
-              ${this.students.map(s => `
-                <option value="${this.escape(s.id)}"
-                  ${participantIds.includes(s.id) ? "selected" : ""}>
-                  ${this.escape(s.full_name)}
-                  ${s.student_number ? " — " + this.escape(s.student_number) : ""}
-                </option>
-              `).join("")}
-
-            </select>
-
-            <small>Pilih beberapa santri dengan mengetuk nama mereka.</small>
-
+          <div class="ti-schedule-group-info">
+            <i data-lucide="users"></i>
+            <div>
+              <strong>Peserta otomatis dari kelompok</strong>
+              <span>Semua santri aktif dalam kelompok ini akan menjadi peserta jadwal.</span>
+            </div>
           </div>
 
           ${this.isAdmin() ? `
             <label>Guru Penanggung Jawab (opsional)</label>
             <select name="teacher_id">
               <option value="">Belum ditentukan</option>
+
               ${this.teachers.map(t => `
                 <option value="${this.escape(t.id)}"
                   ${schedule?.teacher_id === t.id ? "selected" : ""}>
                   ${this.escape(t.full_name)}
                 </option>
               `).join("")}
+
             </select>
           ` : ""}
 
@@ -616,20 +689,19 @@ window.Jadwal = {
     const recurring = document.getElementById("schedule-recurring-fields");
     const oneTime = document.getElementById("schedule-onetime-fields");
 
-    if (recurring) recurring.style.display =
-      type === "recurring" ? "" : "none";
+    if (recurring) {
+      recurring.style.display = type === "recurring" ? "" : "none";
+    }
 
-    if (oneTime) oneTime.style.display =
-      type === "one_time" ? "" : "none";
-  },
-
-  changeParticipantMode(mode) {
-    const area = document.getElementById("schedule-selected-students");
-    if (area) area.style.display = mode === "selected" ? "" : "none";
+    if (oneTime) {
+      oneTime.style.display = type === "one_time" ? "" : "none";
+    }
   },
 
   closeForm() {
     this.editingId = null;
+    this.holidaySeriesId = null;
+
     const area = document.getElementById("ti-schedule-form-area");
     if (area) area.innerHTML = "";
   },
@@ -649,7 +721,6 @@ window.Jadwal = {
     const title = String(data.get("title") || "").trim();
     const groupId = data.get("group_id");
     const type = data.get("schedule_type");
-    const mode = data.get("participant_mode");
 
     const startTime = data.get("start_time");
     const endTime = data.get("end_time");
@@ -664,11 +735,14 @@ window.Jadwal = {
       return;
     }
 
-    const day = data.get("day_of_week");
+    const selectedDays = data.getAll("days")
+      .map(Number)
+      .filter(day => Number.isInteger(day) && day >= 0 && day <= 6);
+
     const sessionDate = data.get("session_date");
 
-    if (type === "recurring" && day === null) {
-      alert("Pilih hari kegiatan.");
+    if (type === "recurring" && !selectedDays.length) {
+      alert("Centang minimal satu hari kegiatan.");
       return;
     }
 
@@ -685,90 +759,181 @@ window.Jadwal = {
       return;
     }
 
-    const studentSelect = document.getElementById("schedule-student-ids");
-    const studentIds = mode === "selected"
-      ? Array.from(studentSelect?.selectedOptions || [])
-          .map(option => option.value)
+    const existingRows = this.editingId
+      ? this.getSeriesRows(this.editingId)
       : [];
 
-    if (mode === "selected" && !studentIds.length) {
-      alert("Pilih minimal satu santri.");
-      return;
-    }
+    const existingSchedule = existingRows.find(s => s.is_active)
+      || existingRows[0]
+      || null;
 
-    const payload = {
+    const currentUser = window.App.currentUser;
+
+    const commonPayload = {
       title,
       group_id: groupId,
       activity_type: data.get("activity_type"),
-      schedule_type: type,
-      participant_mode: mode,
-      day_of_week: type === "recurring" ? Number(day) : null,
-      session_date: type === "one_time" ? sessionDate : null,
-      start_date: type === "recurring" ? startDate : null,
-      end_date: type === "recurring" ? endDate : null,
+      participant_mode: "group",
       start_time: startTime,
       end_time: endTime,
+
       teacher_id: this.isAdmin()
         ? (data.get("teacher_id") || null)
-        : window.App.currentUser.id,
+        : currentUser.id,
+
       notes: String(data.get("notes") || "").trim() || null
     };
 
     if (!this.editingId) {
-      payload.created_by = window.App.currentUser.id;
+      commonPayload.created_by = currentUser.id;
     }
 
     this.saving = true;
 
     const button = document.getElementById("schedule-save-button");
+
     if (button) {
       button.disabled = true;
       button.textContent = "Menyimpan...";
     }
 
     try {
-      let scheduleId = this.editingId;
 
-      if (scheduleId) {
-        const result = await window.db
-          .from("learning_schedules")
-          .update(payload)
-          .eq("id", scheduleId)
-          .select("id")
-          .single();
+      // --------------------------------
+      // JADWAL RUTIN: BANYAK HARI
+      // --------------------------------
 
-        if (result.error) throw result.error;
+      if (type === "recurring") {
+
+        const seriesId =
+          existingSchedule?.schedule_series_id ||
+          this.makeUUID();
+
+        const selectedSet = new Set(selectedDays);
+
+        const recurringPayload = {
+          ...commonPayload,
+          schedule_type: "recurring",
+          schedule_series_id: seriesId,
+          session_date: null,
+          start_date: startDate,
+          end_date: endDate
+        };
+
+        // Simpan atau perbarui setiap hari terpilih.
+
+        for (const day of selectedDays) {
+
+          const existingDay = existingRows.find(s =>
+            s.schedule_type === "recurring" &&
+            Number(s.day_of_week) === day
+          );
+
+          const payload = {
+            ...recurringPayload,
+            day_of_week: day,
+            is_active: true
+          };
+
+          if (existingDay) {
+
+            const result = await window.db
+              .from("learning_schedules")
+              .update(payload)
+              .eq("id", existingDay.id);
+
+            if (result.error) throw result.error;
+
+          } else {
+
+            const result = await window.db
+              .from("learning_schedules")
+              .insert(payload);
+
+            if (result.error) throw result.error;
+          }
+        }
+
+        // Hari yang sebelumnya ada tetapi tidak lagi dipilih
+        // dinonaktifkan agar riwayatnya tidak hilang.
+
+        for (const oldRow of existingRows) {
+
+          if (
+            oldRow.schedule_type !== "recurring" ||
+            selectedSet.has(Number(oldRow.day_of_week))
+          ) {
+            continue;
+          }
+
+          if (oldRow.is_active) {
+            const result = await window.db
+              .from("learning_schedules")
+              .update({
+                is_active: false,
+                schedule_series_id: seriesId
+              })
+              .eq("id", oldRow.id);
+
+            if (result.error) throw result.error;
+          }
+        }
 
       } else {
-        const result = await window.db
-          .from("learning_schedules")
-          .insert(payload)
-          .select("id")
-          .single();
 
-        if (result.error) throw result.error;
-        scheduleId = result.data.id;
-      }
+        // --------------------------------
+        // JADWAL SATU KALI
+        // --------------------------------
 
-      // Simpan daftar peserta khusus.
-      const deleteResult = await window.db
-        .from("schedule_students")
-        .delete()
-        .eq("schedule_id", scheduleId);
+        const oneTimePayload = {
+          ...commonPayload,
+          schedule_type: "one_time",
+          schedule_series_id: null,
+          day_of_week: null,
+          session_date: sessionDate,
+          start_date: null,
+          end_date: null,
+          is_active: true
+        };
 
-      if (deleteResult.error) throw deleteResult.error;
+        if (existingSchedule) {
 
-      if (mode === "selected") {
-        const rows = studentIds.map(studentId => ({
-          schedule_id: scheduleId,
-          student_id: studentId
-        }));
+          const result = await window.db
+            .from("learning_schedules")
+            .update(oneTimePayload)
+            .eq("id", existingSchedule.id);
 
-        const insertResult = await window.db
-          .from("schedule_students")
-          .insert(rows);
+          if (result.error) throw result.error;
 
-        if (insertResult.error) throw insertResult.error;
+          // Nonaktifkan baris lain jika sebelumnya
+          // jadwal ini merupakan rangkaian beberapa hari.
+
+          const otherRows = existingRows.filter(
+            s => s.id !== existingSchedule.id
+          );
+
+          for (const row of otherRows) {
+            if (!row.is_active) continue;
+
+            const result = await window.db
+              .from("learning_schedules")
+              .update({ is_active: false })
+              .eq("id", row.id);
+
+            if (result.error) throw result.error;
+          }
+
+        } else {
+
+          const result = await window.db
+            .from("learning_schedules")
+            .insert({
+              ...oneTimePayload,
+              created_by: currentUser.id
+            });
+
+          if (result.error) throw result.error;
+        }
       }
 
       this.editingId = null;
@@ -799,23 +964,24 @@ window.Jadwal = {
   // AKTIF / NONAKTIF
   // ===================================
 
-  async toggleActive(id) {
-    const schedule = this.schedules.find(s => s.id === id);
-    if (!schedule) return;
+  async toggleActive(key) {
+    const rows = this.getSeriesRows(key);
+    if (!rows.length) return;
 
-    const nextStatus = !schedule.is_active;
+    const activeRows = rows.filter(s => s.is_active);
+    const nextStatus = activeRows.length === 0;
 
     if (!confirm(
       nextStatus
-        ? "Aktifkan kembali jadwal ini?"
-        : "Nonaktifkan jadwal ini?"
+        ? "Aktifkan kembali seluruh hari dalam jadwal ini?"
+        : "Nonaktifkan seluruh hari dalam jadwal ini?"
     )) return;
 
     try {
       const { error } = await window.db
         .from("learning_schedules")
         .update({ is_active: nextStatus })
-        .eq("id", id);
+        .in("id", rows.map(s => s.id));
 
       if (error) throw error;
 
@@ -830,24 +996,69 @@ window.Jadwal = {
   // HAPUS JADWAL
   // ===================================
 
-  async deleteSchedule(id) {
+  async deleteSchedule(key) {
+    const rows = this.getSeriesRows(key);
+    if (!rows.length) return;
+
+    const ids = rows.map(s => s.id);
+
     if (!confirm(
-      "Hapus jadwal ini?\n\n" +
-      "Data peserta, libur, dan absensi terkait juga akan terhapus."
+      "Hapus seluruh rangkaian jadwal ini?\n\n" +
+      "Jadwal yang memiliki riwayat absensi atau libur " +
+      "tidak dapat dihapus agar data historis tetap aman."
     )) return;
 
     try {
+
+      // Periksa riwayat absensi.
+
+      const attendanceResult = await window.db
+        .from("attendance_records")
+        .select("id")
+        .in("schedule_id", ids)
+        .limit(1);
+
+      if (attendanceResult.error) throw attendanceResult.error;
+
+      if (attendanceResult.data?.length) {
+        alert(
+          "Jadwal tidak dapat dihapus karena sudah memiliki " +
+          "riwayat absensi.\n\nSilakan nonaktifkan jadwal."
+        );
+        return;
+      }
+
+      // Periksa riwayat libur.
+
+      const holidayResult = await window.db
+        .from("schedule_holidays")
+        .select("id")
+        .in("schedule_id", ids)
+        .limit(1);
+
+      if (holidayResult.error) throw holidayResult.error;
+
+      if (holidayResult.data?.length) {
+        alert(
+          "Jadwal tidak dapat dihapus karena sudah memiliki " +
+          "catatan libur atau pembatalan.\n\nSilakan nonaktifkan jadwal."
+        );
+        return;
+      }
+
       const { error } = await window.db
         .from("learning_schedules")
         .delete()
-        .eq("id", id);
+        .in("id", ids);
 
       if (error) throw error;
 
-      alert("Jadwal berhasil dihapus.");
+      alert("Rangkaian jadwal berhasil dihapus.");
+
       await this.render();
 
     } catch (error) {
+      console.error("Hapus jadwal:", error);
       alert("Gagal menghapus jadwal: " + error.message);
     }
   },
@@ -856,12 +1067,13 @@ window.Jadwal = {
   // LIBUR / PEMBATALAN
   // ===================================
 
-  openHoliday(scheduleId) {
-    const schedule = this.schedules.find(
-      s => s.id === scheduleId
-    );
+  openHoliday(key) {
+    const rows = this.getSeriesRows(key);
+    if (!rows.length) return;
 
-    if (!schedule) return;
+    this.holidaySeriesId = key;
+
+    const schedule = rows.find(s => s.is_active) || rows[0];
 
     const area = document.getElementById("ti-schedule-form-area");
     if (!area) return;
@@ -874,9 +1086,7 @@ window.Jadwal = {
           <button onclick="Jadwal.closeForm()">×</button>
         </div>
 
-        <p>
-          ${this.escape(schedule.title)}
-        </p>
+        <p>${this.escape(schedule.title)}</p>
 
         <form id="ti-holiday-form">
 
@@ -914,24 +1124,67 @@ window.Jadwal = {
     document.getElementById("ti-holiday-form")
       ?.addEventListener("submit", event => {
         event.preventDefault();
-        this.saveHoliday(scheduleId);
+        this.saveHoliday(key);
       });
 
     area.scrollIntoView({ behavior: "smooth", block: "start" });
   },
 
-  async saveHoliday(scheduleId) {
+  async saveHoliday(key) {
     const form = document.getElementById("ti-holiday-form");
     if (!form) return;
 
     const data = new FormData(form);
+    const holidayDate = data.get("holiday_date");
+
+    const rows = this.getSeriesRows(key);
+
+    if (!rows.length) {
+      alert("Jadwal tidak ditemukan.");
+      return;
+    }
+
+    let targetSchedule;
+
+    const schedule = rows.find(s => s.is_active) || rows[0];
+
+    if (schedule.schedule_type === "one_time") {
+
+      if (schedule.session_date !== holidayDate) {
+        alert("Tanggal libur harus sama dengan tanggal jadwal tambahan.");
+        return;
+      }
+
+      targetSchedule = schedule;
+
+    } else {
+
+      // Tentukan hari dari tanggal yang dipilih.
+      const weekday = new Date(
+        holidayDate + "T00:00:00"
+      ).getDay();
+
+      targetSchedule = rows.find(s =>
+        s.schedule_type === "recurring" &&
+        Number(s.day_of_week) === weekday &&
+        s.is_active
+      );
+
+      if (!targetSchedule) {
+        alert(
+          "Tanggal tersebut bukan hari aktif dalam jadwal ini.\n\n" +
+          "Silakan pilih tanggal yang sesuai dengan hari jadwal."
+        );
+        return;
+      }
+    }
 
     try {
       const { error } = await window.db
         .from("schedule_holidays")
         .insert({
-          schedule_id: scheduleId,
-          holiday_date: data.get("holiday_date"),
+          schedule_id: targetSchedule.id,
+          holiday_date: holidayDate,
           holiday_type: data.get("holiday_type"),
           reason: String(data.get("reason") || "").trim() || null,
           created_by: window.App.currentUser.id
@@ -939,7 +1192,10 @@ window.Jadwal = {
 
       if (error) throw error;
 
+      this.holidaySeriesId = null;
+
       alert("Libur kegiatan berhasil disimpan.");
+
       await this.render();
 
     } catch (error) {
@@ -1164,6 +1420,10 @@ window.Jadwal = {
         color:#8b9ab0;
       }
 
+      .ti-schedule-details .ti-schedule-muted {
+        color:#a0a8b5;
+      }
+
       .ti-schedule-notes {
         margin-top:12px;
         padding:10px;
@@ -1261,6 +1521,82 @@ window.Jadwal = {
         font-size:24px;
       }
 
+      .ti-schedule-days {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:8px;
+        margin-top:8px;
+      }
+
+      .ti-schedule-day-option {
+        display:flex !important;
+        align-items:center;
+        gap:9px;
+        min-height:43px;
+        box-sizing:border-box;
+        margin:0 !important;
+        padding:9px 11px;
+        border:1px solid #e2e8f0;
+        border-radius:10px;
+        background:#fff;
+        color:#53627a;
+        cursor:pointer;
+      }
+
+      .ti-schedule-day-option:has(input:checked) {
+        border-color:#246bfd;
+        background:#f0f5ff;
+        color:#246bfd;
+      }
+
+      .ti-schedule-day-option input {
+        width:17px !important;
+        min-height:17px !important;
+        height:17px;
+        margin:0;
+        padding:0;
+        accent-color:#246bfd;
+      }
+
+      .ti-schedule-day-option span {
+        font-size:11px;
+        font-weight:750;
+      }
+
+      .ti-schedule-group-info {
+        display:flex;
+        align-items:flex-start;
+        gap:10px;
+        margin-top:18px;
+        padding:13px;
+        border:1px solid #dce8ff;
+        border-radius:11px;
+        background:#f4f7ff;
+        color:#246bfd;
+      }
+
+      .ti-schedule-group-info > i {
+        width:19px;
+        height:19px;
+        flex-shrink:0;
+      }
+
+      .ti-schedule-group-info div {
+        display:flex;
+        flex-direction:column;
+        gap:4px;
+      }
+
+      .ti-schedule-group-info strong {
+        font-size:11px;
+      }
+
+      .ti-schedule-group-info span {
+        color:#6f7f99;
+        font-size:10px;
+        line-height:1.5;
+      }
+
       .ti-schedule-form form > button[type="submit"] {
         width:100%;
         min-height:46px;
@@ -1293,7 +1629,7 @@ window.Jadwal = {
 
       .ti-schedule-form small {
         display:block;
-        margin-top:7px;
+        margin-top:8px;
         color:#8995a8;
         font-size:10px;
         line-height:1.5;
@@ -1342,6 +1678,10 @@ window.Jadwal = {
 
       @media(max-width:380px) {
         .ti-schedule-actions {
+          grid-template-columns:1fr;
+        }
+
+        .ti-schedule-days {
           grid-template-columns:1fr;
         }
       }
