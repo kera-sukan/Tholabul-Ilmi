@@ -1,9 +1,8 @@
-
 /* =========================================
    THOLABUL ILMI V2
    MODUL JADWAL KEGIATAN
-   PREMIUM UI + MULTI HARI + GROUP SERIES
-   SUPABASE CRUD
+   COMPACT PREMIUM UI + MULTI HARI
+   GROUP SERIES + SUPABASE CRUD
    ADMIN + GURU
 ========================================= */
 
@@ -311,7 +310,7 @@ window.Jadwal = {
   },
 
   // ===================================
-  // KARTU JADWAL
+  // KARTU JADWAL - COMPACT
   // ===================================
 
   scheduleCard(key, rows) {
@@ -1210,7 +1209,7 @@ window.Jadwal = {
   },
 
   // ===================================
-  // CSS
+  // CSS - COMPACT PREMIUM UI
   // ===================================
 
   ensureStyles() {
@@ -1222,7 +1221,7 @@ window.Jadwal = {
     style.textContent = `
 
       .ti-schedule-page {
-        padding:8px 0 35px;
+        padding:5px 0 25px;
         color:#1c2b43;
       }
 
@@ -1230,25 +1229,25 @@ window.Jadwal = {
         display:flex;
         align-items:center;
         justify-content:space-between;
-        gap:10px;
-        margin-bottom:20px;
+        gap:8px;
+        margin-bottom:13px;
       }
 
       .ti-schedule-heading h2 {
         margin:0;
-        font-size:23px;
+        font-size:20px;
         font-weight:800;
       }
 
       .ti-schedule-heading p {
-        margin:6px 0 0;
+        margin:4px 0 0;
         color:#8995a8;
-        font-size:12px;
+        font-size:11px;
       }
 
       .ti-schedule-total {
-        padding:8px 10px;
-        border-radius:9px;
+        padding:6px 9px;
+        border-radius:8px;
         background:#edf3ff;
         color:#246bfd;
         font-size:10px;
@@ -1259,14 +1258,14 @@ window.Jadwal = {
       .ti-schedule-filter {
         display:flex;
         flex-direction:column;
-        gap:8px;
-        margin-bottom:12px;
+        gap:5px;
+        margin-bottom:9px;
       }
 
       .ti-schedule-filter label,
       .ti-schedule-form label {
         display:block;
-        margin:14px 0 7px;
+        margin:10px 0 5px;
         color:#53627a;
         font-size:11px;
         font-weight:750;
@@ -1277,11 +1276,11 @@ window.Jadwal = {
       .ti-schedule-form select,
       .ti-schedule-form textarea {
         width:100%;
-        min-height:45px;
+        min-height:40px;
         box-sizing:border-box;
-        padding:11px 12px;
+        padding:9px 11px;
         border:1px solid #dfe5ed;
-        border-radius:10px;
+        border-radius:9px;
         outline:none;
         background:#fff;
         color:#263650;
@@ -1290,7 +1289,7 @@ window.Jadwal = {
       }
 
       .ti-schedule-form textarea {
-        min-height:80px;
+        min-height:75px;
         resize:vertical;
       }
 
@@ -1302,14 +1301,14 @@ window.Jadwal = {
 
       .ti-schedule-create {
         width:100%;
-        min-height:48px;
+        min-height:42px;
         display:flex;
         align-items:center;
         justify-content:center;
-        gap:9px;
-        margin:12px 0 25px;
+        gap:8px;
+        margin:9px 0 17px;
         border:0;
-        border-radius:12px;
+        border-radius:10px;
         background:#246bfd;
         color:white;
         font-family:inherit;
@@ -1319,25 +1318,27 @@ window.Jadwal = {
       }
 
       .ti-schedule-section-title {
-        margin-bottom:12px;
-        font-size:14px;
+        margin-bottom:9px;
+        font-size:13px;
         font-weight:800;
       }
 
+      /* KARTU JADWAL */
+
       .ti-schedule-card {
-        padding:17px;
-        margin-bottom:14px;
+        padding:12px;
+        margin-bottom:10px;
         border:1px solid #e8edf5;
-        border-radius:17px;
+        border-radius:14px;
         background:#fff;
-        box-shadow:0 3px 12px rgba(30,55,90,.035);
+        box-shadow:0 2px 9px rgba(30,55,90,.035);
       }
 
       .ti-schedule-card-top {
         display:flex;
         justify-content:space-between;
         align-items:flex-start;
-        gap:10px;
+        gap:8px;
       }
 
       .ti-schedule-card-heading {
@@ -1346,34 +1347,34 @@ window.Jadwal = {
 
       .ti-schedule-type {
         color:#246bfd;
-        font-size:9px;
+        font-size:8px;
         font-weight:800;
-        letter-spacing:.7px;
+        letter-spacing:.6px;
       }
 
       .ti-schedule-card h3 {
-        margin:7px 0 8px;
+        margin:4px 0 5px;
         color:#1c2b43;
-        font-size:17px;
+        font-size:15px;
         font-weight:800;
-        line-height:1.35;
+        line-height:1.3;
       }
 
       .ti-schedule-category {
         display:inline-flex;
         align-items:center;
-        padding:5px 9px;
-        border-radius:7px;
+        padding:4px 7px;
+        border-radius:6px;
         background:#eff4ff;
         color:#246bfd;
-        font-size:10px;
+        font-size:9px;
         font-weight:750;
       }
 
       .ti-schedule-status {
-        padding:6px 8px;
+        padding:5px 7px;
         border-radius:7px;
-        font-size:9px;
+        font-size:8px;
         font-weight:800;
         white-space:nowrap;
       }
@@ -1388,12 +1389,14 @@ window.Jadwal = {
         color:#7c8796;
       }
 
+      /* DETAIL JADWAL */
+
       .ti-schedule-details {
         display:flex;
         flex-direction:column;
-        gap:13px;
-        margin-top:16px;
-        padding:14px 0;
+        gap:8px;
+        margin-top:10px;
+        padding:10px 0;
         border-top:1px solid #edf0f4;
         border-bottom:1px solid #edf0f4;
       }
@@ -1402,66 +1405,67 @@ window.Jadwal = {
         display:flex;
         flex-direction:column;
         align-items:flex-start;
-        gap:9px;
+        gap:6px;
       }
 
       .ti-schedule-detail-label {
         color:#98a3b3;
-        font-size:9px;
+        font-size:8px;
         font-weight:800;
-        letter-spacing:.6px;
+        letter-spacing:.5px;
       }
 
       .ti-schedule-details .ti-schedule-day-list {
         display:flex;
         flex-direction:row;
         flex-wrap:wrap;
-        gap:6px;
+        gap:5px;
       }
 
       .ti-schedule-day-badge {
-        min-width:35px;
-        padding:7px 9px;
-        border-radius:8px;
+        min-width:32px;
+        padding:5px 8px;
+        border-radius:7px;
         background:#edf3ff;
         color:#246bfd;
         text-align:center;
-        font-size:10px;
+        font-size:9px;
         font-weight:800;
       }
 
       .ti-schedule-date-badge {
-        padding:7px 10px;
-        border-radius:8px;
+        padding:5px 8px;
+        border-radius:7px;
         background:#edf3ff;
         color:#246bfd;
-        font-size:11px;
+        font-size:10px;
         font-weight:750;
       }
 
       .ti-schedule-no-day {
         color:#a0a8b5;
-        font-size:11px;
+        font-size:10px;
       }
 
       .ti-schedule-details .ti-schedule-detail-item {
         display:flex;
         flex-direction:row;
         align-items:center;
-        gap:10px;
+        gap:8px;
         color:#64738a;
-        font-size:11px;
+        font-size:10px;
+        line-height:1.35;
       }
 
       .ti-schedule-detail-item strong {
         color:#263650;
-        font-size:13px;
+        font-size:12px;
         font-weight:800;
       }
 
       .ti-schedule-detail-item i {
-        width:16px;
-        height:16px;
+        width:14px;
+        height:14px;
         flex-shrink:0;
         color:#8b9ab0;
       }
@@ -1470,17 +1474,19 @@ window.Jadwal = {
         color:#a0a8b5;
       }
 
+      /* CATATAN */
+
       .ti-schedule-notes {
         display:flex;
         flex-direction:column;
-        gap:5px;
-        margin-top:13px;
-        padding:11px 12px;
-        border-radius:10px;
+        gap:3px;
+        margin-top:9px;
+        padding:9px 10px;
+        border-radius:9px;
         background:#f7f9fc;
         color:#738198;
         font-size:10px;
-        line-height:1.6;
+        line-height:1.5;
       }
 
       .ti-schedule-notes strong {
@@ -1488,72 +1494,99 @@ window.Jadwal = {
         font-size:10px;
       }
 
+      /* TOMBOL AKSI - SELALU 2 KOLOM */
+
       .ti-schedule-actions {
-        display:grid;
-        grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:9px;
-        margin-top:15px;
+        display:grid !important;
+        grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+        grid-auto-flow:row !important;
+        gap:6px !important;
+        width:100% !important;
+        margin-top:10px !important;
       }
 
       .ti-schedule-actions button {
-        min-height:40px;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        gap:6px;
-        padding:7px;
-        border:1px solid #e8edf5;
-        border-radius:10px;
-        background:#f9fafc;
-        color:#53627a;
-        font-family:inherit;
-        font-size:10px;
-        font-weight:700;
+        width:100% !important;
+        min-width:0 !important;
+        min-height:33px !important;
+        box-sizing:border-box !important;
+        display:flex !important;
+        flex-direction:row !important;
+        align-items:center !important;
+        justify-content:center !important;
+        gap:5px !important;
+        padding:5px 6px !important;
+        border:1px solid #e8edf5 !important;
+        border-radius:8px !important;
+        background:#f9fafc !important;
+        color:#53627a !important;
+        font-family:inherit !important;
+        font-size:10px !important;
+        font-weight:700 !important;
+        line-height:1.2 !important;
+        white-space:nowrap !important;
         cursor:pointer;
       }
 
       .ti-schedule-actions button.danger {
-        color:#d94b52;
-        background:#fff6f6;
-        border-color:#f8e3e3;
+        color:#d94b52 !important;
+        background:#fff6f6 !important;
+        border-color:#f8e3e3 !important;
       }
 
-      .ti-schedule-actions i {
-        width:14px;
-        height:14px;
+      .ti-schedule-actions button i {
+        width:13px !important;
+        height:13px !important;
+        flex-shrink:0;
       }
+
+      /* LIBUR */
 
       .ti-schedule-holidays {
-        margin-top:15px;
-        padding-top:12px;
+        margin-top:10px;
+        padding-top:9px;
         border-top:1px solid #edf0f4;
       }
 
       .ti-schedule-holidays > strong {
-        font-size:11px;
+        font-size:10px;
       }
 
       .ti-schedule-holiday-row {
         display:flex;
         justify-content:space-between;
         align-items:center;
-        gap:8px;
-        padding:9px 0;
+        gap:7px;
+        padding:6px 0;
         color:#7c8798;
-        font-size:10px;
+        font-size:9px;
       }
 
       .ti-schedule-holiday-row button {
+        width:25px;
+        height:25px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        flex-shrink:0;
         border:0;
-        background:transparent;
+        border-radius:6px;
+        background:#fff5f5;
         color:#d94b52;
       }
 
+      .ti-schedule-holiday-row button i {
+        width:15px;
+        height:15px;
+      }
+
+      /* FORM */
+
       .ti-schedule-form {
-        margin-top:20px;
-        padding:18px;
+        margin-top:16px;
+        padding:15px;
         border:1px solid #e4eaf3;
-        border-radius:16px;
+        border-radius:14px;
         background:#fff;
       }
 
@@ -1562,38 +1595,38 @@ window.Jadwal = {
         justify-content:space-between;
         align-items:center;
         gap:10px;
-        margin-bottom:15px;
+        margin-bottom:12px;
       }
 
       .ti-schedule-form-heading h3 {
         margin:0;
-        font-size:16px;
+        font-size:15px;
       }
 
       .ti-schedule-form-heading button {
         border:0;
         background:transparent;
         color:#8995a8;
-        font-size:24px;
+        font-size:23px;
       }
 
       .ti-schedule-days {
         display:grid;
         grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:8px;
-        margin-top:8px;
+        gap:7px;
+        margin-top:7px;
       }
 
       .ti-schedule-day-option {
         display:flex !important;
         align-items:center;
-        gap:9px;
-        min-height:43px;
+        gap:8px;
+        min-height:39px;
         box-sizing:border-box;
         margin:0 !important;
-        padding:9px 11px;
+        padding:8px 10px;
         border:1px solid #e2e8f0;
-        border-radius:10px;
+        border-radius:9px;
         background:#fff;
         color:#53627a;
         cursor:pointer;
@@ -1606,120 +1639,122 @@ window.Jadwal = {
       }
 
       .ti-schedule-day-option input {
-        width:17px !important;
-        min-height:17px !important;
-        height:17px;
+        width:16px !important;
+        min-height:16px !important;
+        height:16px;
         margin:0;
         padding:0;
         accent-color:#246bfd;
       }
 
       .ti-schedule-day-option span {
-        font-size:11px;
+        font-size:10px;
         font-weight:750;
       }
 
       .ti-schedule-group-info {
         display:flex;
         align-items:flex-start;
-        gap:10px;
-        margin-top:18px;
-        padding:13px;
+        gap:9px;
+        margin-top:15px;
+        padding:11px;
         border:1px solid #dce8ff;
-        border-radius:11px;
+        border-radius:10px;
         background:#f4f7ff;
         color:#246bfd;
       }
 
       .ti-schedule-group-info > i {
-        width:19px;
-        height:19px;
+        width:17px;
+        height:17px;
         flex-shrink:0;
       }
 
       .ti-schedule-group-info div {
         display:flex;
         flex-direction:column;
-        gap:4px;
+        gap:3px;
       }
 
       .ti-schedule-group-info strong {
-        font-size:11px;
+        font-size:10px;
       }
 
       .ti-schedule-group-info span {
         color:#6f7f99;
-        font-size:10px;
+        font-size:9px;
         line-height:1.5;
       }
 
       .ti-schedule-auto-name {
         display:flex;
         align-items:flex-start;
-        gap:8px;
-        margin-top:9px;
-        padding:10px 11px;
-        border-radius:9px;
+        gap:7px;
+        margin-top:8px;
+        padding:9px 10px;
+        border-radius:8px;
         background:#f3f7ff;
         color:#6c7c96;
-        font-size:10px;
+        font-size:9px;
         line-height:1.5;
       }
 
       .ti-schedule-auto-name i {
-        width:15px;
-        height:15px;
+        width:14px;
+        height:14px;
         flex-shrink:0;
         color:#246bfd;
       }
 
       .ti-schedule-form form > button[type="submit"] {
         width:100%;
-        min-height:46px;
+        min-height:43px;
         display:flex;
         align-items:center;
         justify-content:center;
-        gap:8px;
-        margin-top:20px;
+        gap:7px;
+        margin-top:16px;
         border:0;
-        border-radius:10px;
+        border-radius:9px;
         background:#246bfd;
         color:white;
         font-family:inherit;
-        font-size:12px;
+        font-size:11px;
         font-weight:800;
       }
 
       .ti-schedule-form .ti-schedule-cancel {
         width:100%;
-        min-height:42px;
-        margin-top:8px;
+        min-height:39px;
+        margin-top:7px;
         border:0;
-        border-radius:10px;
+        border-radius:9px;
         background:#f1f4f8;
         color:#64738a;
         font-family:inherit;
-        font-size:11px;
+        font-size:10px;
         font-weight:700;
       }
 
       .ti-schedule-form small {
         display:block;
-        margin-top:8px;
+        margin-top:7px;
         color:#8995a8;
-        font-size:10px;
+        font-size:9px;
         line-height:1.5;
       }
 
       .ti-schedule-time-grid {
         display:grid;
         grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:10px;
+        gap:9px;
       }
 
       .ti-schedule-time-grid label {
-        margin-top:14px;
+        margin-top:12px;
       }
+
+      /* STATUS KOSONG / LOADING / ERROR */
 
       .ti-schedule-empty,
       .ti-schedule-loading,
@@ -1727,82 +1762,64 @@ window.Jadwal = {
         display:flex;
         flex-direction:column;
         align-items:center;
-        gap:10px;
-        padding:30px 18px;
+        gap:9px;
+        padding:25px 15px;
         border:1px solid #e8edf5;
-        border-radius:15px;
+        border-radius:14px;
         background:white;
         color:#8995a8;
         text-align:center;
-        font-size:11px;
+        font-size:10px;
       }
 
       .ti-schedule-empty strong,
       .ti-schedule-error strong {
         color:#53627a;
-        font-size:13px;
+        font-size:12px;
       }
 
       .ti-schedule-empty i {
-        width:30px;
-        height:30px;
+        width:27px;
+        height:27px;
       }
 
       .ti-schedule-error p {
         overflow-wrap:anywhere;
       }
 
+      /* HP KECIL
+         Tombol tetap 2 kolom.
+      */
+
       @media(max-width:380px) {
+
+        .ti-schedule-card {
+          padding:10px;
+        }
+
         .ti-schedule-actions {
-          grid-template-columns:1fr;
+          grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+        }
+
+        .ti-schedule-actions button {
+          min-height:32px !important;
+          font-size:9px !important;
+          gap:4px !important;
+        }
+
+        .ti-schedule-actions button i {
+          width:12px !important;
+          height:12px !important;
         }
 
         .ti-schedule-days {
-          grid-template-columns:1fr;
-        }
-
-        .ti-schedule-card {
-          padding:14px;
-        }
-      }
-        .ti-schedule-days {
-          grid-template-columns:1fr;
-        }
-
-        .ti-schedule-card {
-          padding:14px;
+          grid-template-columns:repeat(2,minmax(0,1fr));
         }
       }
 
-      /* PERAPIAN TOMBOL AKSI JADWAL */
-      .ti-schedule-actions {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 6px !important;
-        margin-top: 10px !important;
-      }
-
-.ti-schedule-actions {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  grid-auto-flow: row !important;
-  gap: 6px !important;
-  width: 100% !important;
-}
-
-.ti-schedule-actions button {
-  display: flex !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  min-height: 34px !important;
-  padding: 6px !important;
-  font-size: 10px !important;
-  justify-content: center !important;
-  align-items: center !important;
-}
     `;
 
     document.head.appendChild(style);
   }
-   
+
 };
