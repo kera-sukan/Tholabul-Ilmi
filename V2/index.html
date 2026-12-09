@@ -19,11 +19,14 @@
     window.addEventListener("error", function(e) {
       if (
         e.filename &&
-        (e.filename.includes("jadwal.js") ||
-         e.filename.includes("app.js") ||
-         e.filename.includes("absensi.js"))
+        (
+          e.filename.includes("jadwal.js") ||
+          e.filename.includes("absensi.js") ||
+          e.filename.includes("app.js")
+        )
       ) {
         const box = document.getElementById("ti-debug-error");
+
         if (box) {
           box.style.display = "block";
           box.textContent =
@@ -58,21 +61,31 @@
     font-size:12px;
   "></pre>
 
+  <!-- SUPABASE -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase.js?v=4"></script>
+
+  <!-- AUTH & NAVIGASI -->
   <script src="js/auth.js?v=4"></script>
   <script src="js/navigasi.js?v=5"></script>
   <script src="js/dashboard.js?v=5"></script>
+
+  <!-- MODUL DATA -->
   <script src="js/data-santri.js?v=1"></script>
   <script src="js/kelompok.js?v=3"></script>
 
+  <!-- MODUL JADWAL -->
   <script src="js/jadwal.js?v=7"
-    onerror="document.getElementById('ti-debug-error').style.display='block';document.getElementById('ti-debug-error').textContent='GAGAL MEMUAT FILE jadwal.js';">
+    onerror="
+      document.getElementById('ti-debug-error').style.display='block';
+      document.getElementById('ti-debug-error').textContent='GAGAL MEMUAT FILE jadwal.js';
+    ">
   </script>
 
   <script>
     if (!window.Jadwal) {
       const box = document.getElementById("ti-debug-error");
+
       box.style.display = "block";
       box.textContent =
         "MODUL JADWAL TIDAK TERBENTUK.\n" +
@@ -80,11 +93,16 @@
     }
   </script>
 
-  <!-- Modul Absensi -->
+  <!-- MODUL ABSENSI -->
   <script src="js/absensi.js?v=1"
-    onerror="document.getElementById('ti-debug-error').style.display='block';document.getElementById('ti-debug-error').textContent='GAGAL MEMUAT FILE absensi.js';">
+    onerror="
+      document.getElementById('ti-debug-error').style.display='block';
+      document.getElementById('ti-debug-error').textContent='GAGAL MEMUAT FILE absensi.js';
+    ">
   </script>
 
-  <script src="js/app.js?v=7"></script>
+  <!-- APPLICATION CONTROLLER -->
+  <script src="js/app.js?v=8"></script>
+
 </body>
 </html>
