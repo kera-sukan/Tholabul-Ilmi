@@ -3,12 +3,16 @@
    THOLABUL ILMI V2
    MODUL DATA SANTRI
    PREMIUM PROFILE + FULL PAGE EDITOR
+   SCHOOL + MULTI CURRICULUM PROGRAM
    SUPABASE CRUD
 ========================================= */
 
 window.DataSantri = {
 
   students: [],
+  streams: [],
+  studentStreams: [],
+
   searchKeyword: "",
   statusFilter: "semua",
   loading: false,
@@ -67,6 +71,28 @@ window.DataSantri = {
     };
 
     return labels[gender] || "Belum diisi";
+  },
+
+  getActiveStreams(studentId) {
+    const activeIds = this.studentStreams
+      .filter(item =>
+        item.student_id === studentId &&
+        !item.ended_at
+      )
+      .map(item => Number(item.stream_id));
+
+    return this.streams.filter(stream =>
+      activeIds.includes(Number(stream.id))
+    );
+  },
+
+  getSelectedStreamIds(studentId) {
+    return this.studentStreams
+      .filter(item =>
+        item.student_id === studentId &&
+        !item.ended_at
+      )
+      .map(item => Number(item.stream_id));
   },
 
   refreshIcons() {
@@ -650,6 +676,75 @@ window.DataSantri = {
         color: #b0bac8;
       }
 
+      .ds-school-box {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .ds-stream-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .ds-stream-option {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 60px;
+        padding: 12px;
+        border: 1px solid #e1e7ef;
+        border-radius: 12px;
+        background: #fff;
+        cursor: pointer;
+        transition: .2s;
+      }
+
+      .ds-stream-option:has(input:checked) {
+        border-color: #7397e5;
+        background: #f1f5ff;
+      }
+
+      .ds-stream-option input {
+        width: 17px;
+        height: 17px;
+        min-height: auto;
+        padding: 0;
+        accent-color: #2459d3;
+        flex-shrink: 0;
+      }
+
+      .ds-stream-option strong {
+        display: block;
+        color: #334155;
+        font-size: 12px;
+      }
+
+      .ds-stream-option small {
+        display: block;
+        margin-top: 4px;
+        color: #94a0b1;
+        font-size: 10px;
+        line-height: 1.4;
+      }
+
+      .ds-stream-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+
+      .ds-stream-tag {
+        display: inline-flex;
+        padding: 7px 11px;
+        border-radius: 30px;
+        background: #edf3ff;
+        color: #2859ba;
+        font-size: 11px;
+        font-weight: 750;
+      }
+
       .ds-editor-actions {
         display: flex;
         justify-content: flex-end;
@@ -769,6 +864,11 @@ window.DataSantri = {
           width: 100%;
           padding: 0 10px;
         }
+
+        .ds-school-box,
+        .ds-stream-list {
+          grid-template-columns: 1fr;
+        }
       }
     `;
 
@@ -861,13 +961,8 @@ window.DataSantri = {
       </section>
     `;
 
-    const addButton = document.getElementById("ds-add");
-
-    if (addButton) {
-      addButton.addEventListener("click", () => {
-        this.showForm();
-      });
-    }
+    document.getElementById("ds-add")
+      ?.addEventListener("click", () => this.showForm());
 
     document.getElementById("ds-refresh")
       ?.addEventListener("click", () => this.load());
@@ -921,22 +1016,63 @@ window.DataSantri = {
       `;
     }
 
-    const { data, error } = await window.db
-      .from("students")
-      .select(`
-        id,
-        student_number,
-        full_name,
-        birth_date,
-        gender,
-        status,
-        notes,
-        registration_year,
-        created_at
-      `)
-      .order("created_at", { ascending: false });
+    try {
+      const [
+        studentResult,
+        streamResult,
+        assignmentResult
+      ] = await Promise.all([
 
-    if (error) {
+        window.db
+          .from("students")
+          .select(`
+            id,
+            student_number,
+            full_name,
+            birth_date,
+            gender,
+            status,
+            notes,
+            registration_year,
+            school_name,
+            school_class,
+            created_at
+          `)
+          .order("created_at", { ascending: false }),
+
+        window.db
+          .from("curriculum_streams")
+          .select("id, name, description")
+          .order("id"),
+
+        window.db
+          .from("student_curriculum_streams")
+          .select(`
+            id,
+            student_id,
+            stream_id,
+            assigned_at,
+            ended_at
+          `)
+      ]);
+
+      if (studentResult.error) throw studentResult.error;
+      if (streamResult.error) throw streamResult.error;
+      if (assignmentResult.error) throw assignmentResult.error;
+
+      this.students = studentResult.data || [];
+      this.streams = streamResult.data || [];
+      this.studentStreams = assignmentResult.data || [];
+
+      const total = document.getElementById("ds-total");
+
+      if (total) {
+        total.textContent = this.students.length;
+      }
+
+      this.renderList();
+
+    } catch (error) {
       console.error("Gagal memuat data santri:", error);
 
       if (list) {
@@ -947,15 +1083,7 @@ window.DataSantri = {
           </div>
         `;
       }
-      return;
     }
-
-    this.students = data || [];
-
-    const total = document.getElementById("ds-total");
-    if (total) total.textContent = this.students.length;
-
-    this.renderList();
   },
 
   /* =====================================
@@ -1046,6 +1174,8 @@ window.DataSantri = {
 
     this.ensureStyles();
 
+    const activeStreams = this.getActiveStreams(student.id);
+
     container.innerHTML = `
       <section class="ds-page">
 
@@ -1130,6 +1260,48 @@ window.DataSantri = {
         <section class="ds-section">
           <div class="ds-section-heading">
             <div class="ds-section-icon">
+              <i data-lucide="graduation-cap"></i>
+            </div>
+            <div>
+              <h3>Pendidikan dan Program</h3>
+              <p>Informasi sekolah dan program belajar santri</p>
+            </div>
+          </div>
+
+          <div class="ds-info-grid">
+
+            <div class="ds-info-item">
+              <span>Nama Sekolah</span>
+              <strong>${this.escape(student.school_name || "Belum diisi")}</strong>
+            </div>
+
+            <div class="ds-info-item">
+              <span>Kelas Sekolah</span>
+              <strong>${this.escape(student.school_class || "Belum diisi")}</strong>
+            </div>
+
+            <div class="ds-info-item" style="grid-column:1/-1">
+              <span>Program Belajar Aktif</span>
+
+              <div class="ds-stream-tags">
+                ${
+                  activeStreams.length
+                    ? activeStreams.map(stream => `
+                        <span class="ds-stream-tag">
+                          ${this.escape(stream.name)}
+                        </span>
+                      `).join("")
+                    : '<span style="color:#94a0b1;font-size:12px">Belum ada program belajar</span>'
+                }
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <section class="ds-section">
+          <div class="ds-section-heading">
+            <div class="ds-section-icon">
               <i data-lucide="notebook-pen"></i>
             </div>
             <div>
@@ -1148,7 +1320,7 @@ window.DataSantri = {
         <section class="ds-section">
           <div class="ds-section-heading">
             <div class="ds-section-icon">
-              <i data-lucide="graduation-cap"></i>
+              <i data-lucide="book-open-check"></i>
             </div>
             <div>
               <h3>Riwayat Pembelajaran</h3>
@@ -1270,6 +1442,82 @@ window.DataSantri = {
 
             <div class="ds-editor-section-title">
               <div class="ds-section-icon">
+                <i data-lucide="school"></i>
+              </div>
+              <div>
+                <h3>Pendidikan dan Program Belajar</h3>
+                <p>Data sekolah dan program yang diikuti santri</p>
+              </div>
+            </div>
+
+            <div class="ds-form-grid">
+
+              <div class="ds-field">
+                <label>Nama Sekolah</label>
+                <input
+                  name="school_name"
+                  type="text"
+                  maxlength="150"
+                  placeholder="Contoh: SD Negeri 1"
+                  value="${this.escape(student?.school_name || "")}"
+                >
+              </div>
+
+              <div class="ds-field">
+                <label>Kelas Sekolah</label>
+                <input
+                  name="school_class"
+                  type="text"
+                  maxlength="50"
+                  placeholder="Contoh: Kelas 3"
+                  value="${this.escape(student?.school_class || "")}"
+                >
+              </div>
+
+              <div class="ds-field full">
+                <label>Program Belajar</label>
+
+                <div class="ds-stream-list">
+                  ${
+                    this.streams.length
+                      ? this.streams.map(stream => {
+                          const selectedIds = student
+                            ? this.getSelectedStreamIds(student.id)
+                            : [];
+
+                          const checked = selectedIds.includes(Number(stream.id));
+
+                          return `
+                            <label class="ds-stream-option">
+                              <input
+                                type="checkbox"
+                                name="stream_ids"
+                                value="${this.escape(stream.id)}"
+                                ${checked ? "checked" : ""}
+                              >
+                              <span>
+                                <strong>${this.escape(stream.name)}</strong>
+                                <small>${this.escape(stream.description || "Program belajar")}</small>
+                              </span>
+                            </label>
+                          `;
+                        }).join("")
+                      : '<div class="ds-empty">Belum ada program belajar tersedia.</div>'
+                  }
+                </div>
+
+                <small style="display:block;margin-top:9px;color:#94a0b1;font-size:10px">
+                  Kamu bisa memilih lebih dari satu program.
+                </small>
+              </div>
+
+            </div>
+          </section>
+
+          <section class="ds-editor-card">
+
+            <div class="ds-editor-section-title">
+              <div class="ds-section-icon">
                 <i data-lucide="clipboard-list"></i>
               </div>
               <div>
@@ -1377,12 +1625,30 @@ window.DataSantri = {
       return;
     }
 
+    const selectedStreamIds = [
+      ...new Set(
+        formData.getAll("stream_ids")
+          .map(value => Number(value))
+          .filter(value =>
+            Number.isInteger(value) && value > 0
+          )
+      )
+    ];
+
     const payload = {
       full_name: fullName,
       birth_date: formData.get("birth_date") || null,
       gender: formData.get("gender") || null,
       status: formData.get("status") || "aktif",
-      notes: String(formData.get("notes") || "").trim() || null
+      school_name: String(
+        formData.get("school_name") || ""
+      ).trim() || null,
+      school_class: String(
+        formData.get("school_class") || ""
+      ).trim() || null,
+      notes: String(
+        formData.get("notes") || ""
+      ).trim() || null
     };
 
     const editedId = this.editingId;
@@ -1396,27 +1662,91 @@ window.DataSantri = {
     }
 
     try {
-      let result;
+      if (!window.db) {
+        throw new Error("Koneksi database tidak tersedia.");
+      }
 
+      let studentId = editedId;
+
+      // 1. Simpan data utama santri
       if (isEditing) {
-        result = await window.db
+        const result = await window.db
           .from("students")
           .update(payload)
           .eq("id", editedId);
+
+        if (result.error) throw result.error;
+
       } else {
-        result = await window.db
+        const result = await window.db
           .from("students")
-          .insert(payload);
+          .insert(payload)
+          .select("id")
+          .single();
+
+        if (result.error) throw result.error;
+
+        studentId = result.data.id;
       }
 
-      if (result.error) throw result.error;
+      // 2. Ambil penugasan program aktif
+      const currentResult = await window.db
+        .from("student_curriculum_streams")
+        .select("id, stream_id")
+        .eq("student_id", studentId)
+        .is("ended_at", null);
 
+      if (currentResult.error) throw currentResult.error;
+
+      const currentAssignments = currentResult.data || [];
+
+      const currentSet = new Set(
+        currentAssignments.map(item => Number(item.stream_id))
+      );
+
+      const selectedSet = new Set(selectedStreamIds);
+
+      // 3. Akhiri program yang dilepas
+      const removedAssignments = currentAssignments.filter(item =>
+        !selectedSet.has(Number(item.stream_id))
+      );
+
+      for (const assignment of removedAssignments) {
+        const result = await window.db
+          .from("student_curriculum_streams")
+          .update({
+            ended_at: new Date().toISOString()
+          })
+          .eq("id", assignment.id);
+
+        if (result.error) throw result.error;
+      }
+
+      // 4. Tambahkan program baru
+      const newStreamIds = selectedStreamIds.filter(id =>
+        !currentSet.has(id)
+      );
+
+      if (newStreamIds.length) {
+        const rows = newStreamIds.map(streamId => ({
+          student_id: studentId,
+          stream_id: streamId
+        }));
+
+        const result = await window.db
+          .from("student_curriculum_streams")
+          .insert(rows);
+
+        if (result.error) throw result.error;
+      }
+
+      // 5. Muat ulang data
       await this.load();
 
       this.editingId = null;
 
       if (isEditing) {
-        this.showDetail(editedId);
+        this.showDetail(studentId);
         alert("Profil santri berhasil diperbarui.");
       } else {
         this.render();
@@ -1427,8 +1757,9 @@ window.DataSantri = {
       console.error("Gagal menyimpan data santri:", error);
 
       alert(
-        "Gagal menyimpan data santri: " +
-        (error.message || "Kesalahan database.")
+        "Ada bagian data yang gagal disimpan:\n\n" +
+        (error.message || "Kesalahan database.") +
+        "\n\nSilakan periksa kembali profil santri."
       );
 
     } finally {
