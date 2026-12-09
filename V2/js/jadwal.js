@@ -1,8 +1,9 @@
+JavaScript
 
 /* =========================================
    THOLABUL ILMI V2
    MODUL JADWAL KEGIATAN
-   MULTI HARI + GROUP SERIES
+   PREMIUM UI + MULTI HARI + GROUP SERIES
    SUPABASE CRUD
    ADMIN + GURU
 ========================================= */
@@ -94,10 +95,6 @@ window.Jadwal = {
     }).join("");
   },
 
-  // ID pengelompokan jadwal.
-  // Jadwal lama yang belum memiliki series ID
-  // tetap dianggap sebagai satu jadwal sendiri.
-
   getSeriesKey(schedule) {
     return schedule.schedule_series_id || schedule.id;
   },
@@ -175,7 +172,6 @@ window.Jadwal = {
       this.schedules = scheduleResult.data || [];
       this.holidays = holidayResult.data || [];
 
-      // Fitur jadwal sekarang selalu berbasis kelompok.
       this.participants = [];
       this.students = [];
 
@@ -229,9 +225,6 @@ window.Jadwal = {
       s.group_id === this.selectedGroupId
     );
 
-    // Kelompokkan beberapa baris jadwal
-    // menjadi satu kartu berdasarkan series ID.
-
     const seriesMap = new Map();
 
     filtered.forEach(schedule => {
@@ -246,10 +239,6 @@ window.Jadwal = {
 
     const seriesList = [...seriesMap.entries()]
       .map(([key, rows]) => ({ key, rows }));
-
-    const selectedGroup = this.groups.find(
-      g => g.id === this.selectedGroupId
-    );
 
     container.innerHTML = `
       <div class="ti-schedule-page">
@@ -285,10 +274,8 @@ window.Jadwal = {
 
         <button class="ti-schedule-create"
           onclick="Jadwal.openForm()">
-
           <i data-lucide="plus-circle"></i>
           Buat Jadwal Baru
-
         </button>
 
         <div class="ti-schedule-section-title">
@@ -335,6 +322,8 @@ window.Jadwal = {
       g => g.id === schedule.group_id
     );
 
+    const groupName = group?.group_name || "Kelompok";
+
     const activeRows = rows.filter(s => s.is_active);
     const inactiveRows = rows.filter(s => !s.is_active);
 
@@ -353,12 +342,6 @@ window.Jadwal = {
       rows.some(s => s.id === h.schedule_id)
     );
 
-    const scheduleDay = schedule.schedule_type === "recurring"
-      ? this.getActiveDays(rows)
-          .map(day => this.days[day])
-          .join(", ") || "Tidak ada hari aktif"
-      : this.formatDate(schedule.session_date);
-
     const typeLabel = {
       mengaji: "Mengaji",
       les: "Les",
@@ -366,21 +349,37 @@ window.Jadwal = {
       lainnya: "Lainnya"
     };
 
+    const activeDays = this.getActiveDays(rows);
+
+    const dayContent = schedule.schedule_type === "recurring"
+      ? activeDays.length
+        ? activeDays.map(day => `
+            <span class="ti-schedule-day-badge">
+              ${this.escape(this.days[day].slice(0, 3))}
+            </span>
+          `).join("")
+        : `<span class="ti-schedule-no-day">Tidak ada hari aktif</span>`
+      : `<span class="ti-schedule-date-badge">
+           ${this.escape(this.formatDate(schedule.session_date))}
+         </span>`;
+
     return `
       <article class="ti-schedule-card">
 
         <div class="ti-schedule-card-top">
 
-          <div>
+          <div class="ti-schedule-card-heading">
             <span class="ti-schedule-type">
               ${schedule.schedule_type === "recurring"
                 ? "JADWAL RUTIN"
                 : "JADWAL TAMBAHAN"}
             </span>
 
-            <h3>${this.escape(schedule.title)}</h3>
+            <h3>${this.escape(groupName)}</h3>
 
-            <p>${this.escape(group?.group_name || "Kelompok")}</p>
+            <span class="ti-schedule-category">
+              ${this.escape(typeLabel[schedule.activity_type] || "Lainnya")}
+            </span>
           </div>
 
           <span class="ti-schedule-status ${
@@ -393,41 +392,42 @@ window.Jadwal = {
 
         <div class="ti-schedule-details">
 
-          <div>
-            <i data-lucide="book-open"></i>
-            ${this.escape(typeLabel[schedule.activity_type] || "Lainnya")}
+          <div class="ti-schedule-detail-block">
+            <span class="ti-schedule-detail-label">HARI KEGIATAN</span>
+            <div class="ti-schedule-day-list">
+              ${dayContent}
+            </div>
           </div>
 
-          <div>
-            <i data-lucide="calendar"></i>
-            ${this.escape(scheduleDay)}
-          </div>
-
-          <div>
+          <div class="ti-schedule-detail-item">
             <i data-lucide="clock"></i>
-            ${this.escape(this.formatTime(schedule.start_time))}
-            – ${this.escape(this.formatTime(schedule.end_time))}
+            <strong>
+              ${this.escape(this.formatTime(schedule.start_time))}
+              – ${this.escape(this.formatTime(schedule.end_time))}
+            </strong>
           </div>
 
-          <div>
+          <div class="ti-schedule-detail-item">
             <i data-lucide="users"></i>
-            Seluruh anggota kelompok
+            <span>Seluruh anggota kelompok</span>
           </div>
 
-          ${schedule.start_date ? `
-            <div>
+          ${schedule.schedule_type === "recurring" && schedule.start_date ? `
+            <div class="ti-schedule-detail-item">
               <i data-lucide="calendar-range"></i>
-              ${this.escape(this.formatDate(schedule.start_date))}
-              ${schedule.end_date
-                ? " – " + this.escape(this.formatDate(schedule.end_date))
-                : ""}
+              <span>
+                ${this.escape(this.formatDate(schedule.start_date))}
+                ${schedule.end_date
+                  ? " – " + this.escape(this.formatDate(schedule.end_date))
+                  : ""}
+              </span>
             </div>
           ` : ""}
 
           ${inactiveRows.length && schedule.schedule_type === "recurring" ? `
-            <div class="ti-schedule-muted">
+            <div class="ti-schedule-detail-item ti-schedule-muted">
               <i data-lucide="calendar-minus"></i>
-              ${inactiveRows.length} hari dinonaktifkan
+              <span>${inactiveRows.length} hari dinonaktifkan</span>
             </div>
           ` : ""}
 
@@ -435,7 +435,8 @@ window.Jadwal = {
 
         ${schedule.notes ? `
           <div class="ti-schedule-notes">
-            ${this.escape(schedule.notes)}
+            <strong>Catatan</strong>
+            <span>${this.escape(schedule.notes)}</span>
           </div>
         ` : ""}
 
@@ -526,12 +527,7 @@ window.Jadwal = {
 
         <form id="ti-schedule-form">
 
-          <label>Nama Kegiatan</label>
-          <input name="title" required maxlength="120"
-            placeholder="Contoh: Mengaji Malam"
-            value="${this.escape(schedule?.title || "")}">
-
-          <label>Kelompok</label>
+          <label>Kelompok Kegiatan</label>
           <select name="group_id" required>
             ${this.groups.map(g => `
               <option value="${this.escape(g.id)}"
@@ -540,6 +536,11 @@ window.Jadwal = {
               </option>
             `).join("")}
           </select>
+
+          <div class="ti-schedule-auto-name">
+            <i data-lucide="info"></i>
+            <span>Nama kegiatan otomatis mengikuti nama kelompok yang dipilih.</span>
+          </div>
 
           <label>Jenis Kegiatan</label>
           <select name="activity_type">
@@ -578,23 +579,19 @@ window.Jadwal = {
             <label>Pilih Hari Kegiatan</label>
 
             <div class="ti-schedule-days">
-
               ${this.days.map((day, index) => `
                 <label class="ti-schedule-day-option">
                   <input type="checkbox"
                     name="days"
                     value="${index}"
                     ${selectedDays.includes(index) ? "checked" : ""}>
-
                   <span>${day}</span>
                 </label>
               `).join("")}
-
             </div>
 
             <small>
-              Centang satu atau beberapa hari. Semua hari akan disimpan
-              sebagai satu rangkaian jadwal.
+              Centang satu atau beberapa hari untuk jadwal rutin.
             </small>
 
             <label>Berlaku Mulai (opsional)</label>
@@ -670,7 +667,6 @@ window.Jadwal = {
           </button>
 
         </form>
-
       </section>
     `;
 
@@ -718,15 +714,15 @@ window.Jadwal = {
 
     const data = new FormData(form);
 
-    const title = String(data.get("title") || "").trim();
     const groupId = data.get("group_id");
+    const selectedGroup = this.groups.find(g => g.id === groupId);
     const type = data.get("schedule_type");
 
     const startTime = data.get("start_time");
     const endTime = data.get("end_time");
 
-    if (!title || !groupId) {
-      alert("Nama kegiatan dan kelompok wajib diisi.");
+    if (!groupId || !selectedGroup) {
+      alert("Silakan pilih kelompok kegiatan.");
       return;
     }
 
@@ -770,7 +766,7 @@ window.Jadwal = {
     const currentUser = window.App.currentUser;
 
     const commonPayload = {
-      title,
+      title: selectedGroup.group_name,
       group_id: groupId,
       activity_type: data.get("activity_type"),
       participant_mode: "group",
@@ -799,10 +795,6 @@ window.Jadwal = {
 
     try {
 
-      // --------------------------------
-      // JADWAL RUTIN: BANYAK HARI
-      // --------------------------------
-
       if (type === "recurring") {
 
         const seriesId =
@@ -819,8 +811,6 @@ window.Jadwal = {
           start_date: startDate,
           end_date: endDate
         };
-
-        // Simpan atau perbarui setiap hari terpilih.
 
         for (const day of selectedDays) {
 
@@ -854,9 +844,6 @@ window.Jadwal = {
           }
         }
 
-        // Hari yang sebelumnya ada tetapi tidak lagi dipilih
-        // dinonaktifkan agar riwayatnya tidak hilang.
-
         for (const oldRow of existingRows) {
 
           if (
@@ -881,10 +868,6 @@ window.Jadwal = {
 
       } else {
 
-        // --------------------------------
-        // JADWAL SATU KALI
-        // --------------------------------
-
         const oneTimePayload = {
           ...commonPayload,
           schedule_type: "one_time",
@@ -904,9 +887,6 @@ window.Jadwal = {
             .eq("id", existingSchedule.id);
 
           if (result.error) throw result.error;
-
-          // Nonaktifkan baris lain jika sebelumnya
-          // jadwal ini merupakan rangkaian beberapa hari.
 
           const otherRows = existingRows.filter(
             s => s.id !== existingSchedule.id
@@ -1010,8 +990,6 @@ window.Jadwal = {
 
     try {
 
-      // Periksa riwayat absensi.
-
       const attendanceResult = await window.db
         .from("attendance_records")
         .select("id")
@@ -1027,8 +1005,6 @@ window.Jadwal = {
         );
         return;
       }
-
-      // Periksa riwayat libur.
 
       const holidayResult = await window.db
         .from("schedule_holidays")
@@ -1075,6 +1051,10 @@ window.Jadwal = {
 
     const schedule = rows.find(s => s.is_active) || rows[0];
 
+    const group = this.groups.find(
+      g => g.id === schedule.group_id
+    );
+
     const area = document.getElementById("ti-schedule-form-area");
     if (!area) return;
 
@@ -1086,7 +1066,7 @@ window.Jadwal = {
           <button onclick="Jadwal.closeForm()">×</button>
         </div>
 
-        <p>${this.escape(schedule.title)}</p>
+        <p>${this.escape(group?.group_name || "Kelompok")}</p>
 
         <form id="ti-holiday-form">
 
@@ -1159,7 +1139,6 @@ window.Jadwal = {
 
     } else {
 
-      // Tentukan hari dari tanggal yang dipilih.
       const weekday = new Date(
         holidayDate + "T00:00:00"
       ).getDay();
@@ -1242,6 +1221,7 @@ window.Jadwal = {
     style.id = "ti-schedule-styles";
 
     style.textContent = `
+
       .ti-schedule-page {
         padding:8px 0 35px;
         color:#1c2b43;
@@ -1346,11 +1326,12 @@ window.Jadwal = {
       }
 
       .ti-schedule-card {
-        padding:16px;
-        margin-bottom:13px;
+        padding:17px;
+        margin-bottom:14px;
         border:1px solid #e8edf5;
-        border-radius:16px;
-        background:white;
+        border-radius:17px;
+        background:#fff;
+        box-shadow:0 3px 12px rgba(30,55,90,.035);
       }
 
       .ti-schedule-card-top {
@@ -1358,6 +1339,10 @@ window.Jadwal = {
         justify-content:space-between;
         align-items:flex-start;
         gap:10px;
+      }
+
+      .ti-schedule-card-heading {
+        min-width:0;
       }
 
       .ti-schedule-type {
@@ -1368,15 +1353,22 @@ window.Jadwal = {
       }
 
       .ti-schedule-card h3 {
-        margin:7px 0 4px;
-        font-size:15px;
+        margin:7px 0 8px;
+        color:#1c2b43;
+        font-size:17px;
         font-weight:800;
+        line-height:1.35;
       }
 
-      .ti-schedule-card-top p {
-        margin:0;
-        color:#8995a8;
-        font-size:11px;
+      .ti-schedule-category {
+        display:inline-flex;
+        align-items:center;
+        padding:5px 9px;
+        border-radius:7px;
+        background:#eff4ff;
+        color:#246bfd;
+        font-size:10px;
+        font-weight:750;
       }
 
       .ti-schedule-status {
@@ -1384,6 +1376,7 @@ window.Jadwal = {
         border-radius:7px;
         font-size:9px;
         font-weight:800;
+        white-space:nowrap;
       }
 
       .ti-schedule-status.active {
@@ -1399,24 +1392,78 @@ window.Jadwal = {
       .ti-schedule-details {
         display:flex;
         flex-direction:column;
-        gap:10px;
-        margin-top:17px;
-        padding:13px 0;
+        gap:13px;
+        margin-top:16px;
+        padding:14px 0;
         border-top:1px solid #edf0f4;
         border-bottom:1px solid #edf0f4;
       }
 
-      .ti-schedule-details div {
+      .ti-schedule-details .ti-schedule-detail-block {
         display:flex;
-        align-items:center;
+        flex-direction:column;
+        align-items:flex-start;
         gap:9px;
+      }
+
+      .ti-schedule-detail-label {
+        color:#98a3b3;
+        font-size:9px;
+        font-weight:800;
+        letter-spacing:.6px;
+      }
+
+      .ti-schedule-details .ti-schedule-day-list {
+        display:flex;
+        flex-direction:row;
+        flex-wrap:wrap;
+        gap:6px;
+      }
+
+      .ti-schedule-day-badge {
+        min-width:35px;
+        padding:7px 9px;
+        border-radius:8px;
+        background:#edf3ff;
+        color:#246bfd;
+        text-align:center;
+        font-size:10px;
+        font-weight:800;
+      }
+
+      .ti-schedule-date-badge {
+        padding:7px 10px;
+        border-radius:8px;
+        background:#edf3ff;
+        color:#246bfd;
+        font-size:11px;
+        font-weight:750;
+      }
+
+      .ti-schedule-no-day {
+        color:#a0a8b5;
+        font-size:11px;
+      }
+
+      .ti-schedule-details .ti-schedule-detail-item {
+        display:flex;
+        flex-direction:row;
+        align-items:center;
+        gap:10px;
         color:#64738a;
         font-size:11px;
       }
 
-      .ti-schedule-details i {
-        width:15px;
-        height:15px;
+      .ti-schedule-detail-item strong {
+        color:#263650;
+        font-size:13px;
+        font-weight:800;
+      }
+
+      .ti-schedule-detail-item i {
+        width:16px;
+        height:16px;
+        flex-shrink:0;
         color:#8b9ab0;
       }
 
@@ -1425,32 +1472,40 @@ window.Jadwal = {
       }
 
       .ti-schedule-notes {
-        margin-top:12px;
-        padding:10px;
-        border-radius:9px;
+        display:flex;
+        flex-direction:column;
+        gap:5px;
+        margin-top:13px;
+        padding:11px 12px;
+        border-radius:10px;
         background:#f7f9fc;
         color:#738198;
         font-size:10px;
         line-height:1.6;
       }
 
+      .ti-schedule-notes strong {
+        color:#53627a;
+        font-size:10px;
+      }
+
       .ti-schedule-actions {
         display:grid;
         grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:8px;
-        margin-top:14px;
+        gap:9px;
+        margin-top:15px;
       }
 
       .ti-schedule-actions button {
-        min-height:37px;
+        min-height:40px;
         display:flex;
         align-items:center;
         justify-content:center;
         gap:6px;
         padding:7px;
         border:1px solid #e8edf5;
-        border-radius:9px;
-        background:white;
+        border-radius:10px;
+        background:#f9fafc;
         color:#53627a;
         font-family:inherit;
         font-size:10px;
@@ -1460,6 +1515,8 @@ window.Jadwal = {
 
       .ti-schedule-actions button.danger {
         color:#d94b52;
+        background:#fff6f6;
+        border-color:#f8e3e3;
       }
 
       .ti-schedule-actions i {
@@ -1597,6 +1654,26 @@ window.Jadwal = {
         line-height:1.5;
       }
 
+      .ti-schedule-auto-name {
+        display:flex;
+        align-items:flex-start;
+        gap:8px;
+        margin-top:9px;
+        padding:10px 11px;
+        border-radius:9px;
+        background:#f3f7ff;
+        color:#6c7c96;
+        font-size:10px;
+        line-height:1.5;
+      }
+
+      .ti-schedule-auto-name i {
+        width:15px;
+        height:15px;
+        flex-shrink:0;
+        color:#246bfd;
+      }
+
       .ti-schedule-form form > button[type="submit"] {
         width:100%;
         min-height:46px;
@@ -1684,7 +1761,12 @@ window.Jadwal = {
         .ti-schedule-days {
           grid-template-columns:1fr;
         }
+
+        .ti-schedule-card {
+          padding:14px;
+        }
       }
+
     `;
 
     document.head.appendChild(style);
