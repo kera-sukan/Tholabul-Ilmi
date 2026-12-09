@@ -136,18 +136,11 @@ window.App = {
             "calendar-days",
             "Fitur ini hanya dapat diakses oleh Admin dan Guru."
           );
-} else if (window.Jadwal) {
-  console.log("JADWAL TERDETEKSI:", window.Jadwal);
-  Jadwal.render();
-} else {
-  console.error("JADWAL TIDAK TERDETEKSI");
-  this.showPlaceholder(
-    "Jadwal",
-    "calendar-days",
-    "Modul Jadwal belum berhasil dimuat."
-  );
-}
+        } else if (window.Jadwal) {
+          console.log("JADWAL TERDETEKSI:", window.Jadwal);
+          window.Jadwal.render();
         } else {
+          console.error("JADWAL TIDAK TERDETEKSI");
           this.showPlaceholder(
             "Jadwal",
             "calendar-days",
