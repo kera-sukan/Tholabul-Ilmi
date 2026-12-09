@@ -20,7 +20,8 @@
       if (
         e.filename &&
         (e.filename.includes("jadwal.js") ||
-         e.filename.includes("app.js"))
+         e.filename.includes("app.js") ||
+         e.filename.includes("absensi.js"))
       ) {
         const box = document.getElementById("ti-debug-error");
         if (box) {
@@ -64,6 +65,7 @@
   <script src="js/dashboard.js?v=5"></script>
   <script src="js/data-santri.js?v=1"></script>
   <script src="js/kelompok.js?v=3"></script>
+
   <script src="js/jadwal.js?v=7"
     onerror="document.getElementById('ti-debug-error').style.display='block';document.getElementById('ti-debug-error').textContent='GAGAL MEMUAT FILE jadwal.js';">
   </script>
@@ -76,6 +78,11 @@
         "MODUL JADWAL TIDAK TERBENTUK.\n" +
         "File ditemukan, tetapi window.Jadwal belum tersedia.";
     }
+  </script>
+
+  <!-- Modul Absensi -->
+  <script src="js/absensi.js?v=1"
+    onerror="document.getElementById('ti-debug-error').style.display='block';document.getElementById('ti-debug-error').textContent='GAGAL MEMUAT FILE absensi.js';">
   </script>
 
   <script src="js/app.js?v=7"></script>
