@@ -87,13 +87,17 @@ window.App = {
         this.showDashboard();
         break;
 
-      case "absensi":
-        this.showPlaceholder(
-          "Absensi",
-          "calendar-check",
-          "Pengelolaan kehadiran santri akan tersedia di sini."
-        );
-        break;
+case "absensi":
+  if (window.Absensi) {
+    window.Absensi.render();
+  } else {
+    this.showPlaceholder(
+      "Absensi",
+      "calendar-check",
+      "Modul Absensi belum berhasil dimuat."
+    );
+  }
+  break;
 
       case "data":
       case "santri":
