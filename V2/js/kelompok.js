@@ -3,6 +3,7 @@
    THOLABUL ILMI V2
    MODUL KELOLA KELOMPOK
    ADMIN - SUPABASE CRUD
+   MULTI GROUP MEMBERSHIP FIX
 ========================================= */
 
 window.Kelompok = {
@@ -13,6 +14,10 @@ window.Kelompok = {
   selectedGroupId: null,
   loading: false,
   saving: false,
+
+  // ===================================
+  // MEMUAT DATA
+  // ===================================
 
   async render() {
     const container = document.getElementById("app-content");
@@ -82,6 +87,7 @@ window.Kelompok = {
 
     } catch (error) {
       this.loading = false;
+
       console.error("Kelola kelompok:", error);
 
       container.innerHTML = `
@@ -98,6 +104,10 @@ window.Kelompok = {
     }
   },
 
+  // ===================================
+  // TAMPILAN UTAMA
+  // ===================================
+
   renderContent() {
     const container = document.getElementById("app-content");
     if (!container) return;
@@ -106,21 +116,31 @@ window.Kelompok = {
       g => g.id === this.selectedGroupId
     );
 
+    // Anggota hanya dihitung berdasarkan kelompok terpilih.
     const members = this.memberships.filter(
       m => m.group_id === this.selectedGroupId
     );
 
     const memberIds = members.map(m => m.student_id);
 
+    /*
+      PENTING:
+      Santri yang sudah masuk kelompok lain
+      tetap boleh dipilih.
+
+      Yang dikecualikan hanya santri yang sudah
+      menjadi anggota kelompok TERPILIH.
+    */
+
     const availableStudents = this.students.filter(
-      s => !memberIds.includes(s.id)
+      student => !memberIds.includes(student.id)
     );
 
-    const options = availableStudents.map(s => `
-      <option value="${s.id}">
-        ${this.escape(s.full_name)}
-        ${s.student_number
-          ? " — " + this.escape(s.student_number)
+    const options = availableStudents.map(student => `
+      <option value="${this.escape(student.id)}">
+        ${this.escape(student.full_name)}
+        ${student.student_number
+          ? " — " + this.escape(student.student_number)
           : ""}
       </option>
     `).join("");
@@ -133,13 +153,16 @@ window.Kelompok = {
             <h2>Kelola Kelompok</h2>
             <p>Atur anggota dan keanggotaan santri.</p>
           </div>
+
           <div class="ti-group-total">
             ${this.groups.length} Kelompok
           </div>
         </div>
 
         <div class="ti-group-grid">
+
           ${this.groups.map(group => {
+
             const count = this.memberships.filter(
               m => m.group_id === group.id
             ).length;
@@ -151,7 +174,7 @@ window.Kelompok = {
               <button
                 type="button"
                 class="ti-group-card ${active ? "active" : ""}"
-                onclick="Kelompok.selectGroup('${group.id}')">
+                onclick="Kelompok.selectGroup('${this.escape(group.id)}')">
 
                 <div class="ti-group-card-icon">
                   <i data-lucide="users-round"></i>
@@ -167,15 +190,20 @@ window.Kelompok = {
 
               </button>
             `;
+
           }).join("")}
+
         </div>
 
         ${selected ? `
+
           <section class="ti-group-section">
 
             <div class="ti-group-section-heading">
+
               <div>
                 <h3>${this.escape(selected.group_name)}</h3>
+
                 <p>
                   ${this.escape(
                     selected.description || "Kelompok belajar"
@@ -186,6 +214,7 @@ window.Kelompok = {
               <span class="ti-group-count">
                 ${members.length} Anggota
               </span>
+
             </div>
 
             <div class="ti-group-add">
@@ -194,10 +223,12 @@ window.Kelompok = {
                 Tambahkan Santri
               </label>
 
-              <select id="ti-group-student"
+              <select
+                id="ti-group-student"
                 class="ti-group-input">
 
                 <option value="">Pilih santri...</option>
+
                 ${options}
 
               </select>
@@ -205,6 +236,7 @@ window.Kelompok = {
               <button
                 type="button"
                 class="ti-group-button"
+                id="ti-group-add-button"
                 onclick="Kelompok.addStudent()">
 
                 <i data-lucide="user-plus"></i>
@@ -213,8 +245,9 @@ window.Kelompok = {
               </button>
 
               <p class="ti-group-help">
-                Santri yang sudah menjadi anggota kelompok
-                tidak ditampilkan dalam pilihan.
+                Santri boleh mengikuti beberapa kelompok
+                sekaligus. Santri yang sudah terdaftar
+                di kelompok ini tidak ditampilkan kembali.
               </p>
 
             </div>
@@ -224,8 +257,11 @@ window.Kelompok = {
             </div>
 
             ${members.length ? `
+
               <div class="ti-group-members">
-                ${members.map((membership, index) => {
+
+                ${members.map(membership => {
+
                   const student = this.students.find(
                     s => s.id === membership.student_id
                   );
@@ -242,24 +278,25 @@ window.Kelompok = {
                       </div>
 
                       <div class="ti-group-member-info">
+
                         <strong>
                           ${this.escape(student.full_name)}
                         </strong>
+
                         <span>
                           ${this.escape(
                             student.student_number || "Santri"
                           )}
                         </span>
+
                       </div>
 
                       <button
                         type="button"
                         class="ti-group-remove"
                         title="Keluarkan dari kelompok"
-                        onclick="Kelompok.removeStudent(
-                          '${membership.id}',
-                          '${this.escape(student.full_name)}'
-                        )">
+                        aria-label="Keluarkan santri"
+                        onclick="Kelompok.removeStudent('${this.escape(membership.id)}')">
 
                         <i data-lucide="user-minus"></i>
 
@@ -267,21 +304,35 @@ window.Kelompok = {
 
                     </div>
                   `;
+
                 }).join("")}
+
               </div>
+
             ` : `
+
               <div class="ti-group-empty">
+
                 <i data-lucide="users"></i>
+
                 <strong>Belum ada anggota</strong>
-                <span>Tambahkan santri ke kelompok ini.</span>
+
+                <span>
+                  Tambahkan santri ke kelompok ini.
+                </span>
+
               </div>
+
             `}
 
           </section>
+
         ` : `
+
           <div class="ti-group-empty">
             Belum ada kelompok belajar.
           </div>
+
         `}
 
       </div>
@@ -289,16 +340,31 @@ window.Kelompok = {
 
     this.ensureStyles();
 
-    if (window.App) App.refreshIcons();
+    if (window.App) {
+      App.refreshIcons();
+    }
   },
+
+  // ===================================
+  // PILIH KELOMPOK
+  // ===================================
 
   selectGroup(groupId) {
     this.selectedGroupId = groupId;
     this.renderContent();
   },
 
+  // ===================================
+  // TAMBAH SANTRI
+  // ===================================
+
   async addStudent() {
     if (this.saving) return;
+
+    if (window.App?.currentUser?.role !== "admin") {
+      alert("Akses hanya untuk Admin.");
+      return;
+    }
 
     const select = document.getElementById("ti-group-student");
     const studentId = select?.value;
@@ -313,10 +379,11 @@ window.Kelompok = {
       return;
     }
 
+    // Cek keanggotaan pada kelompok yang sedang dipilih saja.
     const alreadyMember = this.memberships.some(
-      m =>
-        m.group_id === this.selectedGroupId &&
-        m.student_id === studentId
+      membership =>
+        membership.group_id === this.selectedGroupId &&
+        membership.student_id === studentId
     );
 
     if (alreadyMember) {
@@ -326,7 +393,15 @@ window.Kelompok = {
 
     this.saving = true;
 
+    const button = document.getElementById("ti-group-add-button");
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Menyimpan...";
+    }
+
     try {
+
       const { error } = await window.db
         .from("student_group_history")
         .insert({
@@ -343,23 +418,63 @@ window.Kelompok = {
       await this.render();
 
     } catch (error) {
+
       console.error("Tambah anggota:", error);
+
       alert(
         "Gagal menambahkan santri.\n\n" +
         (error.message || "Terjadi kesalahan.")
       );
 
     } finally {
+
       this.saving = false;
+
     }
   },
 
-  async removeStudent(historyId, studentName) {
+  // ===================================
+  // KELUARKAN SANTRI
+  // ===================================
+
+  async removeStudent(historyId) {
     if (this.saving) return;
+
+    if (window.App?.currentUser?.role !== "admin") {
+      alert("Akses hanya untuk Admin.");
+      return;
+    }
+
+    // Cari data berdasarkan ID riwayat.
+    const membership = this.memberships.find(
+      m => m.id === historyId
+    );
+
+    if (!membership) {
+      alert("Data keanggotaan tidak ditemukan. Muat ulang halaman.");
+      return;
+    }
+
+    const student = this.students.find(
+      s => s.id === membership.student_id
+    );
+
+    const studentName = student
+      ? student.full_name
+      : "Santri";
+
+    const group = this.groups.find(
+      g => g.id === membership.group_id
+    );
+
+    const groupName = group
+      ? group.group_name
+      : "kelompok ini";
 
     const confirmed = confirm(
       "Keluarkan " + studentName +
-      " dari kelompok ini?\n\n" +
+      " dari " + groupName + "?\n\n" +
+      "Santri tetap menjadi anggota kelompok lainnya.\n" +
       "Riwayat keanggotaannya tetap disimpan."
     );
 
@@ -368,44 +483,74 @@ window.Kelompok = {
     this.saving = true;
 
     try {
-      const { error } = await window.db
+
+      const { data, error } = await window.db
         .from("student_group_history")
         .update({
           ended_at: new Date().toISOString()
         })
         .eq("id", historyId)
-        .is("ended_at", null);
+        .is("ended_at", null)
+        .select("id");
 
       if (error) throw error;
 
-      alert("Keanggotaan santri berhasil diakhiri.");
+      if (!data || data.length === 0) {
+        throw new Error(
+          "Data tidak berubah. Periksa izin UPDATE dan kebijakan RLS."
+        );
+      }
+
+      alert("Santri berhasil dikeluarkan dari kelompok.");
 
       await this.render();
 
     } catch (error) {
+
       console.error("Mengeluarkan anggota:", error);
+
       alert(
-        "Gagal mengubah keanggotaan.\n\n" +
+        "Gagal mengeluarkan santri.\n\n" +
         (error.message || "Terjadi kesalahan.")
       );
 
     } finally {
+
       this.saving = false;
+
     }
   },
+
+  // ===================================
+  // UTILITAS
+  // ===================================
 
   initials(name) {
     return String(name || "S")
       .trim()
       .split(/\s+/)
       .slice(0, 2)
-      .map(v => v.charAt(0).toUpperCase())
+      .map(value => value.charAt(0).toUpperCase())
       .join("");
   },
 
   escape(value) {
-    return window.App.escapeHTML(value);
+    if (window.App?.escapeHTML) {
+      return window.App.escapeHTML(String(value ?? ""));
+    }
+
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
   },
+
+  // ===================================
+  // STYLE
+  // ===================================
 
   ensureStyles() {
     if (document.getElementById("ti-group-styles")) return;
@@ -414,6 +559,7 @@ window.Kelompok = {
     style.id = "ti-group-styles";
 
     style.textContent = `
+
       .ti-group-page {
         padding:8px 0 30px;
         color:#1c2b43;
@@ -578,6 +724,7 @@ window.Kelompok = {
 
       .ti-group-button:disabled {
         opacity:.6;
+        cursor:wait;
       }
 
       .ti-group-help {
@@ -639,6 +786,7 @@ window.Kelompok = {
       .ti-group-remove {
         width:36px;
         height:36px;
+        flex-shrink:0;
         display:grid;
         place-items:center;
         border:0;
@@ -669,6 +817,7 @@ window.Kelompok = {
         color:#53627a;
         font-size:12px;
       }
+
     `;
 
     document.head.appendChild(style);
