@@ -126,6 +126,27 @@ window.App = {
         }
         break;
 
+      case "jadwal":
+        if (
+          this.currentUser.role !== "admin" &&
+          this.currentUser.role !== "teacher"
+        ) {
+          this.showPlaceholder(
+            "Jadwal",
+            "calendar-days",
+            "Fitur ini hanya dapat diakses oleh Admin dan Guru."
+          );
+        } else if (window.Jadwal) {
+          Jadwal.render();
+        } else {
+          this.showPlaceholder(
+            "Jadwal",
+            "calendar-days",
+            "Modul Jadwal belum berhasil dimuat."
+          );
+        }
+        break;
+          
       case "menu":
         this.showMenu();
         break;
@@ -237,21 +258,23 @@ window.App = {
 
           ${this.menuCard("Data Santri","users-round","santri")}
 
-          ${isAdmin
-            ? this.menuCard("Kelola Kelompok","users-round","kelompok")
-            : ""
-          }
+${isAdmin
+  ? this.menuCard("Kelola Kelompok","users-round","kelompok")
+  : ""
+}
 
-          ${this.menuCard("Absensi","calendar-check","absensi")}
+${this.menuCard("Jadwal","calendar-days","jadwal")}
 
-          ${this.menuCard("Pembelajaran","book-open","pelajaran")}
+${this.menuCard("Absensi","calendar-check","absensi")}
 
-          ${this.menuCard("Laporan","file-chart-column","laporan")}
+${this.menuCard("Pembelajaran","book-open","pelajaran")}
 
-          ${isAdmin
-            ? this.menuCard("Pengaturan","settings","pengaturan")
-            : ""
-          }
+${this.menuCard("Laporan","file-chart-column","laporan")}
+
+${isAdmin
+  ? this.menuCard("Pengaturan","settings","pengaturan")
+  : ""
+}
 
           ${this.menuCard("Profil","user-round","profil")}
 
