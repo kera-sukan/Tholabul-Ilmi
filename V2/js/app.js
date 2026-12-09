@@ -3,6 +3,7 @@
    THOLABUL ILMI V2
    APPLICATION CONTROLLER
    MODERN MINIMALIST PROFILE
+   + KELOLA KELOMPOK
 ========================================= */
 
 window.App = {
@@ -81,6 +82,7 @@ window.App = {
     }
 
     switch (page) {
+
       case "beranda":
         this.showDashboard();
         break;
@@ -102,6 +104,24 @@ window.App = {
             "Data Santri",
             "users-round",
             "Modul Data Santri belum berhasil dimuat."
+          );
+        }
+        break;
+
+      case "kelompok":
+        if (this.currentUser.role !== "admin") {
+          this.showPlaceholder(
+            "Kelola Kelompok",
+            "users-round",
+            "Fitur ini hanya dapat diakses oleh Admin."
+          );
+        } else if (window.Kelompok) {
+          Kelompok.render();
+        } else {
+          this.showPlaceholder(
+            "Kelola Kelompok",
+            "users-round",
+            "Modul Kelola Kelompok belum berhasil dimuat."
           );
         }
         break;
@@ -183,12 +203,19 @@ window.App = {
     this.refreshIcons();
   },
 
+  /* =========================================
+     MAIN MENU
+  ========================================= */
+
   showMenu() {
     const container = document.getElementById("app-content");
     if (!container) return;
 
+    const isAdmin = this.currentUser?.role === "admin";
+
     container.innerHTML = `
       <div style="padding-top:8px;">
+
         <h2 style="font-size:23px;font-weight:800;">
           Menu Utama
         </h2>
@@ -207,12 +234,27 @@ window.App = {
           grid-template-columns:repeat(2,minmax(0,1fr));
           gap:12px;
         ">
+
           ${this.menuCard("Data Santri","users-round","santri")}
+
+          ${isAdmin
+            ? this.menuCard("Kelola Kelompok","users-round","kelompok")
+            : ""
+          }
+
           ${this.menuCard("Absensi","calendar-check","absensi")}
+
           ${this.menuCard("Pembelajaran","book-open","pelajaran")}
+
           ${this.menuCard("Laporan","file-chart-column","laporan")}
-          ${this.menuCard("Pengaturan","settings","pengaturan")}
+
+          ${isAdmin
+            ? this.menuCard("Pengaturan","settings","pengaturan")
+            : ""
+          }
+
           ${this.menuCard("Profil","user-round","profil")}
+
         </div>
       </div>
     `;
@@ -232,6 +274,7 @@ window.App = {
           text-align:left;
           min-height:110px;
           color:#17233c;
+          cursor:pointer;
         ">
 
         <div style="
@@ -250,11 +293,13 @@ window.App = {
         <strong style="font-size:12px;">
           ${this.escapeHTML(title)}
         </strong>
+
       </button>
     `;
   },
 
   openMenu(page) {
+
     if (page === "profil") {
       this.navigate("profil");
       return;
@@ -265,20 +310,23 @@ window.App = {
       return;
     }
 
+    if (page === "kelompok") {
+      this.navigate("kelompok");
+      return;
+    }
+
     if (page === "absensi") {
       this.navigate("absensi");
       return;
     }
 
     const titles = {
-      santri: "Data Santri",
       pelajaran: "Pembelajaran",
       laporan: "Laporan",
       pengaturan: "Pengaturan"
     };
 
     const icons = {
-      santri: "users-round",
       pelajaran: "book-open",
       laporan: "file-chart-column",
       pengaturan: "settings"
@@ -589,8 +637,8 @@ window.App = {
 
     const roleLabels = {
       admin: "Administrator",
-      guru: "Guru",
-      wali: "Orang Tua / Wali"
+      teacher: "Guru",
+      parent: "Orang Tua / Wali"
     };
 
     const role = roleLabels[user.role] || "Pengguna";
@@ -934,6 +982,10 @@ window.App = {
   }
 
 };
+
+/* =========================================
+   APPLICATION INITIALIZATION
+========================================= */
 
 document.addEventListener("DOMContentLoaded", function () {
   App.init();
