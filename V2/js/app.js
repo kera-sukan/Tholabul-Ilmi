@@ -329,12 +329,17 @@ ${isAdmin
     }
 
     if (page === "santri") {
-      this.navigate("data");
+      this.navigate("santri");
       return;
     }
 
     if (page === "kelompok") {
       this.navigate("kelompok");
+      return;
+    }
+
+    if (page === "jadwal") {
+      this.navigate("jadwal");
       return;
     }
 
