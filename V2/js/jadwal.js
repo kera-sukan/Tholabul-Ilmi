@@ -1782,24 +1782,24 @@ window.Jadwal = {
         margin-top: 10px !important;
       }
 
-      .ti-schedule-actions button {
-        width: 100% !important;
-        min-width: 0 !important;
-        min-height: 32px !important;
-        padding: 5px 8px !important;
-        border-radius: 8px !important;
-        font-size: 10px !important;
-        font-weight: 700 !important;
-        line-height: 1.2 !important;
-        white-space: nowrap !important;
-        justify-content: center !important;
-      }
+.ti-schedule-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-auto-flow: row !important;
+  gap: 6px !important;
+  width: 100% !important;
+}
 
-      .ti-schedule-actions button svg {
-        width: 13px !important;
-        height: 13px !important;
-      }
-
+.ti-schedule-actions button {
+  display: flex !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 34px !important;
+  padding: 6px !important;
+  font-size: 10px !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
     `;
 
     document.head.appendChild(style);
