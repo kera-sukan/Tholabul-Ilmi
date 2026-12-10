@@ -13,15 +13,12 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- GLOBAL STYLE -->
-<link rel="stylesheet" href="css/global.css?v=3">
-<link rel="stylesheet" href="css/navigasi.css?v=3">
-<link rel="stylesheet" href="css/dashboard.css?v=5">
-<link rel="stylesheet" href="css/data-santri.css?v=2">
-<link rel="stylesheet" href="css/kelompok.css?v=1">
+  <link rel="stylesheet" href="css/global.css?v=3">
+  <link rel="stylesheet" href="css/navigasi.css?v=3">
+  <link rel="stylesheet" href="css/dashboard.css?v=5">
+  <link rel="stylesheet" href="css/data-santri.css?v=2">
+  <link rel="stylesheet" href="css/kelompok.css?v=1">
   <link rel="stylesheet" href="css/notifikasi.css?v=1">
-
-  <!-- DATA SANTRI STYLE -->
-  <link rel="stylesheet" href="css/data-santri.css?v=1">
 
   <script>
     window.addEventListener("error", function(e) {
@@ -31,7 +28,9 @@
           e.filename.includes("jadwal.js") ||
           e.filename.includes("absensi.js") ||
           e.filename.includes("app.js") ||
-          e.filename.includes("data-santri")
+          e.filename.includes("data-santri") ||
+          e.filename.includes("kelompok") ||
+          e.filename.includes("notifikasi.js")
         )
       ) {
         const box = document.getElementById("ti-debug-error");
@@ -75,21 +74,23 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase.js?v=4"></script>
 
+  <!-- SISTEM NOTIFIKASI -->
+  <script src="js/notifikasi.js?v=1"></script>
+
   <!-- AUTH & NAVIGASI -->
   <script src="js/auth.js?v=4"></script>
   <script src="js/navigasi.js?v=5"></script>
   <script src="js/dashboard.js?v=5"></script>
-
 
   <!-- MODUL DATA SANTRI -->
   <script src="js/data-santri.js?v=4"></script>
   <script src="js/data-santri-profile.js?v=2"></script>
   <script src="js/data-santri-form.js?v=1"></script>
 
-<!-- MODUL KELOMPOK -->
-<script src="js/kelompok-core.js?v=2"></script>
-<script src="js/kelompok-view.js?v=1"></script>
-<script src="js/kelompok-actions.js?v=2"></script>
+  <!-- MODUL KELOMPOK -->
+  <script src="js/kelompok-core.js?v=2"></script>
+  <script src="js/kelompok-view.js?v=1"></script>
+  <script src="js/kelompok-actions.js?v=2"></script>
 
   <!-- MODUL JADWAL -->
   <script
@@ -122,8 +123,6 @@
 
   <!-- APPLICATION CONTROLLER -->
   <script src="js/app.js?v=8"></script>
-
-  <script src="js/notifikasi.js?v=1"></script>
 
 </body>
 </html>
