@@ -33,6 +33,22 @@ Object.assign(window.Kelompok, {
       return;
     }
 
+    // Ambil data kelompok tujuan.
+    const selectedGroup = this.groups.find(
+      group => group.id === this.selectedGroupId
+    );
+
+    if (!selectedGroup) {
+      alert("Data kelompok tidak ditemukan. Muat ulang halaman.");
+      return;
+    }
+
+    // Pastikan kelompok memiliki Program Belajar.
+    if (!selectedGroup.stream_id) {
+      alert("Kelompok ini belum memiliki Program Belajar.");
+      return;
+    }
+
     // Cek keanggotaan pada kelompok terpilih saja.
     const alreadyMember = this.memberships.some(
       membership =>
@@ -61,6 +77,7 @@ Object.assign(window.Kelompok, {
         .insert({
           student_id: studentId,
           group_id: this.selectedGroupId,
+          stream_id: selectedGroup.stream_id,
           started_at: new Date().toISOString(),
           notes: "Keanggotaan melalui modul Kelola Kelompok"
         });
@@ -99,7 +116,6 @@ Object.assign(window.Kelompok, {
       return;
     }
 
-    // Cari data berdasarkan ID riwayat.
     const membership = this.memberships.find(
       item => item.id === historyId
     );
