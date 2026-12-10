@@ -7,11 +7,16 @@
 
 window.Kelompok = {
 
+  // ===================================
   // STATE
+  // ===================================
+
   groups: [],
   students: [],
   memberships: [],
+
   selectedGroupId: null,
+
   loading: false,
   saving: false,
 
