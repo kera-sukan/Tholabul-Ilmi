@@ -1,0 +1,178 @@
+
+/* =========================================
+   THOLABUL ILMI V2
+   MODUL KELOLA KELOMPOK
+   MEMBERSHIP ACTIONS
+   SUPABASE CRUD
+========================================= */
+
+Object.assign(window.Kelompok, {
+
+  // ===================================
+  // TAMBAH SANTRI KE KELOMPOK
+  // ===================================
+
+  async addStudent() {
+    if (this.saving) return;
+
+    if (window.App?.currentUser?.role !== "admin") {
+      alert("Akses hanya untuk Admin.");
+      return;
+    }
+
+    const select = document.getElementById("ti-group-student");
+    const studentId = select?.value;
+
+    if (!studentId) {
+      alert("Pilih santri terlebih dahulu.");
+      return;
+    }
+
+    if (!this.selectedGroupId) {
+      alert("Kelompok belum dipilih.");
+      return;
+    }
+
+    // Cek keanggotaan pada kelompok terpilih saja.
+    const alreadyMember = this.memberships.some(
+      membership =>
+        membership.group_id === this.selectedGroupId &&
+        membership.student_id === studentId
+    );
+
+    if (alreadyMember) {
+      alert("Santri sudah menjadi anggota kelompok ini.");
+      return;
+    }
+
+    this.saving = true;
+
+    const button = document.getElementById("ti-group-add-button");
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Menyimpan...";
+    }
+
+    try {
+
+      const { error } = await window.db
+        .from("student_group_history")
+        .insert({
+          student_id: studentId,
+          group_id: this.selectedGroupId,
+          started_at: new Date().toISOString(),
+          notes: "Keanggotaan melalui modul Kelola Kelompok"
+        });
+
+      if (error) throw error;
+
+      alert("Santri berhasil ditambahkan ke kelompok.");
+
+      await this.render();
+
+    } catch (error) {
+
+      console.error("Tambah anggota:", error);
+
+      alert(
+        "Gagal menambahkan santri.\n\n" +
+        (error.message || "Terjadi kesalahan.")
+      );
+
+    } finally {
+
+      this.saving = false;
+
+    }
+  },
+
+  // ===================================
+  // KELUARKAN SANTRI DARI KELOMPOK
+  // ===================================
+
+  async removeStudent(historyId) {
+    if (this.saving) return;
+
+    if (window.App?.currentUser?.role !== "admin") {
+      alert("Akses hanya untuk Admin.");
+      return;
+    }
+
+    // Cari data berdasarkan ID riwayat.
+    const membership = this.memberships.find(
+      item => item.id === historyId
+    );
+
+    if (!membership) {
+      alert("Data keanggotaan tidak ditemukan. Muat ulang halaman.");
+      return;
+    }
+
+    const student = this.students.find(
+      item => item.id === membership.student_id
+    );
+
+    const studentName = student
+      ? student.full_name
+      : "Santri";
+
+    const group = this.groups.find(
+      item => item.id === membership.group_id
+    );
+
+    const groupName = group
+      ? group.group_name
+      : "kelompok ini";
+
+    const confirmed = confirm(
+      "Keluarkan " + studentName +
+      " dari " + groupName + "?\n\n" +
+      "Santri tetap menjadi anggota kelompok lainnya.\n" +
+      "Riwayat keanggotaannya tetap disimpan."
+    );
+
+    if (!confirmed) return;
+
+    this.saving = true;
+
+    try {
+
+      const { data, error } = await window.db
+        .from("student_group_history")
+        .update({
+          ended_at: new Date().toISOString()
+        })
+        .eq("id", historyId)
+        .is("ended_at", null)
+        .select("id");
+
+      if (error) throw error;
+
+      if (!data || data.length === 0) {
+        throw new Error(
+          "Data tidak berubah. Periksa izin UPDATE dan kebijakan RLS."
+        );
+      }
+
+      alert("Santri berhasil dikeluarkan dari kelompok.");
+
+      await this.render();
+
+    } catch (error) {
+
+      console.error("Mengeluarkan anggota:", error);
+
+      alert(
+        "Gagal mengeluarkan santri.\n\n" +
+        (error.message || "Terjadi kesalahan.")
+      );
+
+    } finally {
+
+      this.saving = false;
+
+    }
+  }
+
+});
