@@ -863,7 +863,6 @@ window.App = {
           </h3>
 
           <form id="profile-edit-form" class="ti-profile-form" novalidate>
-
             <div class="ti-profile-form-group">
 
               <label for="profile-name-input">
