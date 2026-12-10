@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -26,7 +27,8 @@
         (
           e.filename.includes("jadwal.js") ||
           e.filename.includes("absensi.js") ||
-          e.filename.includes("app.js")
+          e.filename.includes("app.js") ||
+          e.filename.includes("data-santri")
         )
       ) {
         const box = document.getElementById("ti-debug-error");
@@ -75,8 +77,11 @@
   <script src="js/navigasi.js?v=5"></script>
   <script src="js/dashboard.js?v=5"></script>
 
-  <!-- MODUL DATA -->
-  <script src="js/data-santri.js?v=1"></script>
+  <!-- MODUL DATA SANTRI -->
+  <script src="js/data-santri.js?v=3"></script>
+  <script src="js/data-santri-profile.js?v=2"></script>
+
+  <!-- MODUL KELOMPOK -->
   <script src="js/kelompok.js?v=3"></script>
 
   <!-- MODUL JADWAL -->
