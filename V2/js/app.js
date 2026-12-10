@@ -862,7 +862,7 @@ window.App = {
             Informasi Pribadi
           </h3>
 
-          <form id="profile-edit-form" class="ti-profile-form">
+          <form id="profile-edit-form" class="ti-profile-form" novalidate>
 
             <div class="ti-profile-form-group">
 
