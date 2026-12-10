@@ -4,6 +4,7 @@
    APPLICATION CONTROLLER
    MODERN MINIMALIST PROFILE
    + KELOLA KELOMPOK
+   + TES NOTIFIKASI
 ========================================= */
 
 window.App = {
@@ -87,17 +88,17 @@ window.App = {
         this.showDashboard();
         break;
 
-case "absensi":
-  if (window.Absensi) {
-    window.Absensi.render();
-  } else {
-    this.showPlaceholder(
-      "Absensi",
-      "calendar-check",
-      "Modul Absensi belum berhasil dimuat."
-    );
-  }
-  break;
+      case "absensi":
+        if (window.Absensi) {
+          window.Absensi.render();
+        } else {
+          this.showPlaceholder(
+            "Absensi",
+            "calendar-check",
+            "Modul Absensi belum berhasil dimuat."
+          );
+        }
+        break;
 
       case "data":
       case "santri":
@@ -152,7 +153,7 @@ case "absensi":
           );
         }
         break;
-          
+
       case "menu":
         this.showMenu();
         break;
@@ -264,25 +265,30 @@ case "absensi":
 
           ${this.menuCard("Data Santri","users-round","santri")}
 
-${isAdmin
-  ? this.menuCard("Kelola Kelompok","users-round","kelompok")
-  : ""
-}
+          ${isAdmin
+            ? this.menuCard("Kelola Kelompok","users-round","kelompok")
+            : ""
+          }
 
-${this.menuCard("Jadwal","calendar-days","jadwal")}
+          ${this.menuCard("Jadwal","calendar-days","jadwal")}
 
-${this.menuCard("Absensi","calendar-check","absensi")}
+          ${this.menuCard("Absensi","calendar-check","absensi")}
 
-${this.menuCard("Pembelajaran","book-open","pelajaran")}
+          ${this.menuCard("Pembelajaran","book-open","pelajaran")}
 
-${this.menuCard("Laporan","file-chart-column","laporan")}
+          ${this.menuCard("Laporan","file-chart-column","laporan")}
 
-${isAdmin
-  ? this.menuCard("Pengaturan","settings","pengaturan")
-  : ""
-}
+          ${isAdmin
+            ? this.menuCard("Pengaturan","settings","pengaturan")
+            : ""
+          }
 
           ${this.menuCard("Profil","user-round","profil")}
+
+          ${isAdmin
+            ? this.menuCard("Tes Notifikasi","bell","tes-notifikasi")
+            : ""
+          }
 
         </div>
       </div>
@@ -328,6 +334,29 @@ ${isAdmin
   },
 
   openMenu(page) {
+
+    if (page === "tes-notifikasi") {
+      if (this.currentUser?.role !== "admin") {
+        this.showPlaceholder(
+          "Tes Notifikasi",
+          "shield-alert",
+          "Fitur ini hanya dapat diakses oleh Admin."
+        );
+        return;
+      }
+
+      if (window.TesNotifikasi) {
+        window.TesNotifikasi.render();
+      } else {
+        this.showPlaceholder(
+          "Tes Notifikasi",
+          "bell",
+          "File tes-notifikasi.js belum berhasil dimuat."
+        );
+      }
+
+      return;
+    }
 
     if (page === "profil") {
       this.navigate("profil");
