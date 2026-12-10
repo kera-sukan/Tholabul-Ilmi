@@ -5,6 +5,7 @@
    MODERN MINIMALIST PROFILE
    + KELOLA KELOMPOK
    + TES NOTIFIKASI
+   + TIUI NOTIFICATION
 ========================================= */
 
 window.App = {
@@ -13,6 +14,24 @@ window.App = {
   currentUser: null,
   profileEditMode: false,
   savingProfile: false,
+
+  /* =========================================
+     NOTIFICATION HELPER
+  ========================================= */
+
+  showNotice(message, options = {}) {
+    if (
+      window.TIUI &&
+      typeof window.TIUI.alert === "function"
+    ) {
+      window.TIUI.alert(message, options);
+      return;
+    }
+
+    // Cadangan jika modul notifikasi gagal dimuat.
+    console.warn("TIUI belum tersedia:", message);
+    window.alert(message);
+  },
 
   async init() {
     const dock = document.getElementById("bottom-dock");
@@ -943,19 +962,34 @@ window.App = {
     const namaBaru = input.value.trim();
 
     if (!namaBaru) {
-      alert("Nama tidak boleh kosong.");
+      this.showNotice("Nama tidak boleh kosong.", {
+        title: "Periksa Nama",
+        type: "warning"
+      });
+
       input.focus();
       return;
     }
 
     if (namaBaru.length > 100) {
-      alert("Nama maksimal 100 karakter.");
+      this.showNotice("Nama maksimal 100 karakter.", {
+        title: "Nama Terlalu Panjang",
+        type: "warning"
+      });
+
       input.focus();
       return;
     }
 
     if (!this.currentUser?.id || !window.db) {
-      alert("Informasi akun atau koneksi Supabase tidak tersedia.");
+      this.showNotice(
+        "Informasi akun atau koneksi Supabase tidak tersedia.",
+        {
+          title: "Koneksi Tidak Tersedia",
+          type: "error"
+        }
+      );
+
       return;
     }
 
@@ -993,14 +1027,21 @@ window.App = {
       this.profileEditMode = false;
       this.showProfile();
 
-      alert("Nama profil berhasil diperbarui!");
+      this.showNotice("Nama profil berhasil diperbarui!", {
+        title: "Berhasil",
+        type: "success"
+      });
 
     } catch (error) {
       console.error("Gagal menyimpan profil:", error);
 
-      alert(
+      this.showNotice(
         "Nama belum berhasil disimpan.\n\n" +
-        (error.message || "Terjadi kesalahan.")
+        (error.message || "Terjadi kesalahan."),
+        {
+          title: "Gagal Menyimpan",
+          type: "error"
+        }
       );
 
       if (button) {
