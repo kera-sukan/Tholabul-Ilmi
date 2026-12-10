@@ -7,16 +7,11 @@
 
 window.Kelompok = {
 
-  // ===================================
   // STATE
-  // ===================================
-
   groups: [],
   students: [],
   memberships: [],
-
   selectedGroupId: null,
-
   loading: false,
   saving: false,
 
@@ -90,7 +85,7 @@ window.Kelompok = {
 
       window.db
         .from("learning_groups")
-        .select("id,group_name,description,is_active")
+        .select("id,group_name,description,is_active,stream_id")
         .order("group_name"),
 
       window.db
@@ -100,7 +95,7 @@ window.Kelompok = {
 
       window.db
         .from("student_group_history")
-        .select("id,student_id,group_id,started_at,ended_at,notes")
+        .select("id,student_id,group_id,stream_id,started_at,ended_at,notes")
         .is("ended_at", null)
 
     ]);
