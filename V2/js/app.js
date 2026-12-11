@@ -1,4 +1,3 @@
-
 /* =========================================
    THOLABUL ILMI V2
    APPLICATION CONTROLLER
@@ -352,6 +351,10 @@ window.App = {
     `;
   },
 
+  /* =========================================
+     OPEN MENU
+  ========================================= */
+
   openMenu(page) {
 
     if (page === "tes-notifikasi") {
@@ -402,16 +405,57 @@ window.App = {
       return;
     }
 
+    if (page === "pengaturan") {
+      if (this.currentUser?.role !== "admin") {
+        this.showPlaceholder(
+          "Pengaturan",
+          "shield-alert",
+          "Fitur ini hanya dapat diakses oleh Admin."
+        );
+        return;
+      }
+
+      this.currentPage = "pengaturan";
+      this.showSettings();
+      return;
+    }
+
+    if (page === "kelola-akun") {
+      if (this.currentUser?.role !== "admin") {
+        this.showPlaceholder(
+          "Kelola Akun",
+          "shield-alert",
+          "Fitur ini hanya dapat diakses oleh Admin."
+        );
+        return;
+      }
+
+      this.currentPage = "kelola-akun";
+
+      if (window.KelolaAkun) {
+        window.KelolaAkun.render(
+          document.getElementById("app-content")
+        );
+      } else {
+        this.showPlaceholder(
+          "Kelola Akun",
+          "users",
+          "Modul kelola-akun.js belum berhasil dimuat. Pastikan file tersebut dipanggil sebelum app.js di index.html."
+        );
+      }
+
+      this.refreshIcons();
+      return;
+    }
+
     const titles = {
       pelajaran: "Pembelajaran",
-      laporan: "Laporan",
-      pengaturan: "Pengaturan"
+      laporan: "Laporan"
     };
 
     const icons = {
       pelajaran: "book-open",
-      laporan: "file-chart-column",
-      pengaturan: "settings"
+      laporan: "file-chart-column"
     };
 
     this.showPlaceholder(
@@ -419,6 +463,103 @@ window.App = {
       icons[page] || "layout-grid",
       "Fitur ini akan kita bangun pada tahap berikutnya."
     );
+  },
+
+  /* =========================================
+     SETTINGS PAGE
+  ========================================= */
+
+  showSettings() {
+    const container = document.getElementById("app-content");
+    if (!container) return;
+
+    container.innerHTML = `
+      <div style="padding-top:8px;">
+
+        <button type="button"
+          onclick="App.openMenu('menu')"
+          style="
+            display:inline-flex;
+            align-items:center;
+            gap:7px;
+            border:0;
+            background:transparent;
+            color:#64738a;
+            font-family:inherit;
+            font-size:12px;
+            font-weight:700;
+            padding:4px 0;
+            margin-bottom:18px;
+            cursor:pointer;
+          ">
+          <i data-lucide="arrow-left"></i>
+          Kembali ke Menu
+        </button>
+
+        <h2 style="font-size:23px;font-weight:800;margin:0;">
+          Pengaturan
+        </h2>
+
+        <p style="
+          color:#8491a7;
+          font-size:12px;
+          margin-top:6px;
+          margin-bottom:22px;
+        ">
+          Kelola pengaturan dan akun pengguna aplikasi.
+        </p>
+
+        <button type="button"
+          onclick="App.openMenu('kelola-akun')"
+          style="
+            width:100%;
+            display:flex;
+            align-items:center;
+            gap:14px;
+            padding:17px;
+            border:1px solid #e8edf5;
+            border-radius:15px;
+            background:#fff;
+            color:#17233c;
+            text-align:left;
+            cursor:pointer;
+          ">
+
+          <span style="
+            width:42px;
+            height:42px;
+            flex-shrink:0;
+            display:grid;
+            place-items:center;
+            border-radius:12px;
+            background:#edf3ff;
+            color:#246bfd;
+          ">
+            <i data-lucide="users"></i>
+          </span>
+
+          <span style="flex:1;min-width:0;">
+            <strong style="display:block;font-size:13px;">
+              Kelola Akun
+            </strong>
+            <small style="
+              display:block;
+              margin-top:5px;
+              color:#8491a7;
+              font-size:11px;
+              line-height:1.5;
+            ">
+              Buat akun Guru dan Wali serta atur ulang PIN.
+            </small>
+          </span>
+
+          <i data-lucide="chevron-right" style="color:#9aa7ba;"></i>
+        </button>
+
+      </div>
+    `;
+
+    this.refreshIcons();
   },
 
   /* =========================================
