@@ -1,0 +1,11 @@
+/*
+ * THOLABUL ILMI V2 — DASHBOARD
+ *
+ * Seluruh komponen dashboard menggunakan sistem desain terpusat
+ * di tema-aplikasi.css (kelas ti-dashboard-v2 dan turunannya).
+ *
+ * File ini dipertahankan sebagai stylesheet entry-point agar tidak
+ * mengubah struktur pemanggilan CSS pada index.html. Selector lama
+ * (.dashboard, .welcome-section, .stats-grid, dan sejenisnya) sengaja
+ * tidak dipertahankan karena tidak lagi digunakan oleh dashboard V2.
+ */

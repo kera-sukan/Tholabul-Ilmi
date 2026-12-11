@@ -1,0 +1,1054 @@
+/* THOLABUL ILMI - SISTEM DESAIN TERPADU (99% REFERENCE MATCH) */
+:root {
+  --ti-blue: #1D63ED;
+  --ti-blue-mid: #287DFF;
+  --ti-blue-dark: #1451CE;
+  --ti-bg: #F3F7FF;
+  --ti-ink: #172744;
+  --ti-sub: #5E6E87;
+  --ti-muted: #8290A7;
+  --ti-line: #E7EEF9;
+  --ti-card-shadow: 0 6px 20px rgba(32, 68, 132, 0.055);
+}
+
+html, body {
+  background: linear-gradient(180deg, #EEF4FF 0%, #F6F9FF 45%, #EEF4FF 100%);
+}
+
+#app-content {
+  padding: 16px 16px 36px;
+}
+
+.ti-dashboard-v2 {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding-bottom: 18px;
+  color: var(--ti-ink);
+}
+
+/* 1. TOP HEADER BAR */
+.ti-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 1px;
+}
+
+.ti-brand-v2 {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ti-brand-mark {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  color: #fff;
+  background: linear-gradient(150deg, #3381FF 0%, #1659E8 100%);
+  box-shadow: 0 6px 14px rgba(29, 99, 237, 0.24);
+}
+
+.ti-brand-mark svg {
+  width: 24px;
+  height: 24px;
+}
+
+.ti-greeting-head {
+  min-width: 0;
+}
+
+.ti-greeting-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  color: #162542;
+  line-height: 1.25;
+}
+
+.ti-greeting-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ti-wave-emoji {
+  font-size: 16px;
+  line-height: 1;
+  flex: none;
+}
+
+.ti-greeting-sub {
+  display: block;
+  margin-top: 2px;
+  color: #7D8CA3;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ti-top-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+.ti-top-icon {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #E5ECF8;
+  border-radius: 14px;
+  background: #FFFFFF;
+  color: #465773;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 12px rgba(30, 65, 130, 0.05);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.ti-top-icon:active {
+  transform: scale(0.93);
+}
+
+.ti-top-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.ti-notif-dot {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #F04452;
+  border: 1.5px solid #FFFFFF;
+}
+
+/* 2. HERO PROFILE / IDENTITY BANNER */
+.ti-hero-v2 {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 112px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  color: #FFFFFF;
+  background: linear-gradient(122deg, #165AE2 0%, #277BFF 68%, #4793FF 100%);
+  box-shadow: 0 10px 24px rgba(29, 99, 237, 0.22);
+}
+
+.ti-hero-v2::before {
+  content: "";
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  right: -35px;
+  top: -65px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.ti-hero-v2::after {
+  content: "";
+  position: absolute;
+  width: 130px;
+  height: 130px;
+  right: 25px;
+  bottom: -65px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+  pointer-events: none;
+}
+
+.ti-hero-avatar {
+  position: relative;
+  z-index: 2;
+  width: 62px;
+  height: 62px;
+  flex: none;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #E3EEFF 0%, #C7DCFF 100%);
+  border: 2.5px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 6px 14px rgba(13, 52, 134, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #165AE2;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.ti-hero-avatar svg {
+  width: 58px;
+  height: 58px;
+}
+
+.ti-hero-info {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  flex: 1;
+}
+
+.ti-hero-info h1 {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.35px;
+  color: #FFFFFF;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ti-hero-meta {
+  margin-top: 3px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ti-hero-pill {
+  margin-top: 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.20);
+  backdrop-filter: blur(6px);
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 700;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.ti-hero-pill:active {
+  transform: scale(0.96);
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.ti-hero-pill svg {
+  width: 12px;
+  height: 12px;
+}
+
+.ti-hero-decoration {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  width: 82px;
+  height: 82px;
+  color: rgba(255, 255, 255, 0.14);
+  stroke-width: 1.4;
+  pointer-events: none;
+}
+
+/* 3. 4-COLUMN METRIC CARDS ROW */
+.ti-stat-grid-v2 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ti-stat-card-v2 {
+  min-width: 0;
+  min-height: 98px;
+  padding: 11px 6px 10px;
+  border: 1px solid #E9EFF9;
+  border-radius: 18px;
+  background: #FFFFFF;
+  box-shadow: var(--ti-card-shadow);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.ti-stat-icon-v2 {
+  width: 30px;
+  height: 30px;
+  margin: 0 auto 7px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
+
+.ti-stat-icon-v2 svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ti-stat-icon-v2.blue { color: #246BFD; background: #EAF2FF; }
+.ti-stat-icon-v2.green { color: #16A36A; background: #E6F8F0; }
+.ti-stat-icon-v2.orange { color: #F59E0B; background: #FEF3C7; }
+.ti-stat-icon-v2.purple { color: #7C3AED; background: #F3E8FF; }
+
+.ti-stat-card-v2 strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #162542;
+}
+
+.ti-stat-card-v2 small {
+  display: block;
+  margin-top: 3px;
+  color: #7D8CA3;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* WHITE SECTION CONTAINER (Aksi Cepat, Pengumuman, Progress, Aktivitas, Dokumentasi) */
+.ti-section-box {
+  background: #FFFFFF;
+  border: 1px solid #E8EFF9;
+  border-radius: 22px;
+  padding: 14px 14px 15px;
+  box-shadow: var(--ti-card-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ti-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ti-section-head-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ti-sec-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.ti-sec-badge svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ti-sec-badge.blue { color: #1D63ED; background: #EAF2FF; }
+.ti-sec-badge.orange { color: #F59E0B; background: #FEF3C7; }
+.ti-sec-badge.sky { color: #0284C7; background: #E0F2FE; }
+.ti-sec-badge.indigo { color: #2563EB; background: #EFF6FF; }
+
+.ti-section-head h2 {
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: -0.25px;
+  color: #162542;
+}
+
+.ti-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  color: #2563EB;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 0;
+  flex: none;
+}
+
+.ti-link-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.ti-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #2563EB;
+  font-size: 10px;
+  font-weight: 700;
+  flex: none;
+}
+
+.ti-date-pill::before,
+.ti-date-pill::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #3B82F6;
+}
+
+.ti-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid #E2E9F5;
+  border-radius: 999px;
+  background: #F8FAFC;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.ti-filter-pill svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* 4. AKSI CEPAT (4 PASTEL TINTED TILES) */
+.ti-quick-grid-v2 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ti-quick-card-v2 {
+  min-width: 0;
+  min-height: 78px;
+  padding: 10px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  color: #1E293B;
+  transition: transform 0.15s ease;
+}
+
+.ti-quick-card-v2:active {
+  transform: scale(0.95);
+}
+
+.ti-quick-card-v2.tint-blue {
+  background: #F0F6FF;
+  border-color: #E0ECFF;
+}
+.ti-quick-card-v2.tint-green {
+  background: #ECFDF5;
+  border-color: #D1FAE5;
+}
+.ti-quick-card-v2.tint-purple {
+  background: #F5F3FF;
+  border-color: #EDE9FE;
+}
+.ti-quick-card-v2.tint-sky {
+  background: #F0F9FF;
+  border-color: #E0F2FE;
+}
+
+.ti-quick-icon-circle {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 3px 8px rgba(30, 65, 130, 0.08);
+}
+
+.ti-quick-card-v2.tint-blue .ti-quick-icon-circle { color: #246BFD; }
+.ti-quick-card-v2.tint-green .ti-quick-icon-circle { color: #16A36A; }
+.ti-quick-card-v2.tint-purple .ti-quick-icon-circle { color: #7C3AED; }
+.ti-quick-card-v2.tint-sky .ti-quick-icon-circle { color: #0284C7; }
+
+.ti-quick-icon-circle svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ti-quick-card-v2 b {
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  color: #263653;
+}
+
+/* 5. PENGUMUMAN BANNER */
+.ti-announce-banner {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 15px;
+  background: #F3F8FF;
+  border: 1px solid #E3EEFF;
+  text-align: left;
+  width: 100%;
+}
+
+.ti-announce-icon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: #2563EB;
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.ti-announce-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #334155;
+}
+
+.ti-announce-arrow {
+  color: #64748B;
+  flex: none;
+}
+
+.ti-announce-arrow svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* 6. PROGRESS BELAJAR (DONUT RING + TROPHY) */
+.ti-progress-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 2px 2px;
+}
+
+.ti-donut-wrap {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.ti-donut-ring {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background: conic-gradient(#10B981 var(--pct, 85%), #E6EEF8 0);
+  display: grid;
+  place-items: center;
+}
+
+.ti-donut-inner {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 800;
+  color: #162542;
+}
+
+.ti-progress-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.ti-progress-copy strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: #162542;
+}
+
+.ti-progress-copy p {
+  margin-top: 3px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: #64748B;
+}
+
+.ti-trophy-box {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.ti-trophy-box svg {
+  width: 52px;
+  height: 52px;
+}
+
+/* 7. AKTIVITAS TERBARU (VERTICAL TIMELINE) */
+.ti-timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.ti-timeline-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 0;
+}
+
+.ti-timeline-item:first-child {
+  padding-top: 2px;
+}
+
+.ti-timeline-item:last-child {
+  padding-bottom: 2px;
+}
+
+.ti-timeline-track {
+  position: relative;
+  width: 14px;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.ti-timeline-track::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  bottom: -9px;
+  width: 1.5px;
+  background: #E2E8F0;
+}
+
+.ti-timeline-item:first-child .ti-timeline-track::before {
+  top: 50%;
+}
+
+.ti-timeline-item:last-child .ti-timeline-track::before {
+  bottom: 50%;
+}
+
+.ti-timeline-dot {
+  position: relative;
+  z-index: 2;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 2.5px solid #3B82F6;
+}
+
+.ti-timeline-dot.green { border-color: #10B981; }
+.ti-timeline-dot.orange { border-color: #F59E0B; }
+
+.ti-timeline-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.ti-timeline-icon.purple { background: #EDE9FE; color: #6D28D9; }
+.ti-timeline-icon.green { background: #D1FAE5; color: #059669; }
+.ti-timeline-icon.orange { background: #FFEDD5; color: #EA580C; }
+.ti-timeline-icon.blue { background: #DBEAFE; color: #1D4ED8; }
+
+.ti-timeline-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ti-timeline-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.ti-timeline-content b {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #1E293B;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ti-timeline-content small {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  color: #8290A7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ti-timeline-badge {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #E6F8F0;
+  color: #059669;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ti-timeline-date {
+  flex: none;
+  font-size: 10px;
+  font-weight: 600;
+  color: #8290A7;
+}
+
+/* 8. DOKUMENTASI KEGIATAN (HORIZONTAL GALLERY STRIP) */
+.ti-gallery-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.ti-gallery-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.ti-gallery-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 13px;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 7px;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+.ti-gallery-thumb.theme-1 {
+  background: linear-gradient(135deg, #2563EB 0%, #38BDF8 100%);
+}
+.ti-gallery-thumb.theme-2 {
+  background: linear-gradient(135deg, #059669 0%, #34D399 100%);
+}
+.ti-gallery-thumb.theme-3 {
+  background: linear-gradient(135deg, #D97706 0%, #FBBF24 100%);
+}
+
+.ti-gallery-thumb svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+.ti-gallery-card b {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #1E293B;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ti-gallery-card small {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9px;
+  color: #8290A7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ti-gallery-card small svg {
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+
+.ti-dashboard-footer {
+  padding: 4px 0 8px;
+  text-align: center;
+  color: #9AA6BA;
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.ti-stat-error {
+  display: none;
+  margin-top: 2px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #FFF0F0;
+  color: #C73543;
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* SETTINGS & MENU PAGES */
+.ti-settings-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px solid var(--ti-line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ti-ink);
+  text-align: left;
+}
+.ti-settings-row > span:nth-child(2) { flex: 1; min-width: 0; }
+.ti-settings-row strong, .ti-settings-row small { display: block; }
+.ti-settings-row strong { font-size: 12px; }
+.ti-settings-row small { margin-top: 4px; color: var(--ti-muted); font-size: 10px; }
+.ti-settings-row > svg { width: 17px; height: 17px; color: #9AA7BA; }
+.ti-settings-icon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #edf3ff;
+  color: #246bfd;
+}
+.ti-settings-icon svg { width: 18px; height: 18px; }
+.ti-settings-logout { background: #fff0f0; color: #d94b52; }
+.ti-page-card, .card { border-radius: 19px; }
+
+@media (max-width: 360px) {
+  #app-content { padding-left: 12px; padding-right: 12px; }
+  .ti-stat-grid-v2 { gap: 5px; }
+  .ti-stat-card-v2 { padding-left: 4px; padding-right: 4px; }
+  .ti-stat-card-v2 small { font-size: 8.5px; }
+  .ti-quick-grid-v2 { gap: 5px; }
+  .ti-greeting-title { font-size: 14.5px; }
+}
+
+.ti-menu-page { padding-top: 5px; }
+.ti-page-heading { margin-bottom: 18px; }
+.ti-page-heading h2 { font-size: 22px; font-weight: 800; letter-spacing: -.5px; }
+.ti-page-heading p { margin-top: 5px; color: var(--ti-muted); font-size: 11px; }
+.ti-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.ti-menu-card {
+  position: relative;
+  min-height: 108px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 11px;
+  padding: 15px;
+  border: 1px solid var(--ti-line);
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ti-ink);
+  text-align: left;
+  box-shadow: var(--ti-card-shadow);
+}
+.ti-menu-icon {
+  width: 37px;
+  height: 37px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #edf3ff;
+  color: #246bfd;
+}
+.ti-menu-icon svg { width: 19px; height: 19px; }
+.ti-menu-card strong { font-size: 11px; }
+.ti-menu-arrow { position: absolute; right: 13px; bottom: 15px; width: 14px; height: 14px; color: #A0AABD; }
+
+/* =========================================================
+   PENYELARASAN KOMPONEN LAMA KE SISTEM DESAIN V2
+   Hanya lapisan visual; tidak mengubah struktur atau perilaku.
+========================================================= */
+
+/* Halaman Data Santri */
+.ds-page {
+  max-width: none;
+  margin: 0;
+  padding: 4px 0 30px;
+  color: var(--ti-ink);
+}
+
+.ds-heading h1,
+.ds-editor-heading h1 {
+  color: var(--ti-ink);
+  font-size: 22px;
+  letter-spacing: -.5px;
+}
+
+.ds-heading p,
+.ds-editor-heading p,
+.ds-eyebrow {
+  color: var(--ti-muted);
+}
+
+.ds-primary,
+.ds-save {
+  background: var(--ti-blue);
+  border-radius: 13px;
+  box-shadow: 0 5px 13px rgba(29, 99, 237, .16);
+}
+
+.ds-summary,
+.ds-section,
+.ds-profile-card,
+.ds-editor-card,
+.ds-student-card {
+  border-color: var(--ti-line);
+  border-radius: 18px;
+  box-shadow: var(--ti-card-shadow);
+}
+
+.ds-summary-icon,
+.ds-section-icon,
+.ds-mini-icon,
+.ds-profile-card-icon,
+.ds-profile-group-icon {
+  background: #EAF2FF;
+  color: var(--ti-blue);
+}
+
+.ds-search,
+.ds-refresh,
+.ds-filter,
+.ds-group-select,
+.ds-field input,
+.ds-field select,
+.ds-field textarea {
+  border-color: #E2EAF6;
+  border-radius: 13px;
+}
+
+.ds-filter.active {
+  border-color: #C9DAFF;
+  background: #EAF2FF;
+  color: var(--ti-blue);
+}
+
+.ds-avatar,
+.ds-profile-avatar,
+.ds-hero-avatar {
+  color: var(--ti-blue-dark);
+}
+
+/* Halaman Kelola Kelompok */
+.ti-group-page {
+  padding: 4px 0 30px;
+  color: var(--ti-ink);
+}
+
+.ti-group-heading h2 {
+  color: var(--ti-ink);
+  font-size: 22px;
+  letter-spacing: -.5px;
+}
+
+.ti-group-heading p,
+.ti-group-card-count,
+.ti-group-help,
+.ti-group-member-info span {
+  color: var(--ti-muted);
+}
+
+.ti-group-total,
+.ti-group-card-icon,
+.ti-group-avatar {
+  background: #EAF2FF;
+  color: var(--ti-blue);
+}
+
+.ti-group-card,
+.ti-group-section {
+  border-color: var(--ti-line);
+  border-radius: 18px;
+  box-shadow: var(--ti-card-shadow);
+}
+
+.ti-group-card.active {
+  border-color: #AFC9FF;
+  background: #F4F8FF;
+}
+
+.ti-group-input {
+  border-color: #E2EAF6;
+  border-radius: 13px;
+}
+
+.ti-group-button {
+  border-radius: 13px;
+  background: var(--ti-blue);
+  box-shadow: 0 5px 13px rgba(29, 99, 237, .16);
+}
+
+/* Dialog dan notifikasi memakai biru utama yang sama */
+.ti-ui-icon,
+.ti-ui-icon.info,
+.ti-ui-toast-icon {
+  background: #EAF2FF;
+  color: var(--ti-blue);
+}
+
+.ti-ui-button.primary {
+  background: var(--ti-blue);
+  box-shadow: 0 4px 10px rgba(29, 99, 237, .15);
+}
+
+.ti-ui-toast.info {
+  border-left-color: var(--ti-blue);
+}
