@@ -1,38 +1,44 @@
 
-/* =========================================
+/* =========================================================
    THOLABUL ILMI V2
-   MODUL LAPORAN
-   - Rekap absensi
-   - Riwayat penilaian Iqro / Tilawati
-   - Riwayat penilaian Al-Qur'an
-   - Filter santri dan tanggal
-========================================= */
+   MODUL LAPORAN SANTRI
+   ---------------------------------------------------------
+   Halaman 1 : Laporan Kehadiran
+   Halaman 2 : Laporan Nilai & Evaluasi
+   Fitur     : Filter tanggal, filter santri, cetak PDF
+   Akses     : Admin, Guru, Wali (mengikuti RLS Supabase)
+========================================================= */
 
 window.Laporan = {
+
+  // =======================================================
+  // DATA
+  // =======================================================
 
   students: [],
   attendance: [],
   readingSessions: [],
   quranSessions: [],
+  schedules: [],
+  holidays: [],
+  groups: [],
+  groupHistory: [],
+  materials: [],
+  levels: [],
+  streams: [],
+  scales: [],
+
+  filters: {
+    startDate: "",
+    endDate: "",
+    studentId: "all"
+  },
+
   loading: false,
 
-  today() {
-    const d = new Date();
-    const offset = d.getTimezoneOffset();
-    return new Date(d.getTime() - offset * 60000)
-      .toISOString()
-      .slice(0, 10);
-  },
-
-  dateAgo(days) {
-    const d = new Date();
-    d.setDate(d.getDate() - days);
-    const offset = d.getTimezoneOffset();
-
-    return new Date(d.getTime() - offset * 60000)
-      .toISOString()
-      .slice(0, 10);
-  },
+  // =======================================================
+  // UTILITAS
+  // =======================================================
 
   escape(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -40,470 +46,1712 @@ window.Laporan = {
       "<": "&lt;",
       ">": "&gt;",
       '"': "&quot;",
-      "'": "&#039;"
+      "'": "&#39;"
     })[char]);
+  },
+
+  today() {
+    const date = new Date();
+    const local = new Date(
+      date.getTime() - date.getTimezoneOffset() * 60000
+    );
+
+    return local.toISOString().slice(0, 10);
+  },
+
+  firstDayOfMonth() {
+    const date = new Date();
+
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      "01"
+    ].join("-");
   },
 
   formatDate(value) {
     if (!value) return "-";
 
-    return new Date(value + "T00:00:00")
-      .toLocaleDateString("id-ID", {
-        day: "numeric",
+    const date = new Date(value + "T00:00:00");
+
+    if (Number.isNaN(date.getTime())) return "-";
+
+    return date.toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    });
+  },
+
+  formatPeriod() {
+    if (
+      this.filters.startDate.slice(0, 7) ===
+      this.filters.endDate.slice(0, 7)
+    ) {
+      return new Date(
+        this.filters.startDate + "T00:00:00"
+      ).toLocaleDateString("id-ID", {
         month: "long",
         year: "numeric"
       });
+    }
+
+    return (
+      this.formatDate(this.filters.startDate) +
+      " – " +
+      this.formatDate(this.filters.endDate)
+    );
   },
 
-  stars(value) {
-    const total = Math.max(
+  role() {
+    return window.App?.currentUser?.role || "";
+  },
+
+  canAccess() {
+    return ["admin", "guru", "wali"].includes(this.role());
+  },
+
+  notify(message) {
+    if (window.App?.showNotice) {
+      window.App.showNotice(message);
+    } else {
+      alert(message);
+    }
+  },
+
+  inRange(date) {
+    return Boolean(
+      date &&
+      date >= this.filters.startDate &&
+      date <= this.filters.endDate
+    );
+  },
+
+  getStudent(id) {
+    return this.students.find(s => s.id === id) || null;
+  },
+
+  getStudentName(id) {
+    return this.getStudent(id)?.full_name || "-";
+  },
+
+  getStudentNumber(id) {
+    return this.getStudent(id)?.student_number || "-";
+  },
+
+  getGroup(id) {
+    return this.groups.find(g => g.id === id) || null;
+  },
+
+  getGroupName(id) {
+    return this.getGroup(id)?.group_name || "-";
+  },
+
+  getMaterial(id) {
+    return this.materials.find(
+      m => Number(m.id) === Number(id)
+    ) || null;
+  },
+
+  getMaterialName(id) {
+    return this.getMaterial(id)?.name || "Materi Mengaji";
+  },
+
+  getLevel(id) {
+    return this.levels.find(
+      l => Number(l.id) === Number(id)
+    ) || null;
+  },
+
+  getLevelName(id) {
+    return this.getLevel(id)?.level_name || "";
+  },
+
+  getPoints(stars) {
+    const value = Number(stars) || 0;
+
+    const scale = this.scales.find(
+      item => Number(item.stars) === value
+    );
+
+    return Number(scale?.points ?? value * 25);
+  },
+
+  renderStars(value) {
+    const count = Math.max(
       0,
       Math.min(5, Number(value) || 0)
     );
 
-    return "★".repeat(total) + "☆".repeat(5 - total);
+    return `
+      <span class="tl-report-stars"
+        aria-label="${count} bintang">
+        ${"★".repeat(count)}${"☆".repeat(5 - count)}
+      </span>
+    `;
   },
 
-  isAllowed() {
-    const role = window.App?.currentUser?.role;
-
-    return ["admin", "guru", "wali"].includes(role);
-  },
+  // =======================================================
+  // MEMUAT HALAMAN
+  // =======================================================
 
   async render() {
     const container = document.getElementById("app-content");
+
     if (!container) return;
 
-    if (!this.isAllowed()) {
-      window.App.showPlaceholder(
-        "Laporan",
-        "shield-alert",
-        "Akun ini tidak memiliki akses ke laporan."
-      );
+    if (!this.canAccess()) {
+      container.innerHTML = `
+        <div class="tl-report-message">
+          Akun ini tidak memiliki akses ke laporan.
+        </div>
+      `;
       return;
     }
 
     if (!window.db) {
-      window.App.showPlaceholder(
-        "Laporan",
-        "file-chart-column",
-        "Koneksi database belum tersedia."
-      );
+      container.innerHTML = `
+        <div class="tl-report-message">
+          Koneksi database belum tersedia.
+        </div>
+      `;
       return;
     }
 
-    container.innerHTML = `
-      <section class="ti-page-card">
-
-        <div style="margin-bottom:20px;">
-          <h2 style="margin:0;font-size:22px;">
-            Laporan Perkembangan Santri
-          </h2>
-
-          <p style="color:#8491a7;font-size:12px;">
-            Rekap kehadiran dan riwayat penilaian.
-          </p>
-        </div>
-
-        <div style="display:grid;gap:12px;">
-
-          <div>
-            <label>Santri</label>
-            <select id="laporan-student"
-              style="width:100%;padding:12px;border:1px solid #e3e8f0;border-radius:10px;">
-              <option value="">Semua Santri</option>
-            </select>
-          </div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-            <div>
-              <label>Dari Tanggal</label>
-              <input type="date" id="laporan-start"
-                value="${this.dateAgo(30)}"
-                style="width:100%;padding:11px;border:1px solid #e3e8f0;border-radius:10px;">
-            </div>
-
-            <div>
-              <label>Sampai Tanggal</label>
-              <input type="date" id="laporan-end"
-                value="${this.today()}"
-                style="width:100%;padding:11px;border:1px solid #e3e8f0;border-radius:10px;">
-            </div>
-          </div>
-
-          <button id="laporan-load"
-            type="button"
-            style="width:100%;padding:13px;border:0;border-radius:10px;background:#246bfd;color:white;font-weight:700;">
-            Tampilkan Laporan
-          </button>
-
-        </div>
-
-        <div id="laporan-result" style="margin-top:24px;">
-          <p style="color:#8491a7;text-align:center;">
-            Memuat data santri...
-          </p>
-        </div>
-
-      </section>
-    `;
-
-    this.bindEvents();
-    await this.loadStudents();
-  },
-
-  bindEvents() {
-    document.getElementById("laporan-load")
-      ?.addEventListener("click", () => this.loadReport());
-  },
-
-  async loadStudents() {
-    const select = document.getElementById("laporan-student");
-
-    try {
-      const { data, error } = await window.db
-        .from("students")
-        .select("id, student_number, full_name, status")
-        .order("full_name");
-
-      if (error) throw error;
-
-      this.students = data || [];
-
-      if (select) {
-        select.innerHTML = `
-          <option value="">Semua Santri</option>
-
-          ${this.students.map(student => `
-            <option value="${this.escape(student.id)}">
-              ${this.escape(student.full_name)}
-              ${student.student_number
-                ? " · " + this.escape(student.student_number)
-                : ""}
-            </option>
-          `).join("")}
-        `;
-      }
-
-      await this.loadReport();
-
-    } catch (error) {
-      console.error("Laporan - data santri:", error);
-
-      this.showError(
-        "Gagal memuat daftar santri: " + error.message
-      );
-    }
-  },
-
-  async loadReport() {
     if (this.loading) return;
 
-    const start = document.getElementById("laporan-start")?.value;
-    const end = document.getElementById("laporan-end")?.value;
-    const studentId = document.getElementById("laporan-student")?.value;
-
-    if (!start || !end || start > end) {
-      window.App.showNotice(
-        "Periksa kembali rentang tanggal laporan."
-      );
-      return;
-    }
+    this.filters.startDate ||= this.firstDayOfMonth();
+    this.filters.endDate ||= this.today();
 
     this.loading = true;
 
-    const result = document.getElementById("laporan-result");
-
-    if (result) {
-      result.innerHTML = `
-        <p style="text-align:center;color:#8491a7;">
-          Memuat laporan...
-        </p>
-      `;
-    }
+    container.innerHTML = `
+      <div class="tl-report-loading">
+        <span class="tl-report-spinner"></span>
+        <p>Memuat data laporan...</p>
+      </div>
+    `;
 
     try {
-      const studentIds = studentId
-        ? [studentId]
-        : this.students.map(student => student.id);
-
-      if (!studentIds.length) {
-        this.attendance = [];
-        this.readingSessions = [];
-        this.quranSessions = [];
-        this.renderResult();
-        return;
-      }
-
-      const [attendanceResult, readingResult, quranResult] =
-        await Promise.all([
-
-          window.db
-            .from("attendance_records")
-            .select("*")
-            .in("student_id", studentIds)
-            .gte("attendance_date", start)
-            .lte("attendance_date", end)
-            .order("attendance_date", { ascending: false }),
-
-          window.db
-            .from("reading_progress_sessions")
-            .select("*")
-            .in("student_id", studentIds)
-            .gte("session_date", start)
-            .lte("session_date", end)
-            .order("session_date", { ascending: false }),
-
-          window.db
-            .from("quran_reading_sessions")
-            .select("*")
-            .in("student_id", studentIds)
-            .gte("session_date", start)
-            .lte("session_date", end)
-            .order("session_date", { ascending: false })
-
-        ]);
-
-      if (attendanceResult.error) throw attendanceResult.error;
-      if (readingResult.error) throw readingResult.error;
-      if (quranResult.error) throw quranResult.error;
-
-      this.attendance = attendanceResult.data || [];
-      this.readingSessions = readingResult.data || [];
-      this.quranSessions = quranResult.data || [];
-
-      this.renderResult();
+      await this.loadData();
+      this.renderContent();
 
     } catch (error) {
       console.error("Laporan:", error);
 
-      this.showError(
-        "Gagal mengambil data laporan: " + error.message
-      );
+      container.innerHTML = `
+        <div class="tl-report-error">
+          <strong>Gagal memuat laporan</strong>
+          <p>${this.escape(error.message)}</p>
+          <button onclick="Laporan.render()">
+            Coba Lagi
+          </button>
+        </div>
+      `;
 
     } finally {
       this.loading = false;
     }
   },
 
-  renderResult() {
-    const container = document.getElementById("laporan-result");
-    if (!container) return;
+  // =======================================================
+  // MEMUAT DATA SUPABASE
+  // =======================================================
 
-    const selectedId =
-      document.getElementById("laporan-student")?.value;
+  async loadData() {
+    const db = window.db;
 
-    const students = selectedId
-      ? this.students.filter(s => s.id === selectedId)
-      : this.students;
+    const [
+      studentResult,
+      attendanceResult,
+      readingResult,
+      quranResult,
+      scheduleResult,
+      holidayResult,
+      groupResult,
+      historyResult,
+      materialResult,
+      levelResult,
+      streamResult,
+      scaleResult
+    ] = await Promise.all([
 
-    if (!students.length) {
-      container.innerHTML = `
-        <p style="text-align:center;color:#8491a7;">
-          Tidak ada data santri yang dapat ditampilkan.
-        </p>
-      `;
+      db.from("students")
+        .select("*")
+        .order("full_name"),
+
+      db.from("attendance_records")
+        .select("*")
+        .gte("attendance_date", this.filters.startDate)
+        .lte("attendance_date", this.filters.endDate)
+        .order("attendance_date"),
+
+      db.from("reading_progress_sessions")
+        .select("*")
+        .gte("session_date", this.filters.startDate)
+        .lte("session_date", this.filters.endDate)
+        .order("session_date"),
+
+      db.from("quran_reading_sessions")
+        .select("*")
+        .gte("session_date", this.filters.startDate)
+        .lte("session_date", this.filters.endDate)
+        .order("session_date"),
+
+      db.from("learning_schedules")
+        .select("*"),
+
+      db.from("schedule_holidays")
+        .select("*")
+        .gte("holiday_date", this.filters.startDate)
+        .lte("holiday_date", this.filters.endDate),
+
+      db.from("learning_groups")
+        .select("*"),
+
+      db.from("student_group_history")
+        .select("*"),
+
+      db.from("curriculum_materials")
+        .select("*"),
+
+      db.from("curriculum_levels")
+        .select("*"),
+
+      db.from("curriculum_streams")
+        .select("*"),
+
+      db.from("assessment_scales")
+        .select("*")
+
+    ]);
+
+    const results = [
+      studentResult,
+      attendanceResult,
+      readingResult,
+      quranResult,
+      scheduleResult,
+      holidayResult,
+      groupResult,
+      historyResult,
+      materialResult,
+      levelResult,
+      streamResult,
+      scaleResult
+    ];
+
+    for (const result of results) {
+      if (result.error) throw result.error;
+    }
+
+    this.students = studentResult.data || [];
+    this.attendance = attendanceResult.data || [];
+    this.readingSessions = readingResult.data || [];
+    this.quranSessions = quranResult.data || [];
+    this.schedules = scheduleResult.data || [];
+    this.holidays = holidayResult.data || [];
+    this.groups = groupResult.data || [];
+    this.groupHistory = historyResult.data || [];
+    this.materials = materialResult.data || [];
+    this.levels = levelResult.data || [];
+    this.streams = streamResult.data || [];
+    this.scales = scaleResult.data || [];
+  },
+
+  // =======================================================
+  // FILTER
+  // =======================================================
+
+  async changeFilter(name, value) {
+    if (!["startDate", "endDate", "studentId"].includes(name)) {
       return;
     }
 
-    container.innerHTML = `
-      <div style="margin-bottom:18px;">
-        <strong>Periode Laporan</strong>
-        <p style="margin:5px 0;color:#8491a7;font-size:12px;">
-          ${this.formatDate(
-            document.getElementById("laporan-start")?.value
-          )}
-          sampai
-          ${this.formatDate(
-            document.getElementById("laporan-end")?.value
-          )}
-        </p>
-      </div>
+    const previous = { ...this.filters };
 
-      ${students.map(student =>
-        this.renderStudentReport(student)
-      ).join("")}
+    this.filters[name] = value;
+
+    if (
+      this.filters.startDate &&
+      this.filters.endDate &&
+      this.filters.startDate > this.filters.endDate
+    ) {
+      this.filters = previous;
+      this.notify("Tanggal awal tidak boleh melewati tanggal akhir.");
+      this.renderContent();
+      return;
+    }
+
+    await this.render();
+  },
+
+  selectedStudents() {
+    if (this.filters.studentId === "all") {
+      return this.students;
+    }
+
+    return this.students.filter(
+      s => s.id === this.filters.studentId
+    );
+  },
+
+  // =======================================================
+  // IDENTIFIKASI PROGRAM
+  // =======================================================
+
+  getStreamName(groupId) {
+    const group = this.getGroup(groupId);
+
+    if (!group) return "";
+
+    const stream = this.streams.find(
+      s => Number(s.id) === Number(group.stream_id)
+    );
+
+    return String(stream?.name || "").toLowerCase();
+  },
+
+  getActivityType(record) {
+    const schedule = this.schedules.find(
+      s => s.id === record.schedule_id
+    );
+
+    if (schedule?.activity_type === "mengaji") {
+      return "mengaji";
+    }
+
+    if (schedule?.activity_type === "les") {
+      return "membaca";
+    }
+
+    const streamName = this.getStreamName(record.group_id);
+
+    if (streamName.includes("mengaji")) {
+      return "mengaji";
+    }
+
+    if (
+      streamName.includes("membaca") ||
+      streamName.includes("les")
+    ) {
+      return "membaca";
+    }
+
+    return "lainnya";
+  },
+
+  // =======================================================
+  // REKAP ABSENSI
+  // =======================================================
+
+  getStudentAttendance(studentId) {
+    return this.attendance.filter(
+      a => a.student_id === studentId
+    );
+  },
+
+  getAttendanceSummary(studentId, type) {
+    const rows = this.getStudentAttendance(studentId)
+      .filter(a => this.getActivityType(a) === type);
+
+    return {
+      hadir: rows.filter(a => a.status === "Hadir").length,
+      izin: rows.filter(a => a.status === "Izin").length,
+      sakit: rows.filter(a => a.status === "Sakit").length,
+      alpa: rows.filter(a => a.status === "Alpa").length,
+      libur: rows.filter(a => a.status === "Libur").length,
+      total: rows.length
+    };
+  },
+
+  // =======================================================
+  // TANGGAL JADWAL EFEKTIF
+  // =======================================================
+
+  getScheduledDates(schedule) {
+    const dates = [];
+
+    if (schedule.schedule_type === "one_time") {
+      if (
+        schedule.session_date &&
+        this.inRange(schedule.session_date)
+      ) {
+        dates.push(schedule.session_date);
+      }
+
+      return dates;
+    }
+
+    if (schedule.schedule_type !== "recurring") {
+      return dates;
+    }
+
+    const from = [
+      schedule.start_date || this.filters.startDate,
+      this.filters.startDate
+    ].sort().pop();
+
+    const to = [
+      schedule.end_date || this.filters.endDate,
+      this.filters.endDate
+    ].sort()[0];
+
+    if (
+      !schedule.day_of_week &&
+      Number(schedule.day_of_week) !== 0
+    ) {
+      return dates;
+    }
+
+    if (from > to) return dates;
+
+    const cursor = new Date(from + "T00:00:00");
+    const last = new Date(to + "T00:00:00");
+
+    while (cursor <= last) {
+      if (cursor.getDay() === Number(schedule.day_of_week)) {
+        dates.push(
+          cursor.getFullYear() + "-" +
+          String(cursor.getMonth() + 1).padStart(2, "0") + "-" +
+          String(cursor.getDate()).padStart(2, "0")
+        );
+      }
+
+      cursor.setDate(cursor.getDate() + 1);
+    }
+
+    return dates;
+  },
+
+  studentWasInGroup(studentId, groupId, date) {
+    return this.groupHistory.some(history => {
+      if (
+        history.student_id !== studentId ||
+        history.group_id !== groupId
+      ) {
+        return false;
+      }
+
+      const joined = history.started_at
+        ? history.started_at.slice(0, 10)
+        : "0000-01-01";
+
+      const ended = history.ended_at
+        ? history.ended_at.slice(0, 10)
+        : "9999-12-31";
+
+      return date >= joined && date <= ended;
+    });
+  },
+
+  isScheduleHoliday(scheduleId, date) {
+    return this.holidays.some(holiday =>
+      holiday.schedule_id === scheduleId &&
+      holiday.holiday_date === date
+    );
+  },
+
+  getEffectiveDates(studentId, type) {
+    const dates = new Set();
+
+    this.schedules.forEach(schedule => {
+      const activity = schedule.activity_type;
+
+      const matches =
+        type === "mengaji"
+          ? activity === "mengaji"
+          : activity === "les";
+
+      if (!matches) return;
+
+      this.getScheduledDates(schedule).forEach(date => {
+        if (
+          !this.studentWasInGroup(
+            studentId,
+            schedule.group_id,
+            date
+          )
+        ) {
+          return;
+        }
+
+        if (this.isScheduleHoliday(schedule.id, date)) {
+          return;
+        }
+
+        dates.add(date);
+      });
+    });
+
+    return [...dates].sort();
+  },
+
+  getWeeklyAverage(studentId, type) {
+    const effectiveDates = this.getEffectiveDates(
+      studentId,
+      type
+    );
+
+    if (!effectiveDates.length) return null;
+
+    const presentDates = new Set(
+      this.getStudentAttendance(studentId)
+        .filter(a =>
+          this.getActivityType(a) === type &&
+          a.status === "Hadir" &&
+          effectiveDates.includes(a.attendance_date)
+        )
+        .map(a => a.attendance_date)
+    );
+
+    const normalDays = type === "mengaji" ? 6 : 4;
+
+    return Math.min(
+      normalDays,
+      (presentDates.size / effectiveDates.length) * normalDays
+    );
+  },
+
+  // =======================================================
+  // RIWAYAT PENILAIAN
+  // =======================================================
+
+  getStudentReading(studentId) {
+    return this.readingSessions.filter(
+      s => s.student_id === studentId
+    );
+  },
+
+  getStudentQuran(studentId) {
+    return this.quranSessions.filter(
+      s => s.student_id === studentId
+    );
+  },
+
+  getAllAssessmentRows() {
+    const rows = [];
+
+    this.readingSessions.forEach(session => {
+      rows.push({
+        student_id: session.student_id,
+        date: session.session_date,
+        material: this.getMaterialName(session.material_id),
+        level: this.getLevelName(session.level_id),
+        position: "Halaman " + (session.page_number ?? "-"),
+        readingStars: session.stars,
+        tajwidStars:
+          session.tajwid_stars ?? null,
+        makhrajStars:
+          session.makhraj_stars ?? null,
+        note: session.general_notes || "-"
+      });
+    });
+
+    this.quranSessions.forEach(session => {
+      rows.push({
+        student_id: session.student_id,
+        date: session.session_date,
+        material: "Al-Qur'an",
+        level: "",
+        position:
+          "Surah " + session.surah_number +
+          " (Ayat " + session.start_ayah +
+          "–" + session.end_ayah + ")",
+        readingStars: session.reading_stars,
+        tajwidStars: session.tajwid_stars,
+        makhrajStars: session.makhraj_stars,
+        note: session.reading_notes || "-"
+      });
+    });
+
+    return rows.sort((a, b) =>
+      String(a.date).localeCompare(String(b.date))
+    );
+  },
+
+  getStudentAssessment(studentId) {
+    return this.getAllAssessmentRows().filter(
+      row => row.student_id === studentId
+    );
+  },
+
+  getLatestAssessment(studentId) {
+    const rows = this.getStudentAssessment(studentId);
+
+    return rows.length ? rows[rows.length - 1] : null;
+  },
+
+  getStudentScore(studentId) {
+    const rows = this.getStudentAssessment(studentId);
+
+    const scoredRows = rows.filter(
+      row => Number(row.readingStars) > 0
+    );
+
+    const totalPoints = scoredRows.reduce(
+      (sum, row) => sum + this.getPoints(row.readingStars),
+      0
+    );
+
+    const averageStars = scoredRows.length
+      ? scoredRows.reduce(
+          (sum, row) => sum + Number(row.readingStars),
+          0
+        ) / scoredRows.length
+      : 0;
+
+    return {
+      count: scoredRows.length,
+      totalPoints,
+      averageStars,
+      averageScore: averageStars
+        ? Math.round((averageStars / 4) * 100)
+        : 0
+    };
+  },
+
+  getRanking(students) {
+    return students
+      .map(student => ({
+        student,
+        ...this.getStudentScore(student.id)
+      }))
+      .filter(item => item.count > 0)
+      .sort((a, b) =>
+        b.totalPoints - a.totalPoints ||
+        b.averageScore - a.averageScore
+      );
+  },
+
+  // =======================================================
+  // RENDER HALAMAN
+  // =======================================================
+
+  renderContent() {
+    const container = document.getElementById("app-content");
+
+    if (!container) return;
+
+    const students = this.selectedStudents();
+
+    const studentIds = students.map(s => s.id);
+
+    const assessmentRows = this.getAllAssessmentRows()
+      .filter(row => studentIds.includes(row.student_id));
+
+    const ranking = this.getRanking(students);
+
+    container.innerHTML = `
+      <div class="tl-report-page">
+
+        <div class="tl-report-toolbar">
+          <div>
+            <h2>Laporan</h2>
+            <p>Rekap kehadiran dan perkembangan santri.</p>
+          </div>
+
+          <button type="button"
+            class="tl-report-print-button"
+            onclick="Laporan.printPDF()">
+            <i data-lucide="file-down"></i>
+            Cetak / Simpan PDF
+          </button>
+        </div>
+
+        <section class="tl-report-filter">
+
+          <div class="tl-report-filter-field">
+            <label for="tl-report-start">Tanggal Awal</label>
+            <input
+              id="tl-report-start"
+              type="date"
+              value="${this.escape(this.filters.startDate)}"
+              onchange="Laporan.changeFilter('startDate', this.value)">
+          </div>
+
+          <div class="tl-report-filter-field">
+            <label for="tl-report-end">Tanggal Akhir</label>
+            <input
+              id="tl-report-end"
+              type="date"
+              value="${this.escape(this.filters.endDate)}"
+              onchange="Laporan.changeFilter('endDate', this.value)">
+          </div>
+
+          <div class="tl-report-filter-field">
+            <label for="tl-report-student">Santri</label>
+            <select
+              id="tl-report-student"
+              onchange="Laporan.changeFilter('studentId', this.value)">
+
+              <option value="all"
+                ${this.filters.studentId === "all" ? "selected" : ""}>
+                Semua Santri
+              </option>
+
+              ${this.students.map(student => `
+                <option
+                  value="${this.escape(student.id)}"
+                  ${this.filters.studentId === student.id ? "selected" : ""}>
+                  ${this.escape(student.full_name)}
+                </option>
+              `).join("")}
+
+            </select>
+          </div>
+
+        </section>
+
+        <div id="tl-report-print-area">
+
+          <section class="tl-report-sheet">
+            ${this.renderHeader(1, "LAPORAN KEHADIRAN")}
+            ${this.renderAttendancePage(students)}
+          </section>
+
+          <section class="tl-report-sheet">
+            ${this.renderHeader(2, "LAPORAN NILAI & EVALUASI")}
+            ${this.renderAssessmentPage(
+              students,
+              assessmentRows,
+              ranking
+            )}
+          </section>
+
+        </div>
+      </div>
+    `;
+
+    this.ensureStyles();
+
+    if (window.lucide?.createIcons) {
+      window.lucide.createIcons();
+    }
+  },
+
+  // =======================================================
+  // HEADER PDF
+  // =======================================================
+
+  renderHeader(page, title) {
+    return `
+      <header class="tl-report-header">
+        <div class="tl-report-brand">
+          <h1>THOLABUL ILMI</h1>
+          <p>Belajar • Mengaji • Berkembang</p>
+        </div>
+
+        <div class="tl-report-header-info">
+          <strong>HALAMAN ${page} — ${title}</strong>
+          <span>Periode: ${this.escape(this.formatPeriod())}</span>
+        </div>
+      </header>
     `;
   },
 
-  renderStudentReport(student) {
-    const attendance = this.attendance.filter(
-      row => row.student_id === student.id
-    );
+  // =======================================================
+  // HALAMAN 1 : KEHADIRAN
+  // =======================================================
 
-    const reading = this.readingSessions.filter(
-      row => row.student_id === student.id
-    );
+  renderAttendancePage(students) {
+    const integrated = students.filter(student => {
+      const mengaji = this.getAttendanceSummary(
+        student.id,
+        "mengaji"
+      ).total;
 
-    const quran = this.quranSessions.filter(
-      row => row.student_id === student.id
-    );
+      const membaca = this.getAttendanceSummary(
+        student.id,
+        "membaca"
+      ).total;
 
-    const counts = {
-      Hadir: 0,
-      Izin: 0,
-      Sakit: 0,
-      Alpa: 0,
-      Libur: 0
-    };
+      return mengaji > 0 && membaca > 0;
+    });
 
-    attendance.forEach(row => {
-      if (counts[row.status] !== undefined) {
-        counts[row.status]++;
-      }
+    const single = students.filter(student => {
+      const mengaji = this.getAttendanceSummary(
+        student.id,
+        "mengaji"
+      ).total;
+
+      const membaca = this.getAttendanceSummary(
+        student.id,
+        "membaca"
+      ).total;
+
+      return (mengaji > 0) !== (membaca > 0);
     });
 
     return `
-      <article style="
-        border:1px solid #e8edf5;
-        border-radius:14px;
-        padding:15px;
-        margin-bottom:18px;
-      ">
+      <div class="tl-report-section">
+        <h3 class="tl-report-title blue">
+          A. Kehadiran Program Terpadu (Mengaji & Membaca)
+        </h3>
 
-        <div style="margin-bottom:16px;">
-          <strong style="font-size:16px;">
-            ${this.escape(student.full_name)}
-          </strong>
+        ${this.renderAttendanceSummary(integrated)}
 
-          <p style="margin:4px 0;color:#8491a7;font-size:11px;">
-            ${this.escape(student.student_number || "-")}
-          </p>
+        <h3 class="tl-report-title green">
+          B. Kehadiran Program Tunggal (Mengaji Saja / Membaca Saja)
+        </h3>
+
+        ${this.renderAttendanceSummary(single)}
+
+        <h3 class="tl-report-title cyan">
+          C. Rincian Kehadiran Harian
+        </h3>
+
+        ${this.renderAttendanceDetails(students)}
+
+        <div class="tl-report-footnote">
+          Rata-rata kehadiran dihitung terpisah dari peringkat belajar.
+          Patokan normal Mengaji adalah 6 hari per minggu dan Membaca
+          4 hari per minggu. Jadwal libur yang tercatat dikecualikan
+          dari hari kegiatan efektif.
         </div>
-
-        <div style="border-top:1px solid #edf0f4;padding-top:14px;">
-
-          <strong>Rekap Absensi</strong>
-
-          <div style="
-            display:grid;
-            grid-template-columns:repeat(3,1fr);
-            gap:8px;
-            margin-top:12px;
-          ">
-            ${Object.entries(counts).map(([label, value]) => `
-              <div style="
-                background:#f6f8fc;
-                border-radius:9px;
-                padding:10px;
-              ">
-                <strong style="display:block;font-size:17px;">
-                  ${value}
-                </strong>
-                <small style="color:#8491a7;">
-                  ${label}
-                </small>
-              </div>
-            `).join("")}
-          </div>
-
-          <p style="font-size:11px;color:#8491a7;margin-top:10px;">
-            Total catatan absensi: ${attendance.length}
-          </p>
-
-        </div>
-
-        <div style="border-top:1px solid #edf0f4;padding-top:14px;margin-top:14px;">
-
-          <strong>Penilaian Iqro / Tilawati</strong>
-
-          ${reading.length ? `
-            <div style="margin-top:10px;">
-              ${reading.map(row => `
-                <div style="
-                  padding:10px 0;
-                  border-bottom:1px solid #f0f2f6;
-                  font-size:12px;
-                ">
-                  <div style="display:flex;justify-content:space-between;gap:8px;">
-                    <strong>${this.formatDate(row.session_date)}</strong>
-                    <span style="color:#e6a400;white-space:nowrap;">
-                      ${this.stars(row.stars)}
-                    </span>
-                  </div>
-
-                  <p style="margin:5px 0;color:#8491a7;">
-                    Halaman ${this.escape(row.page_number ?? "-")}
-                  </p>
-
-                  ${row.general_notes ? `
-                    <p style="margin:5px 0;">
-                      ${this.escape(row.general_notes)}
-                    </p>
-                  ` : ""}
-                </div>
-              `).join("")}
-            </div>
-          ` : `
-            <p style="color:#8491a7;font-size:12px;">
-              Belum ada penilaian pada periode ini.
-            </p>
-          `}
-
-        </div>
-
-        <div style="border-top:1px solid #edf0f4;padding-top:14px;margin-top:14px;">
-
-          <strong>Penilaian Al-Qur'an</strong>
-
-          ${quran.length ? `
-            <div style="margin-top:10px;">
-              ${quran.map(row => `
-                <div style="
-                  padding:10px 0;
-                  border-bottom:1px solid #f0f2f6;
-                  font-size:12px;
-                ">
-                  <strong>${this.formatDate(row.session_date)}</strong>
-
-                  <p style="margin:5px 0;color:#8491a7;">
-                    Surah ${this.escape(row.surah_number)}
-                    · Ayat ${this.escape(row.start_ayah)}
-                    – ${this.escape(row.end_ayah)}
-                  </p>
-
-                  <div style="display:grid;gap:5px;">
-                    <span>Bacaan: <span style="color:#e6a400;">${this.stars(row.reading_stars)}</span></span>
-                    <span>Tajwid: <span style="color:#e6a400;">${this.stars(row.tajwid_stars)}</span></span>
-                    <span>Makhroj: <span style="color:#e6a400;">${this.stars(row.makhraj_stars)}</span></span>
-                  </div>
-
-                  ${row.reading_notes ? `
-                    <p style="margin:7px 0 0;">
-                      ${this.escape(row.reading_notes)}
-                    </p>
-                  ` : ""}
-                </div>
-              `).join("")}
-            </div>
-          ` : `
-            <p style="color:#8491a7;font-size:12px;">
-              Belum ada penilaian pada periode ini.
-            </p>
-          `}
-
-        </div>
-
-      </article>
+      </div>
     `;
   },
 
-  showError(message) {
-    const container = document.getElementById("laporan-result");
-
-    if (container) {
-      container.innerHTML = `
-        <div style="
-          padding:14px;
-          border-radius:10px;
-          background:#fff4f4;
-          color:#b42318;
-          font-size:12px;
-        ">
-          ${this.escape(message)}
+  renderAttendanceSummary(students) {
+    if (!students.length) {
+      return `
+        <div class="tl-report-empty">
+          Tidak ada data kehadiran untuk kelompok ini pada periode laporan.
         </div>
       `;
     }
+
+    return `
+      <div class="tl-report-table-wrap">
+        <table class="tl-report-table">
+          <thead class="blue">
+            <tr>
+              <th>No</th>
+              <th>ID Santri</th>
+              <th>Nama Santri</th>
+              <th>Program</th>
+              <th>Hadir Mengaji</th>
+              <th>Hadir Membaca</th>
+              <th>Rata-rata / Minggu</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${students.map((student, index) => {
+              const mengaji = this.getAttendanceSummary(
+                student.id,
+                "mengaji"
+              );
+
+              const membaca = this.getAttendanceSummary(
+                student.id,
+                "membaca"
+              );
+
+              const averageMengaji = this.getWeeklyAverage(
+                student.id,
+                "mengaji"
+              );
+
+              const averageMembaca = this.getWeeklyAverage(
+                student.id,
+                "membaca"
+              );
+
+              const program =
+                mengaji.total && membaca.total
+                  ? "Keduanya"
+                  : mengaji.total
+                    ? "Mengaji"
+                    : "Membaca";
+
+              return `
+                <tr>
+                  <td>${index + 1}</td>
+                  <td>${this.escape(student.student_number)}</td>
+                  <td>${this.escape(student.full_name)}</td>
+                  <td>${program}</td>
+                  <td>${mengaji.hadir} Sesi</td>
+                  <td>${membaca.hadir} Sesi</td>
+                  <td>
+                    M: ${averageMengaji == null ? "-" : averageMengaji.toFixed(1)}
+                    <br>
+                    B: ${averageMembaca == null ? "-" : averageMembaca.toFixed(1)}
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  },
+
+  renderAttendanceDetails(students) {
+    const ids = students.map(s => s.id);
+
+    const rows = this.attendance
+      .filter(a => ids.includes(a.student_id))
+      .slice()
+      .sort((a, b) =>
+        String(a.attendance_date).localeCompare(
+          String(b.attendance_date)
+        )
+      );
+
+    if (!rows.length) {
+      return `
+        <div class="tl-report-empty">
+          Belum ada rincian kehadiran pada periode ini.
+        </div>
+      `;
+    }
+
+    return `
+      <div class="tl-report-table-wrap">
+        <table class="tl-report-table">
+          <thead class="cyan">
+            <tr>
+              <th>No</th>
+              <th>Tanggal</th>
+              <th>ID Santri</th>
+              <th>Nama Santri</th>
+              <th>Kelompok</th>
+              <th>Program</th>
+              <th>Status</th>
+              <th>Keterangan</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${rows.map((row, index) => {
+              const activity = this.getActivityType(row);
+
+              const label =
+                activity === "mengaji"
+                  ? "Mengaji"
+                  : activity === "membaca"
+                    ? "Membaca"
+                    : "Lainnya";
+
+              const statusClass = String(
+                row.status || ""
+              ).toLowerCase();
+
+              return `
+                <tr>
+                  <td>${index + 1}</td>
+                  <td>${this.formatDate(row.attendance_date)}</td>
+                  <td>${this.escape(this.getStudentNumber(row.student_id))}</td>
+                  <td>${this.escape(this.getStudentName(row.student_id))}</td>
+                  <td>${this.escape(this.getGroupName(row.group_id))}</td>
+                  <td>${label}</td>
+                  <td>
+                    <span class="tl-report-status ${this.escape(statusClass)}">
+                      ${this.escape(row.status || "-")}
+                    </span>
+                  </td>
+                  <td>${this.escape(row.notes || "-")}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  },
+
+  // =======================================================
+  // HALAMAN 2 : NILAI DAN EVALUASI
+  // =======================================================
+
+  renderAssessmentPage(students, assessmentRows, ranking) {
+    return `
+      <div class="tl-report-section">
+
+        <h3 class="tl-report-title blue">
+          Rekap Gabungan Perkembangan Santri
+        </h3>
+
+        ${this.renderStudentSummary(students)}
+
+        <h3 class="tl-report-title green">
+          A. Tabel Perkembangan & Nilai Mengaji
+        </h3>
+
+        ${this.renderAssessmentTable(assessmentRows)}
+
+        <h3 class="tl-report-title cyan">
+          B. Perkembangan Program Membaca
+        </h3>
+
+        <div class="tl-report-note">
+          Program Membaca belum memiliki tabel penilaian khusus
+          dalam struktur database saat ini. Karena itu laporan tidak
+          membuat nilai atau skor yang belum tercatat.
+        </div>
+
+        <h3 class="tl-report-title gold">
+          C. Peringkat Berdasarkan Penilaian Mengaji
+        </h3>
+
+        ${this.renderRanking(ranking)}
+
+        <h3 class="tl-report-title purple">
+          D. Catatan Evaluasi Pengajar
+        </h3>
+
+        ${this.renderEvaluationNotes(assessmentRows)}
+
+        <div class="tl-report-signature">
+          <div>
+            <p>Mengetahui,</p>
+            <strong>Pengajar Tholabul Ilmi</strong>
+            <div class="tl-report-sign-line"></div>
+            <span>Admin / Pengajar</span>
+          </div>
+        </div>
+
+      </div>
+    `;
+  },
+
+  renderStudentSummary(students) {
+    if (!students.length) {
+      return `
+        <div class="tl-report-empty">
+          Tidak ada data santri.
+        </div>
+      `;
+    }
+
+    return `
+      <div class="tl-report-table-wrap">
+        <table class="tl-report-table">
+          <thead class="blue">
+            <tr>
+              <th>No</th>
+              <th>ID Santri</th>
+              <th>Nama Santri</th>
+              <th>Capaian Mengaji Terakhir</th>
+              <th>Rata-rata Nilai</th>
+              <th>Total Poin</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${students.map((student, index) => {
+              const latest = this.getLatestAssessment(student.id);
+              const score = this.getStudentScore(student.id);
+
+              const latestText = latest
+                ? `${latest.material} ${latest.level} (${latest.position})`
+                : "-";
+
+              return `
+                <tr>
+                  <td>${index + 1}</td>
+                  <td>${this.escape(student.student_number)}</td>
+                  <td>${this.escape(student.full_name)}</td>
+                  <td>${this.escape(latestText)}</td>
+                  <td>${score.count ? score.averageScore + "%" : "-"}</td>
+                  <td>${score.count ? score.totalPoints : "-"}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  },
+
+  renderAssessmentTable(rows) {
+    if (!rows.length) {
+      return `
+        <div class="tl-report-empty">
+          Belum ada hasil penilaian Mengaji pada periode ini.
+        </div>
+      `;
+    }
+
+    return `
+      <div class="tl-report-table-wrap">
+        <table class="tl-report-table">
+          <thead class="green">
+            <tr>
+              <th>No</th>
+              <th>Tanggal</th>
+              <th>ID Santri</th>
+              <th>Nama Santri</th>
+              <th>Bacaan / Posisi</th>
+              <th>Bacaan</th>
+              <th>Tajwid</th>
+              <th>Makhraj</th>
+              <th>Catatan</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${rows.map((row, index) => `
+              <tr>
+                <td>${index + 1}</td>
+                <td>${this.formatDate(row.date)}</td>
+                <td>${this.escape(this.getStudentNumber(row.student_id))}</td>
+                <td>${this.escape(this.getStudentName(row.student_id))}</td>
+                <td>
+                  <strong>${this.escape(row.material)}</strong>
+                  ${row.level ? `<br>${this.escape(row.level)}` : ""}
+                  <br>${this.escape(row.position)}
+                </td>
+                <td>${this.renderStars(row.readingStars)}</td>
+                <td>${this.renderStars(row.tajwidStars)}</td>
+                <td>${this.renderStars(row.makhrajStars)}</td>
+                <td>${this.escape(row.note)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  },
+
+  renderRanking(rows) {
+    if (!rows.length) {
+      return `
+        <div class="tl-report-empty">
+          Belum ada data penilaian untuk peringkat.
+        </div>
+      `;
+    }
+
+    return `
+      <div class="tl-report-table-wrap">
+        <table class="tl-report-table">
+          <thead class="gold">
+            <tr>
+              <th>Peringkat</th>
+              <th>ID Santri</th>
+              <th>Nama Santri</th>
+              <th>Total Poin</th>
+              <th>Rata-rata Nilai</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${rows.map((item, index) => `
+              <tr>
+                <td><strong>${index + 1}</strong></td>
+                <td>${this.escape(item.student.student_number)}</td>
+                <td>${this.escape(item.student.full_name)}</td>
+                <td>${item.totalPoints}</td>
+                <td>${item.averageScore}%</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <p class="tl-report-footnote">
+        Peringkat dihitung dari total poin penilaian bacaan
+        dan rata-rata nilai bacaan. Penilaian Tajwid dan Makhraj
+        ditampilkan terpisah agar tidak dihitung dua kali.
+        Rata-rata kehadiran tidak memengaruhi peringkat.
+      </p>
+    `;
+  },
+
+  renderEvaluationNotes(rows) {
+    const notes = rows.filter(row =>
+      row.note && row.note !== "-"
+    );
+
+    if (!notes.length) {
+      return `
+        <div class="tl-report-note">
+          Belum ada catatan evaluasi pengajar pada periode ini.
+        </div>
+      `;
+    }
+
+    return `
+      <div class="tl-report-evaluation-list">
+        ${notes.map(row => `
+          <div class="tl-report-evaluation-item">
+            <strong>
+              ${this.escape(this.getStudentName(row.student_id))}
+              — ${this.formatDate(row.date)}
+            </strong>
+            <p>${this.escape(row.note)}</p>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  },
+
+  // =======================================================
+  // CETAK / SIMPAN PDF
+  // =======================================================
+
+  printPDF() {
+    const area = document.getElementById(
+      "tl-report-print-area"
+    );
+
+    if (!area) {
+      this.notify("Laporan belum tersedia.");
+      return;
+    }
+
+    document.body.classList.add("tl-report-printing");
+
+    const cleanup = () => {
+      document.body.classList.remove("tl-report-printing");
+      window.removeEventListener("afterprint", cleanup);
+    };
+
+    window.addEventListener("afterprint", cleanup);
+
+    window.print();
+
+    setTimeout(cleanup, 2000);
+  },
+
+  // =======================================================
+  // STYLE LAPORAN
+  // =======================================================
+
+  ensureStyles() {
+    if (document.getElementById("tl-report-styles")) return;
+
+    const style = document.createElement("style");
+
+    style.id = "tl-report-styles";
+
+    style.textContent = `
+
+      .tl-report-page {
+        width:100%;
+        padding:8px 0 35px;
+        color:#26344b;
+        font-family:inherit;
+      }
+
+      .tl-report-toolbar {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        margin-bottom:18px;
+      }
+
+      .tl-report-toolbar h2 {
+        margin:0;
+        font-size:22px;
+        font-weight:800;
+      }
+
+      .tl-report-toolbar p {
+        margin:5px 0 0;
+        color:#8995a8;
+        font-size:12px;
+      }
+
+      .tl-report-print-button {
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        gap:8px;
+        border:0;
+        border-radius:11px;
+        padding:11px 14px;
+        background:#24458e;
+        color:#fff;
+        font-size:12px;
+        font-weight:700;
+        cursor:pointer;
+      }
+
+      .tl-report-filter {
+        display:grid;
+        grid-template-columns:repeat(3,minmax(0,1fr));
+        gap:10px;
+        padding:14px;
+        margin-bottom:20px;
+        border:1px solid #e8edf4;
+        border-radius:14px;
+        background:#fff;
+      }
+
+      .tl-report-filter-field {
+        display:flex;
+        flex-direction:column;
+        gap:7px;
+        min-width:0;
+      }
+
+      .tl-report-filter-field label {
+        color:#68778d;
+        font-size:11px;
+        font-weight:700;
+      }
+
+      .tl-report-filter-field input,
+      .tl-report-filter-field select {
+        width:100%;
+        min-width:0;
+        box-sizing:border-box;
+        padding:10px;
+        border:1px solid #dfe5ed;
+        border-radius:9px;
+        background:#fff;
+        color:#26344b;
+        font:inherit;
+        font-size:11px;
+      }
+
+      .tl-report-sheet {
+        width:100%;
+        margin-bottom:25px;
+        padding:0;
+        background:#fff;
+      }
+
+      .tl-report-header {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:15px;
+        padding:17px 19px;
+        margin-bottom:15px;
+        border-radius:7px;
+        background:#243f83;
+        color:#fff;
+      }
+
+      .tl-report-brand h1 {
+        margin:0 0 5px;
+        font-size:21px;
+        letter-spacing:1px;
+      }
+
+      .tl-report-brand p {
+        margin:0;
+        font-size:10px;
+        opacity:.9;
+      }
+
+      .tl-report-header-info {
+        display:flex;
+        flex-direction:column;
+        align-items:flex-end;
+        gap:6px;
+        text-align:right;
+        font-size:10px;
+      }
+
+      .tl-report-section {
+        width:100%;
+      }
+
+      .tl-report-title {
+        margin:18px 0 9px;
+        font-size:13px;
+        font-weight:800;
+      }
+
+      .tl-report-title.blue { color:#4038bd; }
+      .tl-report-title.green { color:#08715f; }
+      .tl-report-title.cyan { color:#168a82; }
+      .tl-report-title.gold { color:#9a6b08; }
+      .tl-report-title.purple { color:#7751a7; }
+
+      .tl-report-table-wrap {
+        width:100%;
+        overflow-x:auto;
+        margin-bottom:14px;
+        border:1px solid #dfe4eb;
+        border-radius:7px;
+        background:#fff;
+      }
+
+      .tl-report-table {
+        width:100%;
+        min-width:650px;
+        border-collapse:collapse;
+        font-size:10px;
+      }
+
+      .tl-report-table th,
+      .tl-report-table td {
+        padding:8px 7px;
+        border:1px solid #d9dee6;
+        text-align:left;
+        vertical-align:top;
+        line-height:1.45;
+      }
+
+      .tl-report-table th {
+        color:#fff;
+        font-weight:800;
+        white-space:nowrap;
+      }
+
+      .tl-report-table thead.blue { background:#4038bd; }
+      .tl-report-table thead.green { background:#08715f; }
+      .tl-report-table thead.gold { background:#a77a1e; }
+      .tl-report-table thead.cyan {
+        background:#c9f5ee;
+        color:#174b4a;
+      }
+
+      .tl-report-table thead.cyan th {
+        color:#174b4a;
+      }
+
+      .tl-report-table tbody tr:nth-child(even) {
+        background:#f7f9fc;
+      }
+
+      .tl-report-table tbody tr {
+        break-inside:avoid;
+      }
+
+      .tl-report-stars {
+        color:#e6a817;
+        white-space:nowrap;
+        letter-spacing:1px;
+        font-size:12px;
+      }
+
+      .tl-report-status {
+        display:inline-block;
+        padding:3px 6px;
+        border-radius:5px;
+        background:#edf1f7;
+        color:#53627a;
+        font-size:9px;
+        font-weight:700;
+        white-space:nowrap;
+      }
+
+      .tl-report-status.hadir {
+        background:#dff6e9;
+        color:#167343;
+      }
+
+      .tl-report-status.izin {
+        background:#fff2d6;
+        color:#96650b;
+      }
+
+      .tl-report-status.sakit {
+        background:#e4efff;
+        color:#285caa;
+      }
+
+      .tl-report-status.alpa {
+        background:#ffe4e4;
+        color:#b33d3d;
+      }
+
+      .tl-report-status.libur {
+        background:#edf0f5;
+        color:#68778d;
+      }
+
+      .tl-report-empty,
+      .tl-report-note,
+      .tl-report-footnote {
+        padding:11px 12px;
+        border-radius:8px;
+        background:#f2f6fb;
+        color:#718097;
+        font-size:10px;
+        line-height:1.7;
+      }
+
+      .tl-report-footnote {
+        margin-top:10px;
+      }
+
+      .tl-report-evaluation-list {
+        display:flex;
+        flex-direction:column;
+        gap:8px;
+      }
+
+      .tl-report-evaluation-item {
+        padding:10px 12px;
+        border:1px solid #e5e9f0;
+        border-radius:8px;
+        background:#fff;
+        font-size:10px;
+      }
+
+      .tl-report-evaluation-item p {
+        margin:5px 0 0;
+        line-height:1.6;
+      }
+
+      .tl-report-signature {
+        display:flex;
+        justify-content:flex-end;
+        margin-top:30px;
+        text-align:center;
+        font-size:10px;
+      }
+
+      .tl-report-signature > div {
+        min-width:210px;
+      }
+
+      .tl-report-signature p {
+        margin:0 0 5px;
+      }
+
+      .tl-report-sign-line {
+        height:42px;
+        margin-top:8px;
+        border-bottom:1px solid #555;
+      }
+
+      .tl-report-signature span {
+        display:block;
+        margin-top:5px;
+      }
+
+      .tl-report-loading,
+      .tl-report-error,
+      .tl-report-message {
+        padding:25px;
+        text-align:center;
+        color:#718097;
+      }
+
+      .tl-report-spinner {
+        display:inline-block;
+        width:25px;
+        height:25px;
+        border:3px solid #dce6f7;
+        border-top-color:#246bfd;
+        border-radius:50%;
+        animation:tl-report-spin .8s linear infinite;
+      }
+
+      @keyframes tl-report-spin {
+        to { transform:rotate(360deg); }
+      }
+
+      .tl-report-error button {
+        margin-top:10px;
+        padding:10px 15px;
+        border:0;
+        border-radius:9px;
+        background:#246bfd;
+        color:#fff;
+      }
+
+      @media(max-width:600px) {
+        .tl-report-toolbar {
+          align-items:flex-start;
+          flex-direction:column;
+        }
+
+        .tl-report-filter {
+          grid-template-columns:1fr;
+        }
+
+        .tl-report-header {
+          align-items:flex-start;
+          flex-direction:column;
+        }
+
+        .tl-report-header-info {
+          align-items:flex-start;
+          text-align:left;
+        }
+      }
+
+      @page {
+        size:A4 landscape;
+        margin:10mm;
+      }
+
+      @media print {
+
+        body.tl-report-printing * {
+          visibility:hidden !important;
+        }
+
+        body.tl-report-printing #tl-report-print-area,
+        body.tl-report-printing #tl-report-print-area * {
+          visibility:visible !important;
+        }
+
+        body.tl-report-printing #tl-report-print-area {
+          position:absolute;
+          top:0;
+          left:0;
+          width:100%;
+          margin:0;
+          padding:0;
+          background:#fff;
+          color:#222;
+        }
+
+        body.tl-report-printing .tl-report-filter,
+        body.tl-report-printing .tl-report-toolbar {
+          display:none !important;
+        }
+
+        body.tl-report-printing .tl-report-sheet {
+          margin:0;
+          padding:0;
+          break-after:page;
+          page-break-after:always;
+        }
+
+        body.tl-report-printing .tl-report-sheet:last-child {
+          break-after:auto;
+          page-break-after:auto;
+        }
+
+        body.tl-report-printing .tl-report-header,
+        body.tl-report-printing .tl-report-table th {
+          -webkit-print-color-adjust:exact !important;
+          print-color-adjust:exact !important;
+        }
+
+        body.tl-report-printing .tl-report-table {
+          min-width:0;
+          font-size:8px;
+        }
+
+        body.tl-report-printing .tl-report-table th,
+        body.tl-report-printing .tl-report-table td {
+          padding:5px;
+        }
+
+        body.tl-report-printing .tl-report-table-wrap {
+          overflow:visible;
+          border-radius:0;
+        }
+
+        body.tl-report-printing .tl-report-table tr {
+          break-inside:avoid;
+          page-break-inside:avoid;
+        }
+
+        body.tl-report-printing .tl-report-title {
+          break-after:avoid;
+          page-break-after:avoid;
+        }
+
+      }
+    `;
+
+    document.head.appendChild(style);
   }
 
 };
