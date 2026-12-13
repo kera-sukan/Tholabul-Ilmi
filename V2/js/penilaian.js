@@ -8,6 +8,11 @@
    - Makhraj
    - Tajwid
 
+   Catatan:
+   - Satu kolom Catatan Umum
+   - 100 variasi kalimat otomatis
+   - Catatan dapat diedit Guru
+
    Aturan:
    - Kelancaran 1-2: ulang halaman
    - Kelancaran 3-4: lanjut halaman
@@ -38,6 +43,164 @@ window.Penilaian = {
     fluency: 0,
     makhraj: 0,
     tajwid: 0
+  },
+
+  /* =====================================
+     BANK CATATAN OTOMATIS
+     
+     12 kategori nilai:
+     3 aspek x 4 tingkat bintang.
+
+     8 kalimat setiap kategori = 96.
+     4 kalimat penutup = 100.
+  ===================================== */
+
+  noteBank: {
+
+    fluency: {
+      1: [
+        "Kelancaran membaca masih memerlukan bimbingan intensif.",
+        "Santri masih kesulitan membaca dengan lancar.",
+        "Bacaan masih sering terhenti dan perlu banyak latihan.",
+        "Kelancaran membaca perlu ditingkatkan secara bertahap.",
+        "Santri membutuhkan pendampingan dalam membaca setiap bagian.",
+        "Bacaan belum lancar dan masih perlu pengulangan.",
+        "Perlu latihan rutin agar bacaan semakin lancar.",
+        "Santri perlu lebih banyak latihan membaca dengan bimbingan."
+      ],
+
+      2: [
+        "Kelancaran membaca mulai berkembang.",
+        "Bacaan sudah mulai lancar meskipun masih terdapat beberapa hambatan.",
+        "Santri mulai mampu membaca dengan lebih baik.",
+        "Kelancaran membaca masih perlu ditingkatkan.",
+        "Bacaan terkadang masih terhenti pada bagian tertentu.",
+        "Perlu latihan tambahan untuk meningkatkan kelancaran.",
+        "Kemampuan membaca menunjukkan perkembangan.",
+        "Santri perlu membiasakan latihan membaca secara rutin."
+      ],
+
+      3: [
+        "Kelancaran membaca sudah baik.",
+        "Santri mampu membaca dengan cukup lancar.",
+        "Bacaan sudah berjalan dengan baik dan teratur.",
+        "Kelancaran membaca menunjukkan hasil yang positif.",
+        "Santri sudah mampu membaca dengan sedikit hambatan.",
+        "Bacaan semakin lancar dan perlu dipertahankan.",
+        "Kemampuan membaca sudah berkembang dengan baik.",
+        "Kelancaran membaca cukup baik dan terus ditingkatkan."
+      ],
+
+      4: [
+        "Kelancaran membaca sangat baik.",
+        "Santri mampu membaca dengan lancar dan konsisten.",
+        "Bacaan sudah lancar dengan sangat baik.",
+        "Santri menunjukkan kelancaran membaca yang optimal.",
+        "Kemampuan membaca sangat baik dan stabil.",
+        "Bacaan lancar serta menunjukkan perkembangan yang memuaskan.",
+        "Santri mampu membaca dengan percaya diri dan lancar.",
+        "Kelancaran membaca sudah sangat baik dan perlu dipertahankan."
+      ]
+    },
+
+    makhraj: {
+      1: [
+        "Pelafalan makhraj huruf masih perlu banyak bimbingan.",
+        "Beberapa huruf belum dilafalkan sesuai makhrajnya.",
+        "Pengucapan huruf masih memerlukan latihan intensif.",
+        "Santri perlu mengenali kembali tempat keluarnya huruf.",
+        "Ketepatan pelafalan huruf masih perlu diperbaiki.",
+        "Perlu pendampingan untuk membedakan pelafalan huruf.",
+        "Makhraj huruf belum tepat dan perlu latihan bertahap.",
+        "Pengucapan huruf masih perlu banyak diperhatikan."
+      ],
+
+      2: [
+        "Pelafalan makhraj mulai menunjukkan perkembangan.",
+        "Sebagian huruf sudah dilafalkan dengan cukup tepat.",
+        "Ketepatan makhraj masih perlu ditingkatkan.",
+        "Masih terdapat beberapa huruf yang perlu diperbaiki.",
+        "Santri mulai mampu membedakan pelafalan beberapa huruf.",
+        "Perlu latihan tambahan untuk memperjelas makhraj.",
+        "Pelafalan huruf semakin baik meskipun belum konsisten.",
+        "Makhraj sudah berkembang dan perlu terus dilatih."
+      ],
+
+      3: [
+        "Pelafalan makhraj sudah baik.",
+        "Sebagian besar huruf dilafalkan dengan tepat.",
+        "Ketepatan makhraj sudah cukup baik.",
+        "Santri mampu melafalkan huruf dengan baik.",
+        "Masih ada sedikit bagian yang perlu disempurnakan.",
+        "Pelafalan huruf sudah baik dan perlu dipertahankan.",
+        "Makhraj menunjukkan perkembangan yang positif.",
+        "Pengucapan huruf sudah cukup tepat."
+      ],
+
+      4: [
+        "Pelafalan makhraj sangat baik.",
+        "Santri mampu melafalkan huruf dengan tepat dan konsisten.",
+        "Ketepatan makhraj sudah sangat baik.",
+        "Pengucapan huruf menunjukkan hasil yang sangat memuaskan.",
+        "Santri mampu membedakan makhraj huruf dengan baik.",
+        "Pelafalan huruf sudah tepat dan terjaga.",
+        "Makhraj huruf dikuasai dengan sangat baik.",
+        "Ketepatan pengucapan huruf sangat baik dan konsisten."
+      ]
+    },
+
+    tajwid: {
+      1: [
+        "Penerapan tajwid masih memerlukan banyak bimbingan.",
+        "Santri masih perlu mengenali hukum bacaan dasar.",
+        "Penerapan hukum tajwid belum tepat.",
+        "Perlu pendampingan untuk memahami hukum bacaan.",
+        "Ketepatan penerapan tajwid masih perlu diperbaiki.",
+        "Santri perlu berlatih mengenali hukum tajwid.",
+        "Hukum bacaan masih sering belum diterapkan dengan tepat.",
+        "Pemahaman tajwid perlu ditingkatkan secara bertahap."
+      ],
+
+      2: [
+        "Penerapan tajwid mulai berkembang.",
+        "Santri mulai mengenali beberapa hukum bacaan.",
+        "Penerapan tajwid masih perlu latihan.",
+        "Sebagian hukum bacaan sudah diterapkan dengan baik.",
+        "Masih terdapat beberapa penerapan tajwid yang perlu diperbaiki.",
+        "Perlu latihan tambahan untuk meningkatkan ketepatan tajwid.",
+        "Pemahaman hukum bacaan mulai menunjukkan perkembangan.",
+        "Penerapan tajwid perlu lebih diperhatikan."
+      ],
+
+      3: [
+        "Penerapan tajwid sudah baik.",
+        "Sebagian besar hukum bacaan diterapkan dengan tepat.",
+        "Santri sudah mampu menerapkan tajwid dengan cukup baik.",
+        "Ketepatan tajwid menunjukkan perkembangan positif.",
+        "Masih ada sedikit bagian yang perlu disempurnakan.",
+        "Penerapan hukum bacaan sudah cukup tepat.",
+        "Tajwid sudah baik dan perlu dipertahankan.",
+        "Santri semakin baik dalam menerapkan hukum bacaan."
+      ],
+
+      4: [
+        "Penerapan tajwid sangat baik.",
+        "Santri mampu menerapkan hukum bacaan dengan tepat.",
+        "Ketepatan tajwid sudah sangat baik dan konsisten.",
+        "Hukum bacaan diterapkan dengan sangat baik.",
+        "Santri menunjukkan pemahaman tajwid yang sangat baik.",
+        "Penerapan tajwid sudah tepat dan terjaga.",
+        "Kemampuan menerapkan hukum bacaan sangat memuaskan.",
+        "Tajwid dikuasai dengan baik dan konsisten."
+      ]
+    },
+
+    closing: [
+      "Terus pertahankan semangat belajar.",
+      "Tetap berlatih secara rutin agar kemampuan semakin meningkat.",
+      "Semoga perkembangan belajar semakin baik.",
+      "Pertahankan hasil yang sudah dicapai dan terus semangat."
+    ]
   },
 
   /* =====================================
@@ -114,6 +277,78 @@ window.Penilaian = {
   },
 
   /* =====================================
+     GENERATE CATATAN OTOMATIS
+
+     Catatan terdiri dari:
+     1. Kalimat Kelancaran
+     2. Kalimat Makhraj
+     3. Kalimat Tajwid
+     4. Kalimat penutup
+  ===================================== */
+
+  getAutomaticNote() {
+    const ratings = this.draftRatings;
+
+    if (
+      ![1, 2, 3, 4].includes(Number(ratings.fluency)) ||
+      ![1, 2, 3, 4].includes(Number(ratings.makhraj)) ||
+      ![1, 2, 3, 4].includes(Number(ratings.tajwid))
+    ) {
+      return "";
+    }
+
+    const student = this.getSelectedStudent();
+
+    const seed = [
+      student?.student_id || "",
+      ratings.fluency,
+      ratings.makhraj,
+      ratings.tajwid
+    ].join("-");
+
+    const hash = [...seed].reduce(
+      (total, char) => total + char.charCodeAt(0),
+      0
+    );
+
+    const pick = (list, offset = 0) => {
+      return list[(hash + offset) % list.length];
+    };
+
+    const fluency = pick(
+      this.noteBank.fluency[ratings.fluency],
+      0
+    );
+
+    const makhraj = pick(
+      this.noteBank.makhraj[ratings.makhraj],
+      2
+    );
+
+    const tajwid = pick(
+      this.noteBank.tajwid[ratings.tajwid],
+      4
+    );
+
+    const closing = pick(
+      this.noteBank.closing,
+      1
+    );
+
+    return `${fluency} ${makhraj} ${tajwid} ${closing}`;
+  },
+
+  updateAutomaticNote() {
+    const textarea = document.getElementById(
+      "assessment-notes"
+    );
+
+    if (!textarea) return;
+
+    textarea.value = this.getAutomaticNote();
+  },
+
+  /* =====================================
      MAIN RENDER
   ===================================== */
 
@@ -146,6 +381,7 @@ window.Penilaian = {
     }
 
     this.materialId = Number(materialId);
+
     this.materialName =
       this.materialId === 1 ? "Iqro" : "Tilawati";
 
@@ -166,6 +402,7 @@ window.Penilaian = {
 
   renderLoading() {
     const container = this.getContainer();
+
     if (!container) return;
 
     container.innerHTML = `
@@ -182,6 +419,7 @@ window.Penilaian = {
         </button>
 
         <div style="padding:35px 10px;text-align:center;">
+
           <i data-lucide="loader-circle"
              style="width:28px;height:28px;">
           </i>
@@ -189,6 +427,7 @@ window.Penilaian = {
           <p style="color:#8491a7;font-size:13px;">
             Memuat data santri...
           </p>
+
         </div>
 
       </div>
@@ -223,6 +462,7 @@ window.Penilaian = {
       );
 
       const container = this.getContainer();
+
       if (!container) return;
 
       container.innerHTML = `
@@ -288,6 +528,7 @@ window.Penilaian = {
 
   renderPage() {
     const container = this.getContainer();
+
     if (!container) return;
 
     const activeCount = this.students.filter(
@@ -437,6 +678,7 @@ window.Penilaian = {
     if (select) {
       select.addEventListener("change", event => {
         this.selectedStudentId = event.target.value || null;
+
         this.resetDraftRatings();
         this.renderStudentWorkspace();
       });
@@ -451,6 +693,8 @@ window.Penilaian = {
         if (selectedExists) {
           select.value = String(this.selectedStudentId);
           this.renderStudentWorkspace();
+        } else {
+          this.selectedStudentId = null;
         }
       }
     }
@@ -552,6 +796,7 @@ window.Penilaian = {
     };
 
     const wrapper = document.createElement("div");
+
     wrapper.innerHTML = this.renderStarButtons(
       aspect,
       labels[aspect]
@@ -856,68 +1101,6 @@ window.Penilaian = {
 
         <div>
 
-          <label for="assessment-tajwid"
-            style="
-              display:block;
-              margin-bottom:8px;
-              color:#53627a;
-              font-size:11px;
-              font-weight:700;
-            ">
-            Catatan Tajwid
-          </label>
-
-          <textarea
-            id="assessment-tajwid"
-            rows="2"
-            maxlength="2000"
-            placeholder="Catatan perbaikan tajwid (opsional)"
-            style="
-              width:100%;
-              box-sizing:border-box;
-              padding:11px;
-              border:1px solid #dfe5ed;
-              border-radius:10px;
-              font-family:inherit;
-              font-size:12px;
-              resize:vertical;
-            "></textarea>
-
-        </div>
-
-        <div>
-
-          <label for="assessment-makhraj"
-            style="
-              display:block;
-              margin-bottom:8px;
-              color:#53627a;
-              font-size:11px;
-              font-weight:700;
-            ">
-            Catatan Makhraj
-          </label>
-
-          <textarea
-            id="assessment-makhraj"
-            rows="2"
-            maxlength="2000"
-            placeholder="Catatan perbaikan makhraj (opsional)"
-            style="
-              width:100%;
-              box-sizing:border-box;
-              padding:11px;
-              border:1px solid #dfe5ed;
-              border-radius:10px;
-              font-family:inherit;
-              font-size:12px;
-              resize:vertical;
-            "></textarea>
-
-        </div>
-
-        <div>
-
           <label for="assessment-notes"
             style="
               display:block;
@@ -931,9 +1114,9 @@ window.Penilaian = {
 
           <textarea
             id="assessment-notes"
-            rows="2"
+            rows="4"
             maxlength="2000"
-            placeholder="Catatan tambahan perkembangan santri (opsional)"
+            placeholder="Catatan otomatis akan muncul setelah semua nilai bintang dipilih. Guru dapat mengeditnya."
             style="
               width:100%;
               box-sizing:border-box;
@@ -1007,7 +1190,9 @@ window.Penilaian = {
       }
 
       this.draftRatings[aspect] = value;
+
       this.updateStarRow(aspect);
+      this.updateAutomaticNote();
     });
 
     form.addEventListener("submit", event => {
@@ -1031,6 +1216,7 @@ window.Penilaian = {
           type: "error"
         }
       );
+
       return;
     }
 
@@ -1044,6 +1230,7 @@ window.Penilaian = {
           type: "error"
         }
       );
+
       return;
     }
 
@@ -1060,6 +1247,7 @@ window.Penilaian = {
           type: "warning"
         }
       );
+
       return;
     }
 
@@ -1078,12 +1266,6 @@ window.Penilaian = {
     const sessionDate =
       document.getElementById("assessment-date")?.value;
 
-    const tajwidNotes =
-      document.getElementById("assessment-tajwid")?.value.trim() || null;
-
-    const makhrajNotes =
-      document.getElementById("assessment-makhraj")?.value.trim() || null;
-
     const generalNotes =
       document.getElementById("assessment-notes")?.value.trim() || null;
 
@@ -1099,6 +1281,7 @@ window.Penilaian = {
           type: "warning"
         }
       );
+
       return;
     }
 
@@ -1110,6 +1293,7 @@ window.Penilaian = {
           type: "warning"
         }
       );
+
       return;
     }
 
@@ -1121,6 +1305,7 @@ window.Penilaian = {
           type: "warning"
         }
       );
+
       return;
     }
 
@@ -1132,10 +1317,12 @@ window.Penilaian = {
 
     if (button) {
       button.disabled = true;
+
       button.innerHTML = `
         <i data-lucide="loader-circle"></i>
         Menyimpan...
       `;
+
       button.style.opacity = "0.7";
     }
 
@@ -1158,8 +1345,7 @@ window.Penilaian = {
         makhraj_stars: makhrajStars,
         tajwid_stars: tajwidStars,
 
-        tajwid_notes: tajwidNotes,
-        makhraj_notes: makhrajNotes,
+        // Hanya satu kolom catatan.
         general_notes: generalNotes,
 
         session_date: sessionDate
@@ -1183,6 +1369,9 @@ window.Penilaian = {
 
       // Pertahankan santri yang sedang dibuka.
       this.selectedStudentId = student.student_id;
+
+      // Kosongkan nilai sementara setelah tersimpan.
+      this.resetDraftRatings();
 
       // Muat posisi terbaru dari database.
       await this.loadStudents();
@@ -1211,12 +1400,14 @@ window.Penilaian = {
 
       if (currentButton) {
         currentButton.disabled = false;
+
         currentButton.innerHTML = `
           <i data-lucide="save"></i>
           Simpan Penilaian
         `;
 
         currentButton.style.opacity = "1";
+
         this.refreshIcons();
       }
     }
@@ -1249,8 +1440,6 @@ window.Penilaian = {
           fluency_stars,
           makhraj_stars,
           tajwid_stars,
-          tajwid_notes,
-          makhraj_notes,
           general_notes,
           session_date,
           created_at
@@ -1354,6 +1543,7 @@ window.Penilaian = {
           Belum ada riwayat penilaian untuk santri ini.
         </div>
       `;
+
       return;
     }
 
@@ -1415,6 +1605,7 @@ window.Penilaian = {
                   <span style="font-size:11px;color:#53627a;">
                     Kelancaran
                   </span>
+
                   ${this.renderHistoryStars(fluency)}
                 </div>
 
@@ -1427,6 +1618,7 @@ window.Penilaian = {
                   <span style="font-size:11px;color:#53627a;">
                     Makhraj
                   </span>
+
                   ${this.renderHistoryStars(item.makhraj_stars)}
                 </div>
 
@@ -1439,43 +1631,20 @@ window.Penilaian = {
                   <span style="font-size:11px;color:#53627a;">
                     Tajwid
                   </span>
+
                   ${this.renderHistoryStars(item.tajwid_stars)}
                 </div>
 
               </div>
 
-              ${item.tajwid_notes ? `
+              ${item.general_notes ? `
                 <div style="
                   margin-top:10px;
                   color:#53627a;
                   font-size:11px;
                   line-height:1.6;
                 ">
-                  <strong>Catatan Tajwid:</strong>
-                  ${this.escapeHTML(item.tajwid_notes)}
-                </div>
-              ` : ""}
-
-              ${item.makhraj_notes ? `
-                <div style="
-                  margin-top:6px;
-                  color:#53627a;
-                  font-size:11px;
-                  line-height:1.6;
-                ">
-                  <strong>Catatan Makhraj:</strong>
-                  ${this.escapeHTML(item.makhraj_notes)}
-                </div>
-              ` : ""}
-
-              ${item.general_notes ? `
-                <div style="
-                  margin-top:6px;
-                  color:#53627a;
-                  font-size:11px;
-                  line-height:1.6;
-                ">
-                  <strong>Catatan:</strong>
+                  <strong>Catatan Umum:</strong>
                   ${this.escapeHTML(item.general_notes)}
                 </div>
               ` : ""}
