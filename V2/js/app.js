@@ -10,6 +10,7 @@
    + POSISI AWAL TILAWATI
    + PENILAIAN IQRO
    + PENILAIAN TILAWATI
+   + LAPORAN
 ========================================= */
 
 window.App = {
@@ -121,6 +122,25 @@ window.App = {
             "Absensi",
             "calendar-check",
             "Modul Absensi belum berhasil dimuat."
+          );
+        }
+        break;
+
+      /* =====================================
+         LAPORAN
+      ===================================== */
+
+      case "laporan":
+        if (
+          window.Laporan &&
+          typeof window.Laporan.render === "function"
+        ) {
+          window.Laporan.render();
+        } else {
+          this.showPlaceholder(
+            "Laporan",
+            "file-chart-column",
+            "Modul Laporan belum berhasil dimuat. Pastikan laporan.js dipanggil sebelum app.js di index.html."
           );
         }
         break;
@@ -429,6 +449,12 @@ window.App = {
             "absensi"
           )}
 
+          ${this.menuCard(
+            "Laporan",
+            "file-chart-column",
+            "laporan"
+          )}
+
           ${isAdmin
             ? this.menuCard(
                 "Pengaturan",
@@ -543,6 +569,15 @@ window.App = {
 
     if (page === "absensi") {
       this.navigate("absensi");
+      return;
+    }
+
+    /* =====================================
+       BUKA LAPORAN
+    ===================================== */
+
+    if (page === "laporan") {
+      this.navigate("laporan");
       return;
     }
 
