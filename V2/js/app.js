@@ -6,6 +6,8 @@
    + KELOLA KELOMPOK
    + TES NOTIFIKASI
    + TIUI NOTIFICATION
+   + POSISI AWAL IQRO
+   + POSISI AWAL TILAWATI
    + PENILAIAN IQRO
    + PENILAIAN TILAWATI
 ========================================= */
@@ -184,6 +186,43 @@ window.App = {
         break;
 
       /* =====================================
+         POSISI AWAL IQRO DAN TILAWATI
+      ===================================== */
+
+      case "posisi-iqro":
+      case "posisi-tilawati": {
+        const isAdmin = this.currentUser.role === "admin";
+        const isGuru = this.currentUser.role === "guru";
+
+        if (!isAdmin && !isGuru) {
+          this.showPlaceholder(
+            "Posisi Awal Mengaji",
+            "shield-alert",
+            "Fitur ini hanya dapat diakses oleh Admin dan Guru."
+          );
+          break;
+        }
+
+        if (
+          !window.PosisiMengaji ||
+          typeof window.PosisiMengaji.render !== "function"
+        ) {
+          this.showPlaceholder(
+            "Posisi Awal Mengaji",
+            "book-open",
+            "Modul Posisi Mengaji belum berhasil dimuat. Pastikan posisi-mengaji.js dipanggil sebelum app.js."
+          );
+          break;
+        }
+
+        const materialId =
+          page === "posisi-iqro" ? 1 : 2;
+
+        window.PosisiMengaji.render(materialId);
+        break;
+      }
+
+      /* =====================================
          PENILAIAN IQRO DAN TILAWATI
       ===================================== */
 
@@ -350,6 +389,24 @@ window.App = {
 
           ${isAdmin || isGuru
             ? this.menuCard(
+                "Posisi Awal Iqro",
+                "book-open",
+                "posisi-iqro"
+              )
+            : ""
+          }
+
+          ${isAdmin || isGuru
+            ? this.menuCard(
+                "Posisi Awal Tilawati",
+                "book-open",
+                "posisi-tilawati"
+              )
+            : ""
+          }
+
+          ${isAdmin || isGuru
+            ? this.menuCard(
                 "Penilaian Iqro",
                 "book-open",
                 "penilaian-iqro"
@@ -465,6 +522,14 @@ window.App = {
 
     if (page === "jadwal") {
       this.navigate("jadwal");
+      return;
+    }
+
+    if (
+      page === "posisi-iqro" ||
+      page === "posisi-tilawati"
+    ) {
+      this.navigate(page);
       return;
     }
 
