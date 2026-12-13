@@ -1,4 +1,3 @@
-
 /* =========================================================
    THOLABUL ILMI V2
    MODUL LAPORAN SANTRI
@@ -180,13 +179,13 @@ window.Laporan = {
   renderStars(value) {
     const count = Math.max(
       0,
-      Math.min(5, Number(value) || 0)
+      Math.min(4, Number(value) || 0)
     );
 
     return `
       <span class="tl-report-stars"
-        aria-label="${count} bintang">
-        ${"★".repeat(count)}${"☆".repeat(5 - count)}
+        aria-label="${count} dari 4 bintang">
+        ${"★".repeat(count)}${"☆".repeat(4 - count)}
       </span>
     `;
   },
@@ -456,11 +455,11 @@ window.Laporan = {
       .filter(a => this.getActivityType(a) === type);
 
     return {
-      hadir: rows.filter(a => a.status === "Hadir").length,
-      izin: rows.filter(a => a.status === "Izin").length,
-      sakit: rows.filter(a => a.status === "Sakit").length,
-      alpa: rows.filter(a => a.status === "Alpa").length,
-      libur: rows.filter(a => a.status === "Libur").length,
+      hadir: rows.filter(a => String(a.status).toLowerCase() === "hadir").length,
+      izin: rows.filter(a => String(a.status).toLowerCase() === "izin").length,
+      sakit: rows.filter(a => String(a.status).toLowerCase() === "sakit").length,
+      alpa: rows.filter(a => String(a.status).toLowerCase() === "alpa").length,
+      libur: rows.filter(a => String(a.status).toLowerCase() === "libur").length,
       total: rows.length
     };
   },
@@ -599,7 +598,7 @@ window.Laporan = {
       this.getStudentAttendance(studentId)
         .filter(a =>
           this.getActivityType(a) === type &&
-          a.status === "Hadir" &&
+          String(a.status).toLowerCase() === "hadir" &&
           effectiveDates.includes(a.attendance_date)
         )
         .map(a => a.attendance_date)
@@ -639,16 +638,20 @@ window.Laporan = {
         material: this.getMaterialName(session.material_id),
         level: this.getLevelName(session.level_id),
         position: "Halaman " + (session.page_number ?? "-"),
-        readingStars: session.stars,
-        tajwidStars:
-          session.tajwid_stars ?? null,
-        makhrajStars:
-          session.makhraj_stars ?? null,
+        readingStars: session.fluency_stars ?? session.stars ?? null,
+        tajwidStars: session.tajwid_stars ?? null,
+        makhrajStars: session.makhraj_stars ?? null,
         note: session.general_notes || "-"
       });
     });
 
     this.quranSessions.forEach(session => {
+      const quranNotes = [
+        session.reading_notes ? `Bacaan: ${session.reading_notes}` : "",
+        session.tajwid_notes ? `Tajwid: ${session.tajwid_notes}` : "",
+        session.makhraj_notes ? `Makhraj: ${session.makhraj_notes}` : ""
+      ].filter(Boolean).join("\n");
+
       rows.push({
         student_id: session.student_id,
         date: session.session_date,
@@ -658,10 +661,10 @@ window.Laporan = {
           "Surah " + session.surah_number +
           " (Ayat " + session.start_ayah +
           "–" + session.end_ayah + ")",
-        readingStars: session.reading_stars,
-        tajwidStars: session.tajwid_stars,
-        makhrajStars: session.makhraj_stars,
-        note: session.reading_notes || "-"
+        readingStars: session.reading_stars ?? null,
+        tajwidStars: session.tajwid_stars ?? null,
+        makhrajStars: session.makhraj_stars ?? null,
+        note: quranNotes || "-"
       });
     });
 
@@ -685,25 +688,35 @@ window.Laporan = {
   getStudentScore(studentId) {
     const rows = this.getStudentAssessment(studentId);
 
-    const scoredRows = rows.filter(
-      row => Number(row.readingStars) > 0
+    const scoredRows = rows.filter(row =>
+      [row.readingStars, row.tajwidStars, row.makhrajStars].every(value =>
+        value !== null && value !== undefined &&
+        Number.isFinite(Number(value)) &&
+        Number(value) >= 1 && Number(value) <= 4
+      )
     );
 
-    const totalPoints = scoredRows.reduce(
-      (sum, row) => sum + this.getPoints(row.readingStars),
+    const sessionAverages = scoredRows.map(row =>
+      (
+        Number(row.readingStars) +
+        Number(row.tajwidStars) +
+        Number(row.makhrajStars)
+      ) / 3
+    );
+
+    const totalPoints = sessionAverages.reduce(
+      (sum, average) => sum + (average * 25),
       0
     );
 
-    const averageStars = scoredRows.length
-      ? scoredRows.reduce(
-          (sum, row) => sum + Number(row.readingStars),
-          0
-        ) / scoredRows.length
+    const averageStars = sessionAverages.length
+      ? sessionAverages.reduce((sum, value) => sum + value, 0) /
+        sessionAverages.length
       : 0;
 
     return {
       count: scoredRows.length,
-      totalPoints,
+      totalPoints: Math.round(totalPoints * 100) / 100,
       averageStars,
       averageScore: averageStars
         ? Math.round((averageStars / 4) * 100)
@@ -1207,7 +1220,7 @@ window.Laporan = {
                 <td>${this.renderStars(row.readingStars)}</td>
                 <td>${this.renderStars(row.tajwidStars)}</td>
                 <td>${this.renderStars(row.makhrajStars)}</td>
-                <td>${this.escape(row.note)}</td>
+                <td>${this.escape(row.note).replace(/\n/g, "<br>")}</td>
               </tr>
             `).join("")}
           </tbody>
@@ -1253,9 +1266,10 @@ window.Laporan = {
       </div>
 
       <p class="tl-report-footnote">
-        Peringkat dihitung dari total poin penilaian bacaan
-        dan rata-rata nilai bacaan. Penilaian Tajwid dan Makhraj
-        ditampilkan terpisah agar tidak dihitung dua kali.
+        Poin setiap sesi Mengaji dihitung dari rata-rata tiga aspek:
+        Bacaan, Tajwid, dan Makhraj, kemudian dikalikan 25.
+        Sesi yang belum memiliki nilai lengkap pada ketiga aspek
+        ditampilkan dalam riwayat, tetapi belum masuk perhitungan peringkat.
         Rata-rata kehadiran tidak memengaruhi peringkat.
       </p>
     `;
@@ -1282,7 +1296,7 @@ window.Laporan = {
               ${this.escape(this.getStudentName(row.student_id))}
               — ${this.formatDate(row.date)}
             </strong>
-            <p>${this.escape(row.note)}</p>
+            <p>${this.escape(row.note).replace(/\n/g, "<br>")}</p>
           </div>
         `).join("")}
       </div>
@@ -1712,6 +1726,12 @@ window.Laporan = {
           page-break-after:always;
         }
 
+        body.tl-report-printing .tl-report-section,
+        body.tl-report-printing .tl-report-table-wrap {
+          break-inside:auto;
+          page-break-inside:auto;
+        }
+
         body.tl-report-printing .tl-report-sheet:last-child {
           break-after:auto;
           page-break-after:auto;
@@ -1723,14 +1743,52 @@ window.Laporan = {
           print-color-adjust:exact !important;
         }
 
+        body.tl-report-printing .tl-report-brand h1 {
+          font-size:26pt;
+        }
+
+        body.tl-report-printing .tl-report-brand p {
+          font-size:11pt;
+        }
+
+        body.tl-report-printing .tl-report-header-info {
+          font-size:11pt;
+        }
+
+        body.tl-report-printing .tl-report-title {
+          font-size:16pt;
+          margin:17pt 0 10pt;
+        }
+
         body.tl-report-printing .tl-report-table {
+          width:100%;
           min-width:0;
-          font-size:8px;
+          font-size:12pt;
+          table-layout:auto;
         }
 
         body.tl-report-printing .tl-report-table th,
         body.tl-report-printing .tl-report-table td {
-          padding:5px;
+          padding:9pt 7pt;
+          line-height:1.5;
+          overflow-wrap:anywhere;
+        }
+
+        body.tl-report-printing .tl-report-stars {
+          font-size:14pt;
+        }
+
+        body.tl-report-printing .tl-report-status {
+          font-size:11pt;
+        }
+
+        body.tl-report-printing .tl-report-empty,
+        body.tl-report-printing .tl-report-note,
+        body.tl-report-printing .tl-report-footnote,
+        body.tl-report-printing .tl-report-evaluation-item,
+        body.tl-report-printing .tl-report-signature {
+          font-size:11pt;
+          line-height:1.6;
         }
 
         body.tl-report-printing .tl-report-table-wrap {
@@ -1753,5 +1811,4 @@ window.Laporan = {
 
     document.head.appendChild(style);
   }
-
 };
