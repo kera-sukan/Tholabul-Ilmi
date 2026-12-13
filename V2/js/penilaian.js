@@ -3,9 +3,16 @@
    THOLABUL ILMI V2
    MODUL PENILAIAN IQRO & TILAWATI
 
-   Material:
-   1 = Iqro
-   2 = Tilawati
+   Penilaian:
+   - Kelancaran
+   - Makhraj
+   - Tajwid
+
+   Aturan:
+   - Kelancaran 1-2: ulang halaman
+   - Kelancaran 3-4: lanjut halaman
+   - Makhraj dan Tajwid tidak menentukan
+     kenaikan halaman.
 
    Database:
    - get_reading_assessment_students()
@@ -26,6 +33,12 @@ window.Penilaian = {
   loading: false,
   saving: false,
   historyLoading: false,
+
+  draftRatings: {
+    fluency: 0,
+    makhraj: 0,
+    tajwid: 0
+  },
 
   /* =====================================
      HELPER
@@ -92,6 +105,14 @@ window.Penilaian = {
     }
   },
 
+  resetDraftRatings() {
+    this.draftRatings = {
+      fluency: 0,
+      makhraj: 0,
+      tajwid: 0
+    };
+  },
+
   /* =====================================
      MAIN RENDER
   ===================================== */
@@ -133,6 +154,7 @@ window.Penilaian = {
     this.loading = true;
     this.saving = false;
 
+    this.resetDraftRatings();
     this.renderLoading();
 
     await this.loadStudents();
@@ -322,10 +344,7 @@ window.Penilaian = {
             border-radius:13px;
             background:white;
           ">
-            <div style="
-              color:#8491a7;
-              font-size:11px;
-            ">
+            <div style="color:#8491a7;font-size:11px;">
               Total Santri
             </div>
 
@@ -345,10 +364,7 @@ window.Penilaian = {
             border-radius:13px;
             background:white;
           ">
-            <div style="
-              color:#8491a7;
-              font-size:11px;
-            ">
+            <div style="color:#8491a7;font-size:11px;">
               Siap Dinilai
             </div>
 
@@ -421,8 +437,22 @@ window.Penilaian = {
     if (select) {
       select.addEventListener("change", event => {
         this.selectedStudentId = event.target.value || null;
+        this.resetDraftRatings();
         this.renderStudentWorkspace();
       });
+
+      if (this.selectedStudentId) {
+        const selectedExists = this.students.some(
+          student =>
+            String(student.student_id) ===
+            String(this.selectedStudentId)
+        );
+
+        if (selectedExists) {
+          select.value = String(this.selectedStudentId);
+          this.renderStudentWorkspace();
+        }
+      }
     }
 
     this.refreshIcons();
@@ -438,6 +468,100 @@ window.Penilaian = {
         String(student.student_id) ===
         String(this.selectedStudentId)
     ) || null;
+  },
+
+  /* =====================================
+     STAR CONTROL
+  ===================================== */
+
+  renderStarButtons(aspect, label) {
+    const selected = Number(
+      this.draftRatings[aspect] || 0
+    );
+
+    return `
+      <div
+        class="assessment-rating-row"
+        data-rating-row="${aspect}"
+        style="
+          display:flex;
+          align-items:center;
+          justify-content:space-between;
+          gap:12px;
+          min-height:42px;
+        ">
+
+        <strong style="
+          color:#53627a;
+          font-size:12px;
+          font-weight:700;
+        ">
+          ${label}
+        </strong>
+
+        <div style="
+          display:flex;
+          align-items:center;
+          gap:5px;
+          flex-shrink:0;
+        ">
+
+          ${[1, 2, 3, 4].map(value => `
+            <button
+              type="button"
+              class="assessment-star-button"
+              data-rating-aspect="${aspect}"
+              data-rating-value="${value}"
+              aria-label="${label} ${value} bintang"
+              aria-pressed="${selected === value}"
+              style="
+                width:35px;
+                height:40px;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                padding:0;
+                border:0;
+                background:transparent;
+                font-size:27px;
+                line-height:1;
+                color:${value <= selected ? "#F5A623" : "#D5DCE6"};
+                cursor:pointer;
+                -webkit-tap-highlight-color:transparent;
+              ">
+              ★
+            </button>
+          `).join("")}
+
+        </div>
+      </div>
+    `;
+  },
+
+  updateStarRow(aspect) {
+    const row = document.querySelector(
+      `[data-rating-row="${aspect}"]`
+    );
+
+    if (!row) return;
+
+    const labels = {
+      fluency: "Kelancaran",
+      makhraj: "Makhraj",
+      tajwid: "Tajwid"
+    };
+
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = this.renderStarButtons(
+      aspect,
+      labels[aspect]
+    );
+
+    const newRow = wrapper.firstElementChild;
+
+    if (newRow) {
+      row.replaceWith(newRow);
+    }
   },
 
   /* =====================================
@@ -683,48 +807,17 @@ window.Penilaian = {
             Hasil Penilaian
           </h4>
 
-          <label for="assessment-stars"
-            style="
-              display:block;
-              margin-bottom:8px;
-              color:#53627a;
-              font-size:11px;
-              font-weight:700;
-            ">
-            Bintang
-          </label>
-
-          <select
-            id="assessment-stars"
-            required
-            style="
-              width:100%;
-              min-height:45px;
-              padding:11px;
-              border:1px solid #dfe5ed;
-              border-radius:10px;
-              background:white;
-              font-family:inherit;
-              font-size:13px;
-            ">
-
-            <option value="">Pilih hasil penilaian</option>
-            <option value="1">★ 1 Bintang - Perlu Mengulang</option>
-            <option value="2">★★ 2 Bintang - Perlu Mengulang</option>
-            <option value="3">★★★ 3 Bintang - Baik</option>
-            <option value="4">★★★★ 4 Bintang - Sangat Baik</option>
-
-          </select>
-
-          <p style="
-            margin:7px 0 0;
-            color:#8995a8;
-            font-size:10px;
-            line-height:1.6;
+          <div id="assessment-rating-controls" style="
+            display:flex;
+            flex-direction:column;
+            gap:5px;
           ">
-            Nilai 1–2 bintang mengulang halaman.
-            Nilai 3–4 bintang melanjutkan halaman.
-          </p>
+
+            ${this.renderStarButtons("fluency", "Kelancaran")}
+            ${this.renderStarButtons("makhraj", "Makhraj")}
+            ${this.renderStarButtons("tajwid", "Tajwid")}
+
+          </div>
 
         </div>
 
@@ -895,6 +988,28 @@ window.Penilaian = {
 
     if (!form) return;
 
+    // Klik bintang langsung mengubah nilai.
+    form.addEventListener("click", event => {
+      const button = event.target.closest(
+        "[data-rating-aspect][data-rating-value]"
+      );
+
+      if (!button || this.saving) return;
+
+      const aspect = button.dataset.ratingAspect;
+      const value = Number(button.dataset.ratingValue);
+
+      if (
+        !["fluency", "makhraj", "tajwid"].includes(aspect) ||
+        ![1, 2, 3, 4].includes(value)
+      ) {
+        return;
+      }
+
+      this.draftRatings[aspect] = value;
+      this.updateStarRow(aspect);
+    });
+
     form.addEventListener("submit", event => {
       event.preventDefault();
       this.saveAssessment(student);
@@ -948,8 +1063,16 @@ window.Penilaian = {
       return;
     }
 
-    const stars = Number(
-      document.getElementById("assessment-stars")?.value
+    const fluencyStars = Number(
+      this.draftRatings.fluency
+    );
+
+    const makhrajStars = Number(
+      this.draftRatings.makhraj
+    );
+
+    const tajwidStars = Number(
+      this.draftRatings.tajwid
     );
 
     const sessionDate =
@@ -964,11 +1087,15 @@ window.Penilaian = {
     const generalNotes =
       document.getElementById("assessment-notes")?.value.trim() || null;
 
-    if (![1, 2, 3, 4].includes(stars)) {
+    if (
+      ![1, 2, 3, 4].includes(fluencyStars) ||
+      ![1, 2, 3, 4].includes(makhrajStars) ||
+      ![1, 2, 3, 4].includes(tajwidStars)
+    ) {
       this.showNotice(
-        "Silakan pilih hasil penilaian 1 sampai 4 bintang.",
+        "Silakan tentukan bintang untuk Kelancaran, Makhraj, dan Tajwid.",
         {
-          title: "Penilaian Belum Dipilih",
+          title: "Penilaian Belum Lengkap",
           type: "warning"
         }
       );
@@ -1016,13 +1143,20 @@ window.Penilaian = {
       const payload = {
         student_id: student.student_id,
 
-        // Identitas guru/admin yang benar-benar login.
+        // Identitas akun yang benar-benar login.
         teacher_id: user.id,
 
         material_id: this.materialId,
         level_id: student.level_id,
         page_number: student.current_page,
-        stars: stars,
+
+        // Kolom lama mengikuti Kelancaran.
+        stars: fluencyStars,
+
+        // Tiga aspek penilaian.
+        fluency_stars: fluencyStars,
+        makhraj_stars: makhrajStars,
+        tajwid_stars: tajwidStars,
 
         tajwid_notes: tajwidNotes,
         makhraj_notes: makhrajNotes,
@@ -1038,36 +1172,20 @@ window.Penilaian = {
       if (error) throw error;
 
       this.showNotice(
-        "Penilaian berhasil disimpan. Posisi belajar akan diperbarui oleh sistem.",
+        fluencyStars >= 3
+          ? "Penilaian berhasil disimpan. Kelancaran memenuhi syarat untuk maju halaman."
+          : "Penilaian berhasil disimpan. Santri perlu mengulang halaman.",
         {
           title: "Penilaian Berhasil",
           type: "success"
         }
       );
 
-      // Muat ulang posisi terbaru dari database.
-      await this.loadStudents();
-
       // Pertahankan santri yang sedang dibuka.
-      const updatedStudent = this.students.find(
-        item =>
-          String(item.student_id) ===
-          String(student.student_id)
-      );
+      this.selectedStudentId = student.student_id;
 
-      if (updatedStudent) {
-        this.selectedStudentId = updatedStudent.student_id;
-        this.renderPage();
-
-        const select = document.getElementById(
-          "assessment-student"
-        );
-
-        if (select) {
-          select.value = String(updatedStudent.student_id);
-          this.renderStudentWorkspace();
-        }
-      }
+      // Muat posisi terbaru dari database.
+      await this.loadStudents();
 
     } catch (error) {
       console.error(
@@ -1128,6 +1246,9 @@ window.Penilaian = {
           id,
           page_number,
           stars,
+          fluency_stars,
+          makhraj_stars,
+          tajwid_stars,
           tajwid_notes,
           makhraj_notes,
           general_notes,
@@ -1182,6 +1303,34 @@ window.Penilaian = {
   },
 
   /* =====================================
+     HISTORY STAR DISPLAY
+  ===================================== */
+
+  renderHistoryStars(value) {
+    const stars = Number(value || 0);
+
+    if (stars < 1 || stars > 4) {
+      return `
+        <span style="color:#8995a8;font-size:12px;">-</span>
+      `;
+    }
+
+    return `
+      <span style="
+        color:#F5A623;
+        font-size:15px;
+        letter-spacing:1px;
+        white-space:nowrap;
+      ">
+        ${"★".repeat(stars)}
+        <span style="color:#D5DCE6;">
+          ${"★".repeat(4 - stars)}
+        </span>
+      </span>
+    `;
+  },
+
+  /* =====================================
      RENDER HISTORY
   ===================================== */
 
@@ -1215,91 +1364,128 @@ window.Penilaian = {
         gap:10px;
       ">
 
-        ${history.map(item => `
-          <article style="
-            padding:14px;
-            border:1px solid #e8edf5;
-            border-radius:12px;
-            background:white;
-          ">
+        ${history.map(item => {
+          const fluency =
+            item.fluency_stars ?? item.stars;
 
-            <div style="
-              display:flex;
-              justify-content:space-between;
-              align-items:center;
-              gap:10px;
+          return `
+            <article style="
+              padding:14px;
+              border:1px solid #e8edf5;
+              border-radius:12px;
+              background:white;
             ">
 
-              <strong style="
-                color:#263650;
-                font-size:12px;
+              <div style="
+                display:flex;
+                justify-content:space-between;
+                align-items:center;
+                gap:10px;
               ">
-                Halaman ${item.page_number}
-              </strong>
 
-              <span style="
-                color:#d69b24;
-                font-size:13px;
-                letter-spacing:1px;
-              ">
-                ${"★".repeat(Number(item.stars))}
-                <span style="color:#dfe3eb;">
-                  ${"★".repeat(4 - Number(item.stars))}
+                <strong style="
+                  color:#263650;
+                  font-size:12px;
+                ">
+                  Halaman ${item.page_number}
+                </strong>
+
+                <span style="
+                  color:#8995a8;
+                  font-size:10px;
+                ">
+                  ${this.formatDate(item.session_date)}
                 </span>
-              </span>
 
-            </div>
-
-            <p style="
-              margin:7px 0 0;
-              color:#8995a8;
-              font-size:10px;
-            ">
-              ${this.formatDate(item.session_date)}
-            </p>
-
-            ${item.tajwid_notes ? `
-              <div style="
-                margin-top:10px;
-                color:#53627a;
-                font-size:11px;
-                line-height:1.6;
-              ">
-                <strong>Tajwid:</strong>
-                ${this.escapeHTML(item.tajwid_notes)}
               </div>
-            ` : ""}
 
-            ${item.makhraj_notes ? `
               <div style="
-                margin-top:6px;
-                color:#53627a;
-                font-size:11px;
-                line-height:1.6;
+                display:flex;
+                flex-direction:column;
+                gap:5px;
+                margin-top:12px;
               ">
-                <strong>Makhraj:</strong>
-                ${this.escapeHTML(item.makhraj_notes)}
-              </div>
-            ` : ""}
 
-            ${item.general_notes ? `
-              <div style="
-                margin-top:6px;
-                color:#53627a;
-                font-size:11px;
-                line-height:1.6;
-              ">
-                <strong>Catatan:</strong>
-                ${this.escapeHTML(item.general_notes)}
-              </div>
-            ` : ""}
+                <div style="
+                  display:flex;
+                  align-items:center;
+                  justify-content:space-between;
+                  gap:10px;
+                ">
+                  <span style="font-size:11px;color:#53627a;">
+                    Kelancaran
+                  </span>
+                  ${this.renderHistoryStars(fluency)}
+                </div>
 
-          </article>
-        `).join("")}
+                <div style="
+                  display:flex;
+                  align-items:center;
+                  justify-content:space-between;
+                  gap:10px;
+                ">
+                  <span style="font-size:11px;color:#53627a;">
+                    Makhraj
+                  </span>
+                  ${this.renderHistoryStars(item.makhraj_stars)}
+                </div>
+
+                <div style="
+                  display:flex;
+                  align-items:center;
+                  justify-content:space-between;
+                  gap:10px;
+                ">
+                  <span style="font-size:11px;color:#53627a;">
+                    Tajwid
+                  </span>
+                  ${this.renderHistoryStars(item.tajwid_stars)}
+                </div>
+
+              </div>
+
+              ${item.tajwid_notes ? `
+                <div style="
+                  margin-top:10px;
+                  color:#53627a;
+                  font-size:11px;
+                  line-height:1.6;
+                ">
+                  <strong>Catatan Tajwid:</strong>
+                  ${this.escapeHTML(item.tajwid_notes)}
+                </div>
+              ` : ""}
+
+              ${item.makhraj_notes ? `
+                <div style="
+                  margin-top:6px;
+                  color:#53627a;
+                  font-size:11px;
+                  line-height:1.6;
+                ">
+                  <strong>Catatan Makhraj:</strong>
+                  ${this.escapeHTML(item.makhraj_notes)}
+                </div>
+              ` : ""}
+
+              ${item.general_notes ? `
+                <div style="
+                  margin-top:6px;
+                  color:#53627a;
+                  font-size:11px;
+                  line-height:1.6;
+                ">
+                  <strong>Catatan:</strong>
+                  ${this.escapeHTML(item.general_notes)}
+                </div>
+              ` : ""}
+
+            </article>
+          `;
+        }).join("")}
 
       </div>
     `;
-
   }
 
 };
