@@ -638,9 +638,13 @@ window.Laporan = {
         material: this.getMaterialName(session.material_id),
         level: this.getLevelName(session.level_id),
         position: "Halaman " + (session.page_number ?? "-"),
+
+        // Kelancaran adalah nilai Bacaan. stars merupakan kolom lama.
         readingStars: session.fluency_stars ?? session.stars ?? null,
+
         tajwidStars: session.tajwid_stars ?? null,
         makhrajStars: session.makhraj_stars ?? null,
+
         note: session.general_notes || "-"
       });
     });
@@ -661,9 +665,11 @@ window.Laporan = {
           "Surah " + session.surah_number +
           " (Ayat " + session.start_ayah +
           "–" + session.end_ayah + ")",
+
         readingStars: session.reading_stars ?? null,
         tajwidStars: session.tajwid_stars ?? null,
         makhrajStars: session.makhraj_stars ?? null,
+
         note: quranNotes || "-"
       });
     });
@@ -688,6 +694,9 @@ window.Laporan = {
   getStudentScore(studentId) {
     const rows = this.getStudentAssessment(studentId);
 
+    // Satu sesi baru dihitung jika ketiga aspek tersedia.
+    // Nilai stars dan fluency_stars adalah data Bacaan yang sama,
+    // bukan dua aspek yang boleh dijumlahkan terpisah.
     const scoredRows = rows.filter(row =>
       [row.readingStars, row.tajwidStars, row.makhrajStars].every(value =>
         value !== null && value !== undefined &&
@@ -1726,12 +1735,6 @@ window.Laporan = {
           page-break-after:always;
         }
 
-        body.tl-report-printing .tl-report-section,
-        body.tl-report-printing .tl-report-table-wrap {
-          break-inside:auto;
-          page-break-inside:auto;
-        }
-
         body.tl-report-printing .tl-report-sheet:last-child {
           break-after:auto;
           page-break-after:auto;
@@ -1743,52 +1746,15 @@ window.Laporan = {
           print-color-adjust:exact !important;
         }
 
-        body.tl-report-printing .tl-report-brand h1 {
-          font-size:26pt;
-        }
-
-        body.tl-report-printing .tl-report-brand p {
-          font-size:11pt;
-        }
-
-        body.tl-report-printing .tl-report-header-info {
-          font-size:11pt;
-        }
-
-        body.tl-report-printing .tl-report-title {
-          font-size:16pt;
-          margin:17pt 0 10pt;
-        }
-
         body.tl-report-printing .tl-report-table {
-          width:100%;
           min-width:0;
-          font-size:12pt;
-          table-layout:auto;
+          font-size:10px;
         }
 
         body.tl-report-printing .tl-report-table th,
         body.tl-report-printing .tl-report-table td {
-          padding:9pt 7pt;
+          padding:7px 8px;
           line-height:1.5;
-          overflow-wrap:anywhere;
-        }
-
-        body.tl-report-printing .tl-report-stars {
-          font-size:14pt;
-        }
-
-        body.tl-report-printing .tl-report-status {
-          font-size:11pt;
-        }
-
-        body.tl-report-printing .tl-report-empty,
-        body.tl-report-printing .tl-report-note,
-        body.tl-report-printing .tl-report-footnote,
-        body.tl-report-printing .tl-report-evaluation-item,
-        body.tl-report-printing .tl-report-signature {
-          font-size:11pt;
-          line-height:1.6;
         }
 
         body.tl-report-printing .tl-report-table-wrap {
@@ -1811,4 +1777,5 @@ window.Laporan = {
 
     document.head.appendChild(style);
   }
+
 };
