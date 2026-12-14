@@ -1502,16 +1502,16 @@ window.Laporan = {
         width:100%;
         min-width:650px;
         border-collapse:collapse;
-        font-size:10px;
+        font-size:13px;
       }
 
       .tl-report-table th,
       .tl-report-table td {
-        padding:8px 7px;
+        padding:10px 9px;
         border:1px solid #d9dee6;
         text-align:left;
         vertical-align:top;
-        line-height:1.45;
+        line-height:1.5;
       }
 
       .tl-report-table th {
@@ -1748,12 +1748,12 @@ window.Laporan = {
 
         body.tl-report-printing .tl-report-table {
           min-width:0;
-          font-size:10px;
+          font-size:13px;
         }
 
         body.tl-report-printing .tl-report-table th,
         body.tl-report-printing .tl-report-table td {
-          padding:7px 8px;
+          padding:9px 10px;
           line-height:1.5;
         }
 
