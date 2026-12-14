@@ -1,11 +1,19 @@
+
 /* =========================================================
    THOLABUL ILMI V2
    MODUL LAPORAN SANTRI
    ---------------------------------------------------------
    Halaman 1 : Laporan Kehadiran
    Halaman 2 : Laporan Nilai & Evaluasi
-   Fitur     : Filter tanggal, filter santri, cetak PDF
-   Akses     : Admin, Guru, Wali (mengikuti RLS Supabase)
+
+   Fitur:
+   - Filter tanggal
+   - Filter santri
+   - Download PDF gabungan
+   - Download PDF terpisah untuk semua santri
+   - Nama file: Laporan_Nama Anak_DD-MM-YYYY.pdf
+
+   Akses: Admin, Guru, Wali (mengikuti RLS Supabase)
 ========================================================= */
 
 window.Laporan = {
@@ -498,8 +506,8 @@ window.Laporan = {
     ].sort()[0];
 
     if (
-      !schedule.day_of_week &&
-      Number(schedule.day_of_week) !== 0
+      schedule.day_of_week === null ||
+      schedule.day_of_week === undefined
     ) {
       return dates;
     }
@@ -640,9 +648,7 @@ window.Laporan = {
         level: this.getLevelName(session.level_id),
         position: "Halaman " + (session.page_number ?? "-"),
 
-        // Kelancaran adalah nilai Bacaan. stars merupakan kolom lama.
         readingStars: session.fluency_stars ?? session.stars ?? null,
-
         tajwidStars: session.tajwid_stars ?? null,
         makhrajStars: session.makhraj_stars ?? null,
 
@@ -695,9 +701,6 @@ window.Laporan = {
   getStudentScore(studentId) {
     const rows = this.getStudentAssessment(studentId);
 
-    // Satu sesi baru dihitung jika ketiga aspek tersedia.
-    // Nilai stars dan fluency_stars adalah data Bacaan yang sama,
-    // bukan dua aspek yang boleh dijumlahkan terpisah.
     const scoredRows = rows.filter(row =>
       [row.readingStars, row.tajwidStars, row.makhrajStars].every(value =>
         value !== null && value !== undefined &&
@@ -757,7 +760,6 @@ window.Laporan = {
     if (!container) return;
 
     const students = this.selectedStudents();
-
     const studentIds = students.map(s => s.id);
 
     const assessmentRows = this.getAllAssessmentRows()
@@ -774,12 +776,23 @@ window.Laporan = {
             <p>Rekap kehadiran dan perkembangan santri.</p>
           </div>
 
-<button type="button"
-  class="tl-report-print-button"
-  onclick="Laporan.printPDF()">
-  <i data-lucide="download"></i>
-  Download PDF
-</button>
+          <div class="tl-report-toolbar-actions">
+
+            <button type="button"
+              class="tl-report-print-button"
+              onclick="Laporan.printPDF()">
+              <i data-lucide="download"></i>
+              Download PDF
+            </button>
+
+            <button type="button"
+              class="tl-report-print-button tl-report-download-all-button"
+              onclick="Laporan.downloadAllPDF()">
+              <i data-lucide="files"></i>
+              Download Semua PDF
+            </button>
+
+          </div>
         </div>
 
         <section class="tl-report-filter">
@@ -1089,7 +1102,12 @@ window.Laporan = {
   // HALAMAN 2 : NILAI DAN EVALUASI
   // =======================================================
 
-  renderAssessmentPage(students, assessmentRows, ranking) {
+  renderAssessmentPage(
+    students,
+    assessmentRows,
+    ranking,
+    individualStudentId = null
+  ) {
     return `
       <div class="tl-report-section">
 
@@ -1119,7 +1137,7 @@ window.Laporan = {
           C. Peringkat Berdasarkan Penilaian Mengaji
         </h3>
 
-        ${this.renderRanking(ranking)}
+        ${this.renderRanking(ranking, individualStudentId)}
 
         <h3 class="tl-report-title purple">
           D. Catatan Evaluasi Pengajar
@@ -1239,7 +1257,50 @@ window.Laporan = {
     `;
   },
 
-  renderRanking(rows) {
+  renderRanking(rows, individualStudentId = null) {
+    if (individualStudentId) {
+      const allRanking = this.getRanking(this.students);
+
+      const position = allRanking.findIndex(
+        item => item.student.id === individualStudentId
+      );
+
+      const item = allRanking[position];
+
+      if (!item) {
+        return `
+          <div class="tl-report-empty">
+            Belum ada data penilaian lengkap untuk peringkat santri ini.
+          </div>
+        `;
+      }
+
+      return `
+        <div class="tl-report-table-wrap">
+          <table class="tl-report-table">
+            <thead class="gold">
+              <tr>
+                <th>Peringkat</th>
+                <th>ID Santri</th>
+                <th>Nama Santri</th>
+                <th>Total Poin</th>
+                <th>Rata-rata Nilai</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>${position + 1}</strong></td>
+                <td>${this.escape(item.student.student_number)}</td>
+                <td>${this.escape(item.student.full_name)}</td>
+                <td>${item.totalPoints}</td>
+                <td>${item.averageScore}%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
     if (!rows.length) {
       return `
         <div class="tl-report-empty">
@@ -1314,9 +1375,8 @@ window.Laporan = {
   },
 
   // =======================================================
-  // CETAK / SIMPAN PDF
+  // LIBRARY PDF
   // =======================================================
-
 
   async loadPdfLibraries() {
     const loadScript = (id, src, check) => {
@@ -1325,13 +1385,33 @@ window.Laporan = {
       return new Promise((resolve, reject) => {
         let script = document.getElementById(id);
 
-        if (!script) {
-          script = document.createElement("script");
-          script.id = id;
-          script.src = src;
-          script.async = true;
-          document.head.appendChild(script);
+        if (script) {
+          script.addEventListener("load", () => {
+            if (check()) {
+              resolve();
+            } else {
+              reject(new Error("Library PDF gagal dimuat."));
+            }
+          }, { once: true });
+
+          script.addEventListener("error", () => {
+            reject(new Error(
+              "Tidak dapat memuat library PDF. Periksa koneksi internet."
+            ));
+          }, { once: true });
+
+          // Jika script sebelumnya sudah selesai dimuat.
+          setTimeout(() => {
+            if (check()) resolve();
+          }, 100);
+
+          return;
         }
+
+        script = document.createElement("script");
+        script.id = id;
+        script.src = src;
+        script.async = true;
 
         script.addEventListener("load", () => {
           if (check()) {
@@ -1342,8 +1422,12 @@ window.Laporan = {
         }, { once: true });
 
         script.addEventListener("error", () => {
-          reject(new Error("Tidak dapat memuat library PDF. Periksa koneksi internet."));
+          reject(new Error(
+            "Tidak dapat memuat library PDF. Periksa koneksi internet."
+          ));
         }, { once: true });
+
+        document.head.appendChild(script);
       });
     };
 
@@ -1360,157 +1444,148 @@ window.Laporan = {
     );
   },
 
-  async printPDF() {
-    if (this.exporting) return;
+  // =======================================================
+  // TANGGAL DAN NAMA FILE
+  // =======================================================
 
-    const area = document.getElementById("tl-report-print-area");
+  downloadDate() {
+    const date = new Date();
 
-    if (!area) {
-      this.notify("Laporan belum tersedia.");
-      return;
-    }
+    return [
+      String(date.getDate()).padStart(2, "0"),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      date.getFullYear()
+    ].join("-");
+  },
 
-    const sheets = Array.from(
-      area.querySelectorAll(".tl-report-sheet")
-    );
+  safeFilename(value) {
+    return String(value || "Santri")
+      .replace(/[\\/:*?"<>|]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  },
 
-    if (!sheets.length) {
-      this.notify("Halaman laporan tidak ditemukan.");
-      return;
-    }
+  // =======================================================
+  // MEMBUAT PDF DARI BEBERAPA HALAMAN
+  // =======================================================
 
-    this.exporting = true;
+  async createPdfFromSheets(sheets, filename) {
+    const { jsPDF } = window.jspdf;
 
-    const button = document.querySelector(".tl-report-print-button");
-    const originalButtonHTML = button?.innerHTML;
+    const pdf = new jsPDF({
+      orientation: "landscape",
+      unit: "mm",
+      format: "a4",
+      compress: true
+    });
 
-    if (button) {
-      button.disabled = true;
-      button.innerHTML = "Menyiapkan PDF...";
-      button.style.opacity = "0.7";
-    }
+    const exportRoot = document.createElement("div");
 
-    let exportRoot = null;
+    exportRoot.className = "tl-report-export-root";
+
+    Object.assign(exportRoot.style, {
+      position: "fixed",
+      left: "-100000px",
+      top: "0",
+      width: "277mm",
+      padding: "0",
+      margin: "0",
+      background: "#ffffff",
+      color: "#26344b",
+      fontFamily: "Arial, sans-serif",
+      boxSizing: "border-box"
+    });
+
+    const exportStyle = document.createElement("style");
+
+    exportStyle.textContent = `
+      .tl-report-export-root .tl-report-sheet {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        background: #fff;
+        box-sizing: border-box;
+      }
+
+      .tl-report-export-root .tl-report-header {
+        padding: 15px 18px;
+        margin-bottom: 14px;
+      }
+
+      .tl-report-export-root .tl-report-brand h1 {
+        font-size: 24px;
+      }
+
+      .tl-report-export-root .tl-report-brand p {
+        font-size: 12px;
+      }
+
+      .tl-report-export-root .tl-report-header-info {
+        font-size: 12px;
+      }
+
+      .tl-report-export-root .tl-report-title {
+        font-size: 16px;
+        margin: 15px 0 9px;
+      }
+
+      .tl-report-export-root .tl-report-table-wrap {
+        overflow: visible;
+        width: 100%;
+        margin-bottom: 12px;
+      }
+
+      .tl-report-export-root .tl-report-table {
+        width: 100%;
+        min-width: 0;
+        font-size: 14px;
+        border-collapse: collapse;
+      }
+
+      .tl-report-export-root .tl-report-table th,
+      .tl-report-export-root .tl-report-table td {
+        padding: 8px 8px;
+        line-height: 1.4;
+      }
+
+      .tl-report-export-root .tl-report-stars {
+        font-size: 14px;
+      }
+
+      .tl-report-export-root .tl-report-status {
+        font-size: 11px;
+        padding: 3px 6px;
+      }
+
+      .tl-report-export-root .tl-report-empty,
+      .tl-report-export-root .tl-report-note,
+      .tl-report-export-root .tl-report-footnote {
+        font-size: 12px;
+        line-height: 1.6;
+      }
+
+      .tl-report-export-root .tl-report-evaluation-item {
+        font-size: 12px;
+      }
+
+      .tl-report-export-root .tl-report-signature {
+        font-size: 12px;
+      }
+
+      .tl-report-export-root .tl-report-table tr {
+        break-inside: avoid;
+      }
+    `;
+
+    exportRoot.appendChild(exportStyle);
+
+    sheets.forEach(sheet => {
+      exportRoot.appendChild(sheet.cloneNode(true));
+    });
+
+    document.body.appendChild(exportRoot);
 
     try {
-      await this.loadPdfLibraries();
-
-      const { jsPDF } = window.jspdf;
-
-      const pdf = new jsPDF({
-        orientation: "landscape",
-        unit: "mm",
-        format: "a4",
-        compress: true
-      });
-
-      // Area sementara khusus untuk ekspor PDF.
-      exportRoot = document.createElement("div");
-      exportRoot.className = "tl-report-export-root";
-
-      Object.assign(exportRoot.style, {
-        position: "fixed",
-        left: "-100000px",
-        top: "0",
-        width: "277mm",
-        padding: "0",
-        margin: "0",
-        background: "#ffffff",
-        color: "#26344b",
-        fontFamily: "Arial, sans-serif",
-        boxSizing: "border-box"
-      });
-
-      const exportStyle = document.createElement("style");
-
-      exportStyle.textContent = `
-        .tl-report-export-root .tl-report-sheet {
-          width: 100%;
-          margin: 0;
-          padding: 0;
-          background: #fff;
-          box-sizing: border-box;
-        }
-
-        .tl-report-export-root .tl-report-header {
-          padding: 15px 18px;
-          margin-bottom: 14px;
-        }
-
-        .tl-report-export-root .tl-report-brand h1 {
-          font-size: 24px;
-        }
-
-        .tl-report-export-root .tl-report-brand p {
-          font-size: 12px;
-        }
-
-        .tl-report-export-root .tl-report-header-info {
-          font-size: 12px;
-        }
-
-        .tl-report-export-root .tl-report-title {
-          font-size: 16px;
-          margin: 15px 0 9px;
-        }
-
-        .tl-report-export-root .tl-report-table-wrap {
-          overflow: visible;
-          width: 100%;
-          margin-bottom: 12px;
-        }
-
-        .tl-report-export-root .tl-report-table {
-          width: 100%;
-          min-width: 0;
-          font-size: 14px;
-          border-collapse: collapse;
-        }
-
-        .tl-report-export-root .tl-report-table th,
-        .tl-report-export-root .tl-report-table td {
-          padding: 8px 8px;
-          line-height: 1.4;
-        }
-
-        .tl-report-export-root .tl-report-stars {
-          font-size: 14px;
-        }
-
-        .tl-report-export-root .tl-report-status {
-          font-size: 11px;
-          padding: 3px 6px;
-        }
-
-        .tl-report-export-root .tl-report-empty,
-        .tl-report-export-root .tl-report-note,
-        .tl-report-export-root .tl-report-footnote {
-          font-size: 12px;
-          line-height: 1.6;
-        }
-
-        .tl-report-export-root .tl-report-evaluation-item {
-          font-size: 12px;
-        }
-
-        .tl-report-export-root .tl-report-signature {
-          font-size: 12px;
-        }
-
-        .tl-report-export-root .tl-report-table tr {
-          break-inside: avoid;
-        }
-      `;
-
-      exportRoot.appendChild(exportStyle);
-
-      // Salin setiap halaman agar tampilan aplikasi asli tidak berubah.
-      sheets.forEach(sheet => {
-        exportRoot.appendChild(sheet.cloneNode(true));
-      });
-
-      document.body.appendChild(exportRoot);
-
       const exportSheets = Array.from(
         exportRoot.querySelectorAll(".tl-report-sheet")
       );
@@ -1523,11 +1598,6 @@ window.Laporan = {
       const availableHeight = pageHeight - margin * 2;
 
       for (let index = 0; index < exportSheets.length; index++) {
-        if (button) {
-          button.innerHTML =
-            `Membuat PDF ${index + 1}/${exportSheets.length}...`;
-        }
-
         const canvas = await window.html2canvas(
           exportSheets[index],
           {
@@ -1542,7 +1612,6 @@ window.Laporan = {
 
         const imageData = canvas.toDataURL("image/jpeg", 0.96);
 
-        // Setiap lembar laporan menjadi satu halaman A4 landscape.
         const ratio = Math.min(
           availableWidth / canvas.width,
           availableHeight / canvas.height
@@ -1570,13 +1639,60 @@ window.Laporan = {
         );
       }
 
+      pdf.save(filename);
+
+    } finally {
+      exportRoot.remove();
+    }
+  },
+
+  // =======================================================
+  // DOWNLOAD PDF GABUNGAN
+  // =======================================================
+
+  async printPDF() {
+    if (this.exporting) return;
+
+    const area = document.getElementById("tl-report-print-area");
+
+    if (!area) {
+      this.notify("Laporan belum tersedia.");
+      return;
+    }
+
+    const sheets = Array.from(
+      area.querySelectorAll(".tl-report-sheet")
+    );
+
+    if (!sheets.length) {
+      this.notify("Halaman laporan tidak ditemukan.");
+      return;
+    }
+
+    this.exporting = true;
+
+    const button = document.querySelector(
+      ".tl-report-print-button:not(.tl-report-download-all-button)"
+    );
+
+    const originalButtonHTML = button?.innerHTML;
+
+    if (button) {
+      button.disabled = true;
+      button.innerHTML = "Menyiapkan PDF...";
+      button.style.opacity = "0.7";
+    }
+
+    try {
+      await this.loadPdfLibraries();
+
       const start = this.filters.startDate || this.today();
       const end = this.filters.endDate || this.today();
 
       const filename =
         `Laporan-Tholabul-Ilmi-${start}-${end}.pdf`;
 
-      pdf.save(filename);
+      await this.createPdfFromSheets(sheets, filename);
 
       this.notify("PDF berhasil dibuat dan diunduh.");
 
@@ -1584,19 +1700,151 @@ window.Laporan = {
       console.error("Ekspor PDF:", error);
 
       this.notify(
-        "Gagal membuat PDF: " + (error.message || "Terjadi kesalahan.")
+        "Gagal membuat PDF: " +
+        (error.message || "Terjadi kesalahan.")
       );
 
     } finally {
-      if (exportRoot) {
-        exportRoot.remove();
-      }
-
       this.exporting = false;
 
       if (button) {
         button.disabled = false;
         button.innerHTML = originalButtonHTML || "Download PDF";
+        button.style.opacity = "";
+      }
+
+      if (window.lucide?.createIcons) {
+        window.lucide.createIcons();
+      }
+    }
+  },
+
+  // =======================================================
+  // DOWNLOAD SEMUA PDF TERPISAH PER SANTRI
+  // =======================================================
+
+  async downloadAllPDF() {
+    if (this.exporting) return;
+
+    // Semua santri yang dapat diakses akun berdasarkan RLS.
+    // Filter pilihan santri tidak membatasi download semua.
+    const students = this.students.slice();
+
+    if (!students.length) {
+      this.notify("Tidak ada data santri untuk diunduh.");
+      return;
+    }
+
+    this.exporting = true;
+
+    const button = document.querySelector(
+      ".tl-report-download-all-button"
+    );
+
+    const originalButtonHTML = button?.innerHTML;
+
+    if (button) {
+      button.disabled = true;
+      button.innerHTML = "Menyiapkan PDF...";
+      button.style.opacity = "0.7";
+    }
+
+    try {
+      await this.loadPdfLibraries();
+
+      const downloadDate = this.downloadDate();
+
+      let successCount = 0;
+      const failedStudents = [];
+
+      for (let index = 0; index < students.length; index++) {
+        const student = students[index];
+
+        if (button) {
+          button.innerHTML =
+            `Membuat ${index + 1}/${students.length}...`;
+        }
+
+        try {
+          const studentRows = this.getStudentAssessment(student.id);
+
+          // Peringkat tetap dihitung terhadap seluruh santri
+          // yang dapat diakses akun, tetapi hanya posisi anak ini
+          // yang ditampilkan pada PDF miliknya.
+          const studentRanking = this.getRanking([student]);
+
+          const temporaryArea = document.createElement("div");
+
+          temporaryArea.innerHTML = `
+            <section class="tl-report-sheet">
+              ${this.renderHeader(1, "LAPORAN KEHADIRAN")}
+              ${this.renderAttendancePage([student])}
+            </section>
+
+            <section class="tl-report-sheet">
+              ${this.renderHeader(2, "LAPORAN NILAI & EVALUASI")}
+              ${this.renderAssessmentPage(
+                [student],
+                studentRows,
+                studentRanking,
+                student.id
+              )}
+            </section>
+          `;
+
+          const sheets = Array.from(
+            temporaryArea.querySelectorAll(".tl-report-sheet")
+          );
+
+          const filename =
+            `Laporan_${this.safeFilename(student.full_name)}_${downloadDate}.pdf`;
+
+          await this.createPdfFromSheets(sheets, filename);
+
+          successCount++;
+
+        } catch (studentError) {
+          console.error(
+            "Gagal membuat laporan:",
+            student.full_name,
+            studentError
+          );
+
+          failedStudents.push(student.full_name);
+        }
+
+        // Jeda agar browser sempat memproses unduhan berikutnya.
+        if (index < students.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 900));
+        }
+      }
+
+      if (failedStudents.length) {
+        this.notify(
+          `${successCount} PDF berhasil diunduh. ` +
+          `${failedStudents.length} laporan gagal: ` +
+          failedStudents.join(", ")
+        );
+      } else {
+        this.notify(
+          `Selesai! ${successCount} file PDF laporan berhasil dibuat.`
+        );
+      }
+
+    } catch (error) {
+      console.error("Download semua laporan:", error);
+
+      this.notify(
+        "Gagal menjalankan download semua PDF: " +
+        (error.message || "Terjadi kesalahan.")
+      );
+
+    } finally {
+      this.exporting = false;
+
+      if (button) {
+        button.disabled = false;
+        button.innerHTML = originalButtonHTML || "Download Semua PDF";
         button.style.opacity = "";
       }
 
@@ -1634,6 +1882,14 @@ window.Laporan = {
         margin-bottom:18px;
       }
 
+      .tl-report-toolbar-actions {
+        display:flex;
+        align-items:center;
+        justify-content:flex-end;
+        gap:8px;
+        flex-wrap:wrap;
+      }
+
       .tl-report-toolbar h2 {
         margin:0;
         font-size:22px;
@@ -1659,6 +1915,10 @@ window.Laporan = {
         font-size:12px;
         font-weight:700;
         cursor:pointer;
+      }
+
+      .tl-report-print-button:disabled {
+        cursor:wait;
       }
 
       .tl-report-filter {
@@ -1945,6 +2205,11 @@ window.Laporan = {
         .tl-report-toolbar {
           align-items:flex-start;
           flex-direction:column;
+        }
+
+        .tl-report-toolbar-actions {
+          width:100%;
+          justify-content:flex-start;
         }
 
         .tl-report-filter {
