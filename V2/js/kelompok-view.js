@@ -84,7 +84,7 @@ Object.assign(window.Kelompok, {
                 </div>
 
                 <div class="ti-group-card-count">
-                  ${count} Santri
+                  ${count} Santri · ${group.is_active ? "Aktif" : "Nonaktif"}
                 </div>
 
               </button>
@@ -108,6 +108,12 @@ Object.assign(window.Kelompok, {
                     selected.description || "Kelompok belajar"
                   )}
                 </p>
+
+                <p>
+                  Status: <strong>
+                    ${selected.is_active ? "Aktif" : "Nonaktif"}
+                  </strong>
+                </p>
               </div>
 
               <span class="ti-group-count">
@@ -118,38 +124,69 @@ Object.assign(window.Kelompok, {
 
             <div class="ti-group-add">
 
-              <label for="ti-group-student">
-                Tambahkan Santri
-              </label>
-
-              <select
-                id="ti-group-student"
-                class="ti-group-input">
-
-                <option value="">Pilih santri...</option>
-
-                ${options}
-
-              </select>
-
               <button
                 type="button"
                 class="ti-group-button"
-                id="ti-group-add-button"
-                onclick="Kelompok.addStudent()">
+                onclick="Kelompok.toggleGroupStatus()">
 
-                <i data-lucide="user-plus"></i>
-                Tambahkan ke Kelompok
+                <i data-lucide="${selected.is_active ? "pause-circle" : "play-circle"}"></i>
+
+                ${selected.is_active
+                  ? "Nonaktifkan Kelompok"
+                  : "Aktifkan Kembali Kelompok"}
 
               </button>
 
-              <p class="ti-group-help">
-                Santri boleh mengikuti beberapa kelompok
-                sekaligus. Santri yang sudah terdaftar
-                di kelompok ini tidak ditampilkan kembali.
-              </p>
-
             </div>
+
+            ${selected.is_active ? `
+
+              <div class="ti-group-add">
+
+                <label for="ti-group-student">
+                  Tambahkan Santri
+                </label>
+
+                <select
+                  id="ti-group-student"
+                  class="ti-group-input">
+
+                  <option value="">Pilih santri...</option>
+
+                  ${options}
+
+                </select>
+
+                <button
+                  type="button"
+                  class="ti-group-button"
+                  id="ti-group-add-button"
+                  onclick="Kelompok.addStudent()">
+
+                  <i data-lucide="user-plus"></i>
+                  Tambahkan ke Kelompok
+
+                </button>
+
+                <p class="ti-group-help">
+                  Santri boleh mengikuti beberapa kelompok
+                  sekaligus. Santri yang sudah terdaftar
+                  di kelompok ini tidak ditampilkan kembali.
+                </p>
+
+              </div>
+
+            ` : `
+
+              <div class="ti-group-empty">
+                <strong>Kelompok sedang nonaktif</strong>
+                <span>
+                  Santri baru tidak dapat ditambahkan sampai
+                  kelompok ini diaktifkan kembali.
+                </span>
+              </div>
+
+            `}
 
             <div class="ti-group-member-heading">
               Daftar Anggota
