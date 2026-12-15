@@ -4,6 +4,7 @@
    MODUL KELOLA KELOMPOK
    MEMBERSHIP + GROUP ACTIONS
    SUPABASE CRUD
+   PROFILE STATUS VALIDATION
 ========================================= */
 
 Object.assign(window.Kelompok, {
@@ -32,10 +33,11 @@ Object.assign(window.Kelompok, {
     const nextStatus = !group.is_active;
 
     const message = nextStatus
-      ? "Aktifkan kembali kelompok " + group.group_name + "?"
+      ? "Aktifkan kembali kelompok " + group.group_name + "?\n\n" +
+        "Santri yang keanggotaannya masih tercatat dan profilnya aktif akan otomatis mengikuti kelompok ini."
       : "Nonaktifkan kelompok " + group.group_name + "?\n\n" +
         "Kelompok tidak dapat menerima anggota baru selama nonaktif.\n" +
-        "Riwayat anggota dan jadwal lama tetap disimpan.";
+        "Status profil santri, riwayat anggota, dan jadwal lama tetap disimpan.";
 
     const confirmed = await window.TIUI.confirm(
       message,
@@ -53,6 +55,8 @@ Object.assign(window.Kelompok, {
 
     try {
 
+      // Hanya mengubah status kelompok.
+      // Jangan mengubah ended_at anggota.
       const { data, error } = await window.db
         .from("learning_groups")
         .update({
@@ -71,8 +75,8 @@ Object.assign(window.Kelompok, {
 
       window.App.showNotice(
         nextStatus
-          ? "Kelompok berhasil diaktifkan kembali."
-          : "Kelompok berhasil dinonaktifkan."
+          ? "Kelompok berhasil diaktifkan kembali. Anggota berprofil aktif dapat mengikuti kelompok."
+          : "Kelompok berhasil dinonaktifkan. Riwayat keanggotaan tetap disimpan."
       );
 
       await this.render();
@@ -129,7 +133,6 @@ Object.assign(window.Kelompok, {
       return;
     }
 
-    // Kelompok nonaktif tidak menerima anggota baru.
     if (!selectedGroup.is_active) {
       window.App.showNotice(
         "Kelompok sedang nonaktif. Aktifkan kelompok terlebih dahulu."
@@ -140,6 +143,26 @@ Object.assign(window.Kelompok, {
     if (!selectedGroup.stream_id) {
       window.App.showNotice(
         "Kelompok ini belum memiliki Program Belajar."
+      );
+      return;
+    }
+
+    // Pastikan santri benar-benar ada di data aplikasi.
+    const student = this.students.find(
+      item => item.id === studentId
+    );
+
+    if (!student) {
+      window.App.showNotice(
+        "Data santri tidak ditemukan. Muat ulang halaman."
+      );
+      return;
+    }
+
+    // Santri nonaktif di profil tidak boleh ditambahkan.
+    if (student.status !== "aktif") {
+      window.App.showNotice(
+        "Santri berstatus nonaktif di profil. Aktifkan profil santri terlebih dahulu."
       );
       return;
     }
@@ -245,7 +268,8 @@ Object.assign(window.Kelompok, {
       "Keluarkan " + studentName +
       " dari " + groupName + "?\n\n" +
       "Santri tetap menjadi anggota kelompok lainnya.\n" +
-      "Riwayat keanggotaannya tetap disimpan.",
+      "Riwayat keanggotaannya tetap disimpan.\n" +
+      "Jika ingin bergabung kembali, santri harus ditambahkan lagi.",
       {
         danger: true,
         confirmText: "Ya, keluarkan"
