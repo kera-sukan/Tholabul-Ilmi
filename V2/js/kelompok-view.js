@@ -3,6 +3,7 @@
    THOLABUL ILMI V2
    MODUL KELOLA KELOMPOK
    VIEW + RENDER
+   FILTER PROFIL SANTRI
 ========================================= */
 
 Object.assign(window.Kelompok, {
@@ -19,19 +20,37 @@ Object.assign(window.Kelompok, {
       group => group.id === this.selectedGroupId
     );
 
-    // Anggota kelompok terpilih.
+    // Keanggotaan yang masih tercatat.
+    // Riwayat yang sudah berakhir tidak ditampilkan
+    // sebagai anggota kelompok saat ini.
     const members = this.memberships.filter(
       membership =>
         membership.group_id === this.selectedGroupId
     );
 
+    // Ambil status profil masing-masing santri.
+    const getStudent = studentId =>
+      this.students.find(student => student.id === studentId);
+
+    const activeMembers = members.filter(membership => {
+      const student = getStudent(membership.student_id);
+      return student?.status === "aktif";
+    });
+
+    const inactiveMembers = members.filter(membership => {
+      const student = getStudent(membership.student_id);
+      return student?.status !== "aktif";
+    });
+
     const memberIds = members.map(
       membership => membership.student_id
     );
 
-    // Santri dari kelompok lain tetap boleh dipilih.
+    // Hanya santri berprofil aktif yang bisa ditambahkan.
     const availableStudents = this.students.filter(
-      student => !memberIds.includes(student.id)
+      student =>
+        student.status === "aktif" &&
+        !memberIds.includes(student.id)
     );
 
     const options = availableStudents.map(student => `
@@ -61,10 +80,14 @@ Object.assign(window.Kelompok, {
 
           ${this.groups.map(group => {
 
-            const count = this.memberships.filter(
-              membership =>
-                membership.group_id === group.id
-            ).length;
+            const groupMembers = this.memberships.filter(
+              membership => membership.group_id === group.id
+            );
+
+            const count = groupMembers.filter(membership => {
+              const student = getStudent(membership.student_id);
+              return student?.status === "aktif";
+            }).length;
 
             const active =
               group.id === this.selectedGroupId;
@@ -117,7 +140,7 @@ Object.assign(window.Kelompok, {
               </div>
 
               <span class="ti-group-count">
-                ${members.length} Anggota
+                ${activeMembers.length} Aktif
               </span>
 
             </div>
@@ -169,9 +192,9 @@ Object.assign(window.Kelompok, {
                 </button>
 
                 <p class="ti-group-help">
-                  Santri boleh mengikuti beberapa kelompok
-                  sekaligus. Santri yang sudah terdaftar
-                  di kelompok ini tidak ditampilkan kembali.
+                  Hanya santri dengan profil aktif yang dapat
+                  ditambahkan. Keanggotaan yang sudah berakhir
+                  tidak diaktifkan kembali secara otomatis.
                 </p>
 
               </div>
@@ -181,8 +204,9 @@ Object.assign(window.Kelompok, {
               <div class="ti-group-empty">
                 <strong>Kelompok sedang nonaktif</strong>
                 <span>
-                  Santri baru tidak dapat ditambahkan sampai
-                  kelompok ini diaktifkan kembali.
+                  Anggota yang masih terdaftar akan kembali
+                  mengikuti kelompok saat kelompok diaktifkan,
+                  selama profil santri masih aktif.
                 </span>
               </div>
 
@@ -198,11 +222,12 @@ Object.assign(window.Kelompok, {
 
                 ${members.map(membership => {
 
-                  const student = this.students.find(
-                    item => item.id === membership.student_id
-                  );
+                  const student = getStudent(membership.student_id);
 
                   if (!student) return "";
+
+                  const studentActive =
+                    student.status === "aktif";
 
                   return `
                     <div class="ti-group-member">
@@ -224,6 +249,10 @@ Object.assign(window.Kelompok, {
                             student.student_number || "Santri"
                           )}
                         </span>
+
+                        ${!studentActive ? `
+                          <span>Profil nonaktif</span>
+                        ` : ""}
 
                       </div>
 
