@@ -33,6 +33,26 @@ Object.assign(window.DataSantri, {
 
     this.ensureStyles();
 
+    // Program Belajar dipilih secara terpisah dari kelompok.
+    const activeProgramIds = new Set(
+      this.studentStreams
+        .filter(row => row.student_id === student?.id && !row.ended_at)
+        .map(row => Number(row.stream_id))
+    );
+
+    const programOptions = this.streams.map(stream => `
+      <label class="ds-group-select">
+        <input
+          type="checkbox"
+          name="program_streams"
+          value="${this.escape(stream.id)}"
+          ${activeProgramIds.has(Number(stream.id)) ? "checked" : ""}
+        >
+        <span>${this.escape(stream.name)}</span>
+      </label>
+    `).join("");
+
+    // Kelompok Belajar tetap dipilih secara terpisah.
     const groupSelects = this.streams.map(stream => {
       const current = student
         ? this.getGroupForStream(student.id, stream.id)
@@ -85,7 +105,7 @@ Object.assign(window.DataSantri, {
           <div>
             <span class="ds-eyebrow">MANAJEMEN SANTRI</span>
             <h1>${student ? "Edit Profil" : "Tambah Santri"}</h1>
-            <p>Lengkapi informasi santri dan kelompok belajarnya.</p>
+            <p>Lengkapi informasi santri, program, dan kelompok belajarnya.</p>
           </div>
         </header>
 
@@ -199,6 +219,33 @@ Object.assign(window.DataSantri, {
 
             <div class="ds-editor-section-title">
               <div class="ds-section-icon">
+                <i data-lucide="book-open"></i>
+              </div>
+
+              <div>
+                <h3>Program Belajar</h3>
+                <p>Pilih program yang diikuti santri.</p>
+              </div>
+            </div>
+
+            <div class="ds-group-selects">
+              ${programOptions || `
+                <div class="ds-history-empty">
+                  Belum ada pilihan program belajar.
+                </div>
+              `}
+            </div>
+
+            <small class="ds-hint">
+              Program tetap aktif meskipun santri belum masuk kelompok belajar.
+            </small>
+
+          </section>
+
+          <section class="ds-editor-card">
+
+            <div class="ds-editor-section-title">
+              <div class="ds-section-icon">
                 <i data-lucide="users-round"></i>
               </div>
 
@@ -217,9 +264,8 @@ Object.assign(window.DataSantri, {
             </div>
 
             <small class="ds-hint">
-              Program Belajar akan mengikuti kelompok yang dipilih.
-              Jika santri pindah kelompok dalam program yang sama,
-              riwayat kelompok diperbarui tanpa memutus program.
+              Kelompok diatur terpisah dari Program Belajar.
+              Mengosongkan atau mengganti kelompok tidak akan mengubah program santri.
             </small>
 
           </section>
@@ -337,7 +383,7 @@ Object.assign(window.DataSantri, {
   },
 
   /* =====================================
-     SIMPAN PROFIL + RIWAYAT KELOMPOK
+     SIMPAN PROFIL + RIWAYAT
   ===================================== */
 
   async save(form) {
@@ -369,6 +415,20 @@ Object.assign(window.DataSantri, {
       ).trim() || null
     };
 
+    // Program Belajar dibaca secara independen.
+    const selectedProgramIds = new Set(
+      formData.getAll("program_streams")
+        .map(value => Number(value))
+        .filter(Number.isFinite)
+    );
+
+    for (const streamId of selectedProgramIds) {
+      if (!this.streams.some(stream => Number(stream.id) === streamId)) {
+        return window.App.showNotice("Pilihan Program Belajar tidak valid.");
+      }
+    }
+
+    // Kelompok Belajar dibaca secara terpisah.
     const selectedByStream = new Map();
 
     for (const stream of this.streams) {
@@ -454,33 +514,34 @@ Object.assign(window.DataSantri, {
 
       const now = new Date().toISOString();
 
-      // 3. Tutup keanggotaan lama sebelum memasukkan kelompok baru.
+      // 3. Perbarui keanggotaan kelompok secara independen.
+      // Maksimal satu kelompok aktif untuk setiap stream.
       for (const stream of this.streams) {
         const streamId = Number(stream.id);
+        const newGroupId = selectedByStream.get(streamId) || null;
 
-        const oldRow = currentGroups.find(
+        const oldRows = currentGroups.filter(
           row => Number(row.stream_id) === streamId
         );
 
-        const newGroupId =
-          selectedByStream.get(streamId) || null;
+        const keepRow = newGroupId
+          ? oldRows.find(row => row.group_id === newGroupId) || null
+          : null;
 
-        if (
-          oldRow &&
-          oldRow.group_id !== newGroupId
-        ) {
-          const result = await window.db
-            .from("student_group_history")
-            .update({ ended_at: now })
-            .eq("id", oldRow.id);
+        // Tutup kelompok yang sudah tidak dipilih dan duplikasi aktif.
+        for (const oldRow of oldRows) {
+          if (!keepRow || oldRow.id !== keepRow.id) {
+            const result = await window.db
+              .from("student_group_history")
+              .update({ ended_at: now })
+              .eq("id", oldRow.id);
 
-          if (result.error) throw result.error;
+            if (result.error) throw result.error;
+          }
         }
 
-        if (
-          newGroupId &&
-          (!oldRow || oldRow.group_id !== newGroupId)
-        ) {
+        // Masukkan kelompok baru jika belum ada keanggotaan yang cocok.
+        if (newGroupId && !keepRow) {
           const result = await window.db
             .from("student_group_history")
             .insert({
@@ -494,30 +555,31 @@ Object.assign(window.DataSantri, {
         }
       }
 
-      // 4. Program aktif mengikuti kelompok pada stream tersebut.
-      const activeProgramIds = new Set(
-        currentPrograms.map(row => Number(row.stream_id))
-      );
-
-      const selectedStreamIds = new Set(
-        [...selectedByStream.keys()]
-      );
+      // 4. Perbarui Program Belajar secara independen dari kelompok.
+      // Program yang tidak dipilih ditutup; pilihan baru ditambahkan.
+      const activeProgramsByStream = new Map();
 
       for (const assignment of currentPrograms) {
         const streamId = Number(assignment.stream_id);
+        const isSelected = selectedProgramIds.has(streamId);
+        const alreadyKept = activeProgramsByStream.has(streamId);
 
-        if (!selectedStreamIds.has(streamId)) {
-          const result = await window.db
-            .from("student_curriculum_streams")
-            .update({ ended_at: now })
-            .eq("id", assignment.id);
-
-          if (result.error) throw result.error;
+        if (isSelected && !alreadyKept) {
+          activeProgramsByStream.set(streamId, assignment);
+          continue;
         }
+
+        // Tutup program yang dilepas dan baris aktif duplikat.
+        const result = await window.db
+          .from("student_curriculum_streams")
+          .update({ ended_at: now })
+          .eq("id", assignment.id);
+
+        if (result.error) throw result.error;
       }
 
-      const newProgramRows = [...selectedStreamIds]
-        .filter(streamId => !activeProgramIds.has(streamId))
+      const newProgramRows = [...selectedProgramIds]
+        .filter(streamId => !activeProgramsByStream.has(streamId))
         .map(streamId => ({
           student_id: studentId,
           stream_id: streamId
