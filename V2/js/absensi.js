@@ -1,4 +1,3 @@
-
 /* =========================================
    THOLABUL ILMI V2
    MODUL ABSENSI
@@ -718,7 +717,7 @@ window.Absensi = {
             class="ti-attendance-switch ${this.manualEnabled ? "on" : ""}"
             aria-label="Ubah izin absensi manual"
             onclick="Absensi.toggleManualSetting()">
-          </button>
+                      </button>
         </div>
       </div>
     `;
@@ -841,7 +840,11 @@ window.Absensi = {
     const seen = new Set();
 
     return rows.filter(student => {
-      if (!student?.id || seen.has(student.id)) return false;
+      // Hanya santri dengan profil aktif yang boleh masuk daftar absensi baru.
+      const isActive = String(student?.status || "").trim().toLowerCase() === "aktif";
+
+      if (!student?.id || !isActive || seen.has(student.id)) return false;
+
       seen.add(student.id);
       return true;
     }).sort((a, b) =>
@@ -1150,7 +1153,48 @@ window.Absensi = {
     }
 
     if (!this.students.length) {
-      window.App.showNotice("Tidak ada santri untuk disimpan.");
+      window.App.showNotice("Tidak ada santri aktif untuk disimpan.");
+      return;
+    }
+
+    // Periksa ulang status profil langsung dari database sebelum menyimpan.
+    const studentIds = this.students.map(student => student.id);
+
+    const { data: activeStudents, error: activeStudentsError } = await window.db
+      .from("students")
+      .select("id")
+      .in("id", studentIds)
+      .eq("status", "aktif");
+
+    if (activeStudentsError) {
+      console.error("Gagal memeriksa status santri:", activeStudentsError);
+      window.App.showNotice(
+        "Status santri belum dapat diperiksa. Absensi tidak disimpan."
+      );
+      return;
+    }
+
+    const activeStudentIds = new Set(
+      (activeStudents || []).map(student => student.id)
+    );
+
+    const inactiveNames = this.students
+      .filter(student => !activeStudentIds.has(student.id))
+      .map(student => student.full_name);
+
+    if (inactiveNames.length) {
+      this.students = this.students.filter(student =>
+        activeStudentIds.has(student.id)
+      );
+
+      await this.loadRecords();
+      this.renderEditor();
+
+      window.App.showNotice(
+        "Absensi dibatalkan untuk santri yang sudah nonaktif: " +
+        inactiveNames.join(", ") +
+        ". Daftar santri telah diperbarui."
+      );
       return;
     }
 
