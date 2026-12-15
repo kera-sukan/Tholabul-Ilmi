@@ -43,11 +43,11 @@ window.Absensi = {
   },
 
   isTeacher() {
-    return App.currentUser?.role === "guru";
+    return App.currentUser?.role === "teacher";
   },
 
   isParent() {
-    return App.currentUser?.role === "wali";
+    return App.currentUser?.role === "parent";
   },
 
   async render() {
@@ -521,7 +521,7 @@ window.Absensi = {
         is_active,
         notes,
         schedule_series_id,
-        learning_groups(group_name)
+        learning_groups(id, group_name, is_active)
       `)
       .eq("is_active", true)
       .order("start_time");
@@ -532,9 +532,35 @@ window.Absensi = {
       return;
     }
 
+    // Jadwal dari kelompok nonaktif tidak boleh dipakai untuk absensi.
     this.schedules = (data || []).filter(schedule =>
+      schedule.group_id &&
+      schedule.learning_groups?.is_active === true &&
       this.isScheduleOnDate(schedule, this.selectedDate)
     );
+  },
+
+  async checkGroupActive(groupId) {
+    if (!groupId) {
+      return { active: false, error: null };
+    }
+
+    const { data, error } = await window.db
+      .from("learning_groups")
+      .select("id, group_name, is_active")
+      .eq("id", groupId)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Gagal memeriksa status kelompok:", error);
+      return { active: false, error };
+    }
+
+    return {
+      active: data?.is_active === true,
+      error: null,
+      group: data || null
+    };
   },
 
   normalizeDay(value) {
@@ -727,6 +753,26 @@ window.Absensi = {
     const schedule = this.schedules.find(item => item.id === scheduleId);
     if (!schedule) return;
 
+    // Periksa ulang status kelompok sebelum membuka absensi.
+    const check = await this.checkGroupActive(schedule.group_id);
+
+    if (check.error) {
+      window.App.showNotice(
+        "Status kelompok belum dapat diperiksa. Absensi dibatalkan."
+      );
+      return;
+    }
+
+    if (!check.active) {
+      window.App.showNotice(
+        "Kelompok ini sudah nonaktif. Absensi tidak dapat dilakukan."
+      );
+      await this.loadGroups();
+      await this.loadSchedules();
+      this.renderMain();
+      return;
+    }
+
     this.selectedSchedule = schedule;
     this.selectedGroupId = schedule.group_id;
     this.manualMode = false;
@@ -830,8 +876,8 @@ window.Absensi = {
     this.records = data || [];
   },
 
-  showEditorError(message, targetId = "ti-attendance-editor") {
-    const editor = document.getElementById(targetId);
+  showEditorError(message) {
+    const editor = document.getElementById("ti-attendance-editor");
     if (!editor) return;
 
     editor.innerHTML = `
@@ -854,9 +900,41 @@ window.Absensi = {
   },
 
   async selectManualGroup(groupId) {
+    if (!groupId) {
+      this.selectedGroupId = null;
+      this.students = [];
+      this.records = [];
+      this.renderManualEditor();
+      return;
+    }
+
+    // Periksa status kelompok langsung ke database.
+    const check = await this.checkGroupActive(groupId);
+
+    if (check.error) {
+      window.App.showNotice(
+        "Status kelompok belum dapat diperiksa. Absensi dibatalkan."
+      );
+      return;
+    }
+
+    if (!check.active) {
+      this.selectedGroupId = null;
+      this.students = [];
+      this.records = [];
+
+      window.App.showNotice(
+        "Kelompok ini sudah nonaktif dan tidak dapat diabsen."
+      );
+
+      await this.loadGroups();
+      this.renderManualEditor();
+      return;
+    }
+
     this.selectedGroupId = groupId;
 
-    const editor = document.getElementById("ti-attendance-student-editor");
+    const editor = document.getElementById("ti-attendance-editor");
     if (!editor) return;
 
     editor.innerHTML = `
@@ -877,7 +955,7 @@ window.Absensi = {
       .is("ended_at", null);
 
     if (error) {
-      this.showEditorError(error.message, "ti-attendance-student-editor");
+      this.showEditorError(error.message);
       return;
     }
 
@@ -934,10 +1012,7 @@ window.Absensi = {
   },
 
   renderEditor() {
-    const targetId = this.manualMode
-      ? "ti-attendance-student-editor"
-      : "ti-attendance-editor";
-    const editor = document.getElementById(targetId);
+    const editor = document.getElementById("ti-attendance-editor");
     if (!editor) return;
 
     const groupName = this.manualMode
@@ -1049,15 +1124,37 @@ window.Absensi = {
       return;
     }
 
+    // Pemeriksaan terakhir sebelum menyimpan absensi.
+    const groupCheck = await this.checkGroupActive(this.selectedGroupId);
+
+    if (groupCheck.error) {
+      window.App.showNotice(
+        "Status kelompok belum dapat diperiksa. Absensi tidak disimpan."
+      );
+      return;
+    }
+
+    if (!groupCheck.active) {
+      window.App.showNotice(
+        "Kelompok ini sudah nonaktif. Absensi tidak dapat disimpan."
+      );
+
+      this.selectedGroupId = null;
+      this.students = [];
+      this.records = [];
+
+      await this.loadGroups();
+      await this.loadSchedules();
+      this.renderMain();
+      return;
+    }
+
     if (!this.students.length) {
       window.App.showNotice("Tidak ada santri untuk disimpan.");
       return;
     }
 
-    const targetId = this.manualMode
-      ? "ti-attendance-student-editor"
-      : "ti-attendance-editor";
-    const editor = document.getElementById(targetId);
+    const editor = document.getElementById("ti-attendance-editor");
     if (!editor) return;
 
     const payload = [];
