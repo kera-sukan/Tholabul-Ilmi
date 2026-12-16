@@ -1,9 +1,9 @@
-
 /* =========================================
    THOLABUL ILMI V2
    DASHBOARD TERPADU
    LIVE SUPABASE STATISTICS
    CUSTOMIZABLE 4 STATISTIC CARDS
+   CLICKABLE STATISTIC CARDS
 ========================================= */
 
 window.Dashboard = {
@@ -320,48 +320,37 @@ window.Dashboard = {
     };
 
     try {
-      // 1. BACA PENGATURAN KARTU
-
       try {
         await this.loadStatisticSettings();
       } catch (error) {
         console.error("Gagal membaca pengaturan statistik:", error);
-        this.selectedStatisticCards = [
-          ...this.defaultStatisticCards
-        ];
+        this.selectedStatisticCards = [...this.defaultStatisticCards];
         errors.push("Pengaturan statistik: " + error.message);
       }
 
-      // 2. SANTRI AKTIF
+      // SANTRI AKTIF
 
       try {
         const { count, error } = await db
           .from("students")
-          .select("id", {
-            count: "exact",
-            head: true
-          })
+          .select("id", { count: "exact", head: true })
           .eq("status", "aktif");
 
         if (error) throw error;
 
         values.active_students = count ?? 0;
         this.stats.students = count ?? 0;
-
       } catch (error) {
         console.error("Gagal mengambil data santri:", error);
         errors.push("Data santri: " + error.message);
       }
 
-      // 3. GURU AKTIF
+      // GURU AKTIF
 
       try {
         const { count, error } = await db
           .from("profiles")
-          .select("id", {
-            count: "exact",
-            head: true
-          })
+          .select("id", { count: "exact", head: true })
           .eq("role", "guru")
           .eq("account_status", "active");
 
@@ -369,25 +358,17 @@ window.Dashboard = {
 
         values.active_teachers = count ?? 0;
         this.stats.teachers = count ?? 0;
-
       } catch (error) {
         console.error("Gagal mengambil data guru:", error);
         errors.push("Data guru: " + error.message);
       }
 
-      // 4. JADWAL BELAJAR HARI INI
+      // JADWAL HARI INI
 
       try {
         const { data: schedules, error } = await db
           .from("learning_schedules")
-          .select(`
-            id,
-            schedule_type,
-            day_of_week,
-            session_date,
-            start_date,
-            end_date
-          `)
+          .select("id,schedule_type,day_of_week,session_date,start_date,end_date")
           .eq("is_active", true);
 
         if (error) throw error;
@@ -396,18 +377,10 @@ window.Dashboard = {
 
         const todaySchedules = (schedules || []).filter(schedule => {
           if (schedule.schedule_type === "recurring") {
-            const startValid =
-              !schedule.start_date ||
-              schedule.start_date <= today;
-
-            const endValid =
-              !schedule.end_date ||
-              schedule.end_date >= today;
-
             return (
               Number(schedule.day_of_week) === todayDay &&
-              startValid &&
-              endValid
+              (!schedule.start_date || schedule.start_date <= today) &&
+              (!schedule.end_date || schedule.end_date >= today)
             );
           }
 
@@ -420,13 +393,12 @@ window.Dashboard = {
 
         values.today_sessions = todaySchedules.length;
         this.stats.learning = todaySchedules.length;
-
       } catch (error) {
         console.error("Gagal mengambil jadwal:", error);
         errors.push("Jadwal: " + error.message);
       }
 
-      // 5. ABSENSI HARI INI
+      // ABSENSI HARI INI
 
       let attendanceRows = [];
 
@@ -439,13 +411,10 @@ window.Dashboard = {
         if (error) throw error;
 
         attendanceRows = data || [];
-
       } catch (error) {
         console.error("Gagal mengambil absensi:", error);
         errors.push("Absensi: " + error.message);
       }
-
-      // Jika belum ada absensi, tampilkan tanda kosong
 
       if (attendanceRows.length === 0) {
         values.present_total = "—";
@@ -457,16 +426,10 @@ window.Dashboard = {
         values.alpa_total = "—";
 
         this.stats.attendance = "—";
-
       } else {
-
-        // 6. AMBIL STREAM KELOMPOK
-
         const groupIds = [
           ...new Set(
-            attendanceRows
-              .map(row => row.group_id)
-              .filter(Boolean)
+            attendanceRows.map(row => row.group_id).filter(Boolean)
           )
         ];
 
@@ -485,13 +448,9 @@ window.Dashboard = {
           });
         }
 
-        // 7. NORMALISASI STATUS
-
         const normalizedRows = attendanceRows.map(row => ({
           ...row,
-          normalizedStatus: String(row.status || "")
-            .toLowerCase()
-            .trim(),
+          normalizedStatus: String(row.status || "").toLowerCase().trim(),
           streamId: groupStreams[row.group_id] ?? null
         }));
 
@@ -500,9 +459,7 @@ window.Dashboard = {
         );
 
         const tidakHadirRows = normalizedRows.filter(
-          row => ["izin", "sakit", "alpa"].includes(
-            row.normalizedStatus
-          )
+          row => ["izin", "sakit", "alpa"].includes(row.normalizedStatus)
         );
 
         const izinRows = normalizedRows.filter(
@@ -517,94 +474,93 @@ window.Dashboard = {
           row => row.normalizedStatus === "alpa"
         );
 
-        // 8. HITUNG SANTRI UNIK
-
         const uniqueStudents = rows =>
-          new Set(
-            rows
-              .map(row => row.student_id)
-              .filter(Boolean)
-          ).size;
+          new Set(rows.map(row => row.student_id).filter(Boolean)).size;
 
         const hadirTotal = uniqueStudents(hadirRows);
-
         const hadirMengaji = uniqueStudents(
           hadirRows.filter(row => row.streamId === 1)
         );
-
         const hadirMembaca = uniqueStudents(
           hadirRows.filter(row => row.streamId === 2)
         );
 
-        const tidakHadir = uniqueStudents(tidakHadirRows);
-        const izin = uniqueStudents(izinRows);
-        const sakit = uniqueStudents(sakitRows);
-        const alpa = uniqueStudents(alpaRows);
-
         values.present_total = hadirTotal;
         values.present_mengaji = hadirMengaji;
         values.present_membaca = hadirMembaca;
-        values.absent_total = tidakHadir;
-        values.izin_total = izin;
-        values.sakit_total = sakit;
-        values.alpa_total = alpa;
+        values.absent_total = uniqueStudents(tidakHadirRows);
+        values.izin_total = uniqueStudents(izinRows);
+        values.sakit_total = uniqueStudents(sakitRows);
+        values.alpa_total = uniqueStudents(alpaRows);
 
         this.stats.attendance = hadirTotal;
       }
 
-      // 9. TAMPILKAN EMPAT KARTU
+      // TAMPILKAN EMPAT KARTU
 
       this.selectedStatisticCards.forEach((key, index) => {
         const option = this.statisticOptions[key];
-
         if (!option) return;
 
-        const card = document.getElementById(
-          `stat-card-${index}`
-        );
+        const card = document.getElementById(`stat-card-${index}`);
+        const label = document.getElementById(`stat-card-${index}-label`);
+        const icon = document.getElementById(`stat-card-${index}-icon`);
 
-        const label = document.getElementById(
-          `stat-card-${index}-label`
-        );
-
-        const icon = document.getElementById(
-          `stat-card-${index}-icon`
-        );
-
-        if (card) {
-          card.textContent = values[key];
-        }
-
-        if (label) {
-          label.textContent = option.label;
-        }
+        if (card) card.textContent = values[key];
+        if (label) label.textContent = option.label;
 
         if (icon) {
-          icon.className =
-            `ti-stat-icon-v2 ${option.tone}`;
-
-          icon.innerHTML =
-            `<i data-lucide="${option.icon}"></i>`;
+          icon.className = `ti-stat-icon-v2 ${option.tone}`;
+          icon.innerHTML = `<i data-lucide="${option.icon}"></i>`;
         }
       });
 
-      if (window.lucide) {
-        window.lucide.createIcons();
-      }
+      if (window.lucide) window.lucide.createIcons();
 
-      this.showStatError(
-        errors.length ? errors.join(" | ") : ""
-      );
+      this.showStatError(errors.length ? errors.join(" | ") : "");
 
     } catch (error) {
       console.error("Kesalahan dashboard:", error);
-
-      this.showStatError(
-        error.message || "Gagal mengambil data statistik."
-      );
-
+      this.showStatError(error.message || "Gagal mengambil data statistik.");
     } finally {
       this.loading = false;
+    }
+  },
+
+  // ===================================
+  // KLIK KARTU STATISTIK
+  // ===================================
+
+  openStatisticCard(index) {
+    const key = this.selectedStatisticCards[index];
+
+    if (!key) return;
+
+    const routes = {
+      active_students: () => window.App.navigate("data"),
+      active_teachers: () => window.App.openMenu("kelola-akun"),
+      today_sessions: () => window.App.openMenu("jadwal"),
+
+      present_total: () => window.App.navigate("absensi"),
+      present_mengaji: () => window.App.navigate("absensi"),
+      present_membaca: () => window.App.navigate("absensi"),
+      absent_total: () => window.App.navigate("absensi"),
+      izin_total: () => window.App.navigate("absensi"),
+      sakit_total: () => window.App.navigate("absensi"),
+      alpa_total: () => window.App.navigate("absensi")
+    };
+
+    if (typeof routes[key] === "function") {
+      routes[key]();
+    } else {
+      console.warn("Tujuan kartu statistik belum tersedia:", key);
+    }
+  },
+
+  handleStatisticCardKey(event, index) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      this.openStatisticCard(index);
     }
   },
 
@@ -616,18 +572,10 @@ window.Dashboard = {
     const ring = document.getElementById("ti-progress-ring");
     const val = document.getElementById("ti-progress-val");
 
-    const safePct = Math.max(
-      0,
-      Math.min(100, Number(pct) || 0)
-    );
+    const safePct = Math.max(0, Math.min(100, Number(pct) || 0));
 
-    if (ring) {
-      ring.style.setProperty("--pct", `${safePct}%`);
-    }
-
-    if (val) {
-      val.textContent = `${safePct}%`;
-    }
+    if (ring) ring.style.setProperty("--pct", `${safePct}%`);
+    if (val) val.textContent = `${safePct}%`;
   },
 
   // ===================================
@@ -649,7 +597,7 @@ window.Dashboard = {
     element.style.display = "block";
   },
 
-  // ===================================
+     // ===================================
   // RENDER DASHBOARD
   // ===================================
 
@@ -681,8 +629,7 @@ window.Dashboard = {
       this.getInitials(user.full_name || user.username || "P")
     );
 
-    const headerGreeting =
-      roleTitles[role] || "Hai, Pengguna!";
+    const headerGreeting = roleTitles[role] || "Hai, Pengguna!";
 
     const subMeta = this.escapeHTML(
       roleMeta[role] || "Kaji & Les • Tholabul Ilmi"
@@ -847,8 +794,6 @@ window.Dashboard = {
     container.innerHTML = `
       <div class="ti-dashboard-v2">
 
-        <!-- 1. TOP HEADER BAR -->
-
         <header class="ti-topbar">
           <div class="ti-brand-v2">
             <div class="ti-brand-mark">
@@ -889,8 +834,6 @@ window.Dashboard = {
           </div>
         </header>
 
-        <!-- 2. HERO PROFILE BANNER -->
-
         <section class="ti-hero-v2">
           <div class="ti-hero-avatar" aria-hidden="true">
             ${this.renderAvatarIllustration(inisial)}
@@ -910,20 +853,30 @@ window.Dashboard = {
             </button>
           </div>
 
-          <i
-            class="ti-hero-decoration"
-            data-lucide="graduation-cap"
-          ></i>
+          <i class="ti-hero-decoration" data-lucide="graduation-cap"></i>
         </section>
 
-        <!-- 3. 4 KARTU STATISTIK -->
+        <!-- 4 KARTU STATISTIK -->
 
         <section
           class="ti-stat-grid-v2"
           aria-label="Ringkasan Statistik"
         >
           ${stats.map(([icon, tone, id, initialVal, label], index) => `
-            <article class="ti-stat-card-v2">
+            <article
+              class="ti-stat-card-v2 ${role === "admin" ? "ti-stat-clickable" : ""}"
+              ${
+                role === "admin"
+                  ? `
+                    role="button"
+                    tabindex="0"
+                    onclick="Dashboard.openStatisticCard(${index})"
+                    onkeydown="Dashboard.handleStatisticCardKey(event, ${index})"
+                    aria-label="${this.escapeHTML(label)}. Buka detail"
+                  `
+                  : ""
+              }
+            >
 
               <span
                 id="${role === "admin" ? `stat-card-${index}-icon` : ""}"
@@ -948,11 +901,8 @@ window.Dashboard = {
             : ""
         }
 
-        <!-- 4. AKSI CEPAT -->
-
         <section class="ti-section-box">
           <div class="ti-section-head">
-
             <div class="ti-section-head-left">
               <span class="ti-sec-badge blue">
                 <i data-lucide="zap"></i>
@@ -968,7 +918,6 @@ window.Dashboard = {
               Lihat Semua
               <i data-lucide="chevron-right"></i>
             </button>
-
           </div>
 
           <div class="ti-quick-grid-v2">
@@ -997,11 +946,8 @@ window.Dashboard = {
           </div>
         </section>
 
-        <!-- 5. PENGUMUMAN -->
-
         <section class="ti-section-box">
           <div class="ti-section-head">
-
             <div class="ti-section-head-left">
               <span class="ti-sec-badge orange">
                 <i data-lucide="megaphone"></i>
@@ -1009,10 +955,7 @@ window.Dashboard = {
               <h2>Pengumuman</h2>
             </div>
 
-            <span class="ti-date-pill">
-              ${tanggalHariIni}
-            </span>
-
+            <span class="ti-date-pill">${tanggalHariIni}</span>
           </div>
 
           <button
@@ -1021,23 +964,18 @@ window.Dashboard = {
             onclick="Dashboard.showAnnouncementDetail()"
           >
             <span class="ti-announce-icon">i</span>
-
             <span class="ti-announce-text">
               Jadwal kegiatan Kaji &amp; Les pekan ini telah tersedia.
               Mohon pastikan kehadiran tepat waktu.
             </span>
-
             <span class="ti-announce-arrow">
               <i data-lucide="chevron-right"></i>
             </span>
           </button>
         </section>
 
-        <!-- 6. PROGRESS BELAJAR -->
-
         <section class="ti-section-box">
           <div class="ti-section-head">
-
             <div class="ti-section-head-left">
               <span class="ti-sec-badge sky">
                 <i data-lucide="trending-up"></i>
@@ -1049,21 +987,16 @@ window.Dashboard = {
               Minggu Ini
               <i data-lucide="chevron-down"></i>
             </span>
-
           </div>
 
           <div class="ti-progress-body">
-
             <div class="ti-donut-wrap">
               <div
                 id="ti-progress-ring"
                 class="ti-donut-ring"
                 style="--pct: ${this.stats.progressPct}%;"
               >
-                <div
-                  id="ti-progress-val"
-                  class="ti-donut-inner"
-                >
+                <div id="ti-progress-val" class="ti-donut-inner">
                   ${this.stats.progressPct}%
                 </div>
               </div>
@@ -1080,15 +1013,11 @@ window.Dashboard = {
             <div class="ti-trophy-box" aria-hidden="true">
               ${this.renderTrophyIllustration()}
             </div>
-
           </div>
         </section>
 
-        <!-- 7. AKTIVITAS TERBARU -->
-
         <section class="ti-section-box">
           <div class="ti-section-head">
-
             <div class="ti-section-head-left">
               <span class="ti-sec-badge indigo">
                 <i data-lucide="clock"></i>
@@ -1104,13 +1033,11 @@ window.Dashboard = {
               Lihat Semua
               <i data-lucide="chevron-right"></i>
             </button>
-
           </div>
 
           <div class="ti-timeline-list">
             ${timelineItems.map(item => `
               <div class="ti-timeline-item">
-
                 <div class="ti-timeline-track">
                   <span class="ti-timeline-dot ${item.dot}"></span>
                 </div>
@@ -1129,17 +1056,13 @@ window.Dashboard = {
                     ? `<span class="ti-timeline-badge">${this.escapeHTML(item.badge)}</span>`
                     : `<span class="ti-timeline-date">${this.escapeHTML(item.date || "")}</span>`
                 }
-
               </div>
             `).join("")}
           </div>
         </section>
 
-        <!-- 8. DOKUMENTASI KEGIATAN -->
-
         <section class="ti-section-box">
           <div class="ti-section-head">
-
             <div class="ti-section-head-left">
               <span class="ti-sec-badge blue">
                 <i data-lucide="image"></i>
@@ -1155,7 +1078,6 @@ window.Dashboard = {
               Lihat Semua
               <i data-lucide="chevron-right"></i>
             </button>
-
           </div>
 
           <div class="ti-gallery-strip">
@@ -1186,6 +1108,37 @@ window.Dashboard = {
 
       </div>
     `;
+
+    // Efek interaksi kartu statistik
+
+    if (role === "admin") {
+      const styleId = "ti-stat-click-style";
+
+      if (!document.getElementById(styleId)) {
+        const style = document.createElement("style");
+        style.id = styleId;
+        style.textContent = `
+          .ti-stat-clickable {
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            transition:
+              transform .15s ease,
+              box-shadow .15s ease;
+          }
+
+          .ti-stat-clickable:active {
+            transform: scale(.97);
+          }
+
+          .ti-stat-clickable:focus-visible {
+            outline: 2px solid #2563EB;
+            outline-offset: 3px;
+          }
+        `;
+
+        document.head.appendChild(style);
+      }
+    }
 
     if (window.lucide) {
       window.lucide.createIcons();
