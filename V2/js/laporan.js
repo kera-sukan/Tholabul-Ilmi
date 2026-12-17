@@ -241,6 +241,7 @@ window.Laporan = {
       </div>
     `;
 
+   
     try {
       await this.loadData();
       this.renderContent();
@@ -262,10 +263,6 @@ window.Laporan = {
       this.loading = false;
     }
   },
-       } finally {
-      this.loading = false;
-    }
-  },
 
   // =======================================================
   // MEMUAT DATA SUPABASE
@@ -273,6 +270,7 @@ window.Laporan = {
 
   async loadData() {
     const db = window.db;
+
 
     const [
       studentResult,
