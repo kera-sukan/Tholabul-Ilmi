@@ -10,6 +10,7 @@
    + POSISI AWAL TILAWATI
    + PENILAIAN IQRO
    + PENILAIAN TILAWATI
+   + PENILAIAN MEMBACA
    + LAPORAN
 ========================================= */
 
@@ -279,6 +280,38 @@ window.App = {
         break;
       }
 
+      /* =====================================
+         PENILAIAN MEMBACA
+      ===================================== */
+
+      case "penilaian-membaca": {
+        const role = this.currentUser?.role;
+
+        if (role !== "admin" && role !== "guru") {
+          this.showPlaceholder(
+            "Penilaian Membaca",
+            "shield-alert",
+            "Fitur ini hanya dapat diakses oleh Admin dan Guru."
+          );
+          break;
+        }
+
+        if (
+          window.PenilaianMembaca &&
+          typeof window.PenilaianMembaca.render === "function"
+        ) {
+          window.PenilaianMembaca.render();
+        } else {
+          this.showPlaceholder(
+            "Penilaian Membaca",
+            "book-open",
+            "Modul penilaian-membaca.js belum berhasil dimuat. Pastikan file tersebut dipanggil sebelum app.js di index.html."
+          );
+        }
+
+        break;
+      }
+
       case "menu":
         this.showMenu();
         break;
@@ -443,6 +476,15 @@ window.App = {
             : ""
           }
 
+          ${isAdmin || isGuru
+            ? this.menuCard(
+                "Penilaian Membaca",
+                "book-open",
+                "penilaian-membaca"
+              )
+            : ""
+          }
+
           ${this.menuCard(
             "Absensi",
             "calendar-check",
@@ -531,6 +573,11 @@ window.App = {
       return;
     }
 
+    if (page === "menu") {
+      this.navigate("menu");
+      return;
+    }
+
     if (page === "profil") {
       this.navigate("profil");
       return;
@@ -561,7 +608,8 @@ window.App = {
 
     if (
       page === "penilaian-iqro" ||
-      page === "penilaian-tilawati"
+      page === "penilaian-tilawati" ||
+      page === "penilaian-membaca"
     ) {
       this.navigate(page);
       return;
@@ -582,8 +630,7 @@ window.App = {
     }
 
     if (page === "pengaturan") {
-      this.currentPage = "pengaturan";
-      this.showSettings();
+      this.navigate("pengaturan");
       return;
     }
 
