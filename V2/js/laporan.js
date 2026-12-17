@@ -1,4 +1,3 @@
-
 /* =========================================================
    THOLABUL ILMI V2
    MODUL LAPORAN SANTRI
@@ -8,10 +7,11 @@
 
    Fitur:
    - Filter tanggal
+   - Filter kelompok
    - Filter santri
    - Download PDF gabungan
    - Download PDF terpisah untuk semua santri
-   - Nama file: Laporan_Nama Anak_DD-MM-YYYY.pdf
+   - Nama file PDF menyesuaikan filter
 
    Akses: Admin, Guru, Wali (mengikuti RLS Supabase)
 ========================================================= */
@@ -38,6 +38,7 @@ window.Laporan = {
   filters: {
     startDate: "",
     endDate: "",
+    groupId: "all",
     studentId: "all"
   },
 
@@ -261,6 +262,10 @@ window.Laporan = {
       this.loading = false;
     }
   },
+       } finally {
+      this.loading = false;
+    }
+  },
 
   // =======================================================
   // MEMUAT DATA SUPABASE
@@ -372,13 +377,17 @@ window.Laporan = {
   // =======================================================
 
   async changeFilter(name, value) {
-    if (!["startDate", "endDate", "studentId"].includes(name)) {
+    if (!["startDate", "endDate", "groupId", "studentId"].includes(name)) {
       return;
     }
 
     const previous = { ...this.filters };
 
     this.filters[name] = value;
+
+    if (name === "groupId") {
+      this.filters.studentId = "all";
+    }
 
     if (
       this.filters.startDate &&
@@ -394,14 +403,45 @@ window.Laporan = {
     await this.render();
   },
 
+  studentMatchesGroup(studentId) {
+    if (this.filters.groupId === "all") return true;
+
+    return this.groupHistory.some(history => {
+      if (
+        history.student_id !== studentId ||
+        history.group_id !== this.filters.groupId
+      ) return false;
+
+      const joined = history.started_at
+        ? String(history.started_at).slice(0, 10)
+        : "0000-01-01";
+
+      const ended = history.ended_at
+        ? String(history.ended_at).slice(0, 10)
+        : "9999-12-31";
+
+      return joined <= this.filters.endDate && ended >= this.filters.startDate;
+    });
+  },
+
+  studentsForSelectedGroup() {
+    if (this.filters.groupId === "all") return this.students;
+
+    return this.students.filter(student =>
+      this.studentMatchesGroup(student.id)
+    );
+  },
+
   selectedStudents() {
-    if (this.filters.studentId === "all") {
-      return this.students;
+    let students = this.studentsForSelectedGroup();
+
+    if (this.filters.studentId !== "all") {
+      students = students.filter(
+        student => student.id === this.filters.studentId
+      );
     }
 
-    return this.students.filter(
-      s => s.id === this.filters.studentId
-    );
+    return students;
   },
 
   // =======================================================
@@ -454,8 +494,9 @@ window.Laporan = {
   // =======================================================
 
   getStudentAttendance(studentId) {
-    return this.attendance.filter(
-      a => a.student_id === studentId
+    return this.attendance.filter(a =>
+      a.student_id === studentId &&
+      (this.filters.groupId === "all" || a.group_id === this.filters.groupId)
     );
   },
 
@@ -573,6 +614,11 @@ window.Laporan = {
 
       if (!matches) return;
 
+      if (
+        this.filters.groupId !== "all" &&
+        schedule.group_id !== this.filters.groupId
+      ) return;
+
       this.getScheduledDates(schedule).forEach(date => {
         if (
           !this.studentWasInGroup(
@@ -687,9 +733,16 @@ window.Laporan = {
   },
 
   getStudentAssessment(studentId) {
-    return this.getAllAssessmentRows().filter(
-      row => row.student_id === studentId
-    );
+    return this.getAllAssessmentRows().filter(row => {
+      if (row.student_id !== studentId) return false;
+      if (this.filters.groupId === "all") return true;
+
+      return this.studentWasInGroup(
+        studentId,
+        this.filters.groupId,
+        row.date
+      );
+    });
   },
 
   getLatestAssessment(studentId) {
@@ -749,7 +802,6 @@ window.Laporan = {
         b.averageScore - a.averageScore
       );
   },
-
   // =======================================================
   // RENDER HALAMAN
   // =======================================================
@@ -763,7 +815,17 @@ window.Laporan = {
     const studentIds = students.map(s => s.id);
 
     const assessmentRows = this.getAllAssessmentRows()
-      .filter(row => studentIds.includes(row.student_id));
+      .filter(row => {
+        if (!studentIds.includes(row.student_id)) return false;
+
+        if (this.filters.groupId === "all") return true;
+
+        return this.studentWasInGroup(
+          row.student_id,
+          this.filters.groupId,
+          row.date
+        );
+      });
 
     const ranking = this.getRanking(students);
 
@@ -816,6 +878,28 @@ window.Laporan = {
           </div>
 
           <div class="tl-report-filter-field">
+            <label for="tl-report-group">Kelompok</label>
+            <select
+              id="tl-report-group"
+              onchange="Laporan.changeFilter('groupId', this.value)">
+              <option value="all"
+                ${this.filters.groupId === "all" ? "selected" : ""}>
+                Semua Kelompok
+              </option>
+              ${this.groups
+                .slice()
+                .sort((a, b) => String(a.group_name || "").localeCompare(String(b.group_name || ""), "id"))
+                .map(group => `
+                  <option
+                    value="${this.escape(group.id)}"
+                    ${this.filters.groupId === group.id ? "selected" : ""}>
+                    ${this.escape(group.group_name)}
+                  </option>
+                `).join("")}
+            </select>
+          </div>
+
+          <div class="tl-report-filter-field">
             <label for="tl-report-student">Santri</label>
             <select
               id="tl-report-student"
@@ -826,7 +910,7 @@ window.Laporan = {
                 Semua Santri
               </option>
 
-              ${this.students.map(student => `
+              ${this.studentsForSelectedGroup().map(student => `
                 <option
                   value="${this.escape(student.id)}"
                   ${this.filters.studentId === student.id ? "selected" : ""}>
@@ -881,6 +965,11 @@ window.Laporan = {
         <div class="tl-report-header-info">
           <strong>HALAMAN ${page} — ${title}</strong>
           <span>Periode: ${this.escape(this.formatPeriod())}</span>
+          <span>Kelompok: ${this.escape(
+            this.filters.groupId === "all"
+              ? "Semua Kelompok"
+              : this.getGroupName(this.filters.groupId)
+          )}</span>
         </div>
       </header>
     `;
@@ -1028,7 +1117,10 @@ window.Laporan = {
     const ids = students.map(s => s.id);
 
     const rows = this.attendance
-      .filter(a => ids.includes(a.student_id))
+      .filter(a =>
+        ids.includes(a.student_id) &&
+        (this.filters.groupId === "all" || a.group_id === this.filters.groupId)
+      )
       .slice()
       .sort((a, b) =>
         String(a.attendance_date).localeCompare(
@@ -1259,7 +1351,7 @@ window.Laporan = {
 
   renderRanking(rows, individualStudentId = null) {
     if (individualStudentId) {
-      const allRanking = this.getRanking(this.students);
+      const allRanking = this.getRanking(this.studentsForSelectedGroup());
 
       const position = allRanking.findIndex(
         item => item.student.id === individualStudentId
@@ -1373,7 +1465,6 @@ window.Laporan = {
       </div>
     `;
   },
-
   // =======================================================
   // LIBRARY PDF
   // =======================================================
@@ -1400,7 +1491,6 @@ window.Laporan = {
             ));
           }, { once: true });
 
-          // Jika script sebelumnya sudah selesai dimuat.
           setTimeout(() => {
             if (check()) resolve();
           }, 100);
@@ -1689,8 +1779,12 @@ window.Laporan = {
       const start = this.filters.startDate || this.today();
       const end = this.filters.endDate || this.today();
 
+      const groupPart = this.filters.groupId === "all"
+        ? "Semua-Kelompok"
+        : this.safeFilename(this.getGroupName(this.filters.groupId)).replace(/\s+/g, "-");
+
       const filename =
-        `Laporan-Tholabul-Ilmi-${start}-${end}.pdf`;
+        `Laporan-Tholabul-Ilmi-${groupPart}-${start}-${end}.pdf`;
 
       await this.createPdfFromSheets(sheets, filename);
 
@@ -1726,9 +1820,7 @@ window.Laporan = {
   async downloadAllPDF() {
     if (this.exporting) return;
 
-    // Semua santri yang dapat diakses akun berdasarkan RLS.
-    // Filter pilihan santri tidak membatasi download semua.
-    const students = this.students.slice();
+    const students = this.studentsForSelectedGroup().slice();
 
     if (!students.length) {
       this.notify("Tidak ada data santri untuk diunduh.");
@@ -1768,9 +1860,6 @@ window.Laporan = {
         try {
           const studentRows = this.getStudentAssessment(student.id);
 
-          // Peringkat tetap dihitung terhadap seluruh santri
-          // yang dapat diakses akun, tetapi hanya posisi anak ini
-          // yang ditampilkan pada PDF miliknya.
           const studentRanking = this.getRanking([student]);
 
           const temporaryArea = document.createElement("div");
@@ -1796,8 +1885,12 @@ window.Laporan = {
             temporaryArea.querySelectorAll(".tl-report-sheet")
           );
 
+          const groupPart = this.filters.groupId === "all"
+            ? "Semua-Kelompok"
+            : this.safeFilename(this.getGroupName(this.filters.groupId)).replace(/\s+/g, "-");
+
           const filename =
-            `Laporan_${this.safeFilename(student.full_name)}_${downloadDate}.pdf`;
+            `Laporan_${this.safeFilename(student.full_name)}_${groupPart}_${downloadDate}.pdf`;
 
           await this.createPdfFromSheets(sheets, filename);
 
@@ -1813,7 +1906,6 @@ window.Laporan = {
           failedStudents.push(student.full_name);
         }
 
-        // Jeda agar browser sempat memproses unduhan berikutnya.
         if (index < students.length - 1) {
           await new Promise(resolve => setTimeout(resolve, 900));
         }
@@ -1866,7 +1958,6 @@ window.Laporan = {
     style.id = "tl-report-styles";
 
     style.textContent = `
-
       .tl-report-page {
         width:100%;
         padding:8px 0 35px;
@@ -1923,7 +2014,7 @@ window.Laporan = {
 
       .tl-report-filter {
         display:grid;
-        grid-template-columns:repeat(3,minmax(0,1fr));
+        grid-template-columns:repeat(4,minmax(0,1fr));
         gap:10px;
         padding:14px;
         margin-bottom:20px;
@@ -2108,8 +2199,7 @@ window.Laporan = {
         background:#edf0f5;
         color:#68778d;
       }
-
-      .tl-report-empty,
+            .tl-report-empty,
       .tl-report-note,
       .tl-report-footnote {
         padding:11px 12px;
