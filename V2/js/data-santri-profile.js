@@ -163,8 +163,13 @@ Object.assign(window.DataSantri, {
         </div>
       </section>`;
 
-    document.getElementById("ds-back")?.addEventListener("click", () => this.render());
-    document.getElementById("ds-edit")?.addEventListener("click", () => this.showForm(id));
+document.getElementById("ds-back")
+  ?.addEventListener("click", () => this.render());
+
+if (isAdmin) {
+  document.getElementById("ds-edit")
+    ?.addEventListener("click", () => this.showForm(id));
+}
 
     if (isAdmin && !guardianData.error) {
       document.getElementById("ds-guardian-link")?.addEventListener("click", () => this.linkGuardian(id));
