@@ -218,7 +218,32 @@ window.App = {
         }
         break;
       }
+          
+case "posisi-quran": {
+  if (this.currentUser.role !== "admin") {
+    this.showPlaceholder(
+      "Posisi Awal Al-Qur'an",
+      "shield-alert",
+      "Pengaturan posisi Al-Qur'an hanya dapat diakses Admin."
+    );
+    break;
+  }
 
+  if (
+    window.PosisiQuran &&
+    typeof window.PosisiQuran.render === "function"
+  ) {
+    window.PosisiQuran.render();
+  } else {
+    this.showPlaceholder(
+      "Posisi Awal Al-Qur'an",
+      "book-open",
+      "Modul posisi-quran.js belum berhasil dimuat. Periksa index.html."
+    );
+  }
+  break;
+}
+          
       case "menu":
         this.showMenu();
         break;
@@ -278,6 +303,7 @@ window.App = {
           ${isAdmin || isGuru ? this.menuCard("Jadwal", "calendar-days", "jadwal") : ""}
           ${isAdmin || isGuru ? this.menuCard("Posisi Awal Iqro", "book-open", "posisi-iqro") : ""}
           ${isAdmin || isGuru ? this.menuCard("Posisi Awal Tilawati", "book-open", "posisi-tilawati") : ""}
+          ${isAdmin ? this.menuCard("Posisi Awal Al-Qur'an", "book-open", "posisi-quran") : ""}
           ${isAdmin || isGuru ? this.menuCard("Penilaian Iqro", "book-open", "penilaian-iqro") : ""}
           ${isAdmin || isGuru ? this.menuCard("Penilaian Tilawati", "book-open", "penilaian-tilawati") : ""}
           ${isAdmin || isGuru ? this.menuCard("Penilaian Al-Qur'an", "book-open", "penilaian-quran") : ""}
@@ -324,17 +350,23 @@ window.App = {
     if (page === "kelompok") { this.navigate("kelompok"); return; }
     if (page === "jadwal") { this.navigate("jadwal"); return; }
 
-    if (page === "posisi-iqro" || page === "posisi-tilawati") {
-      this.navigate(page);
-      return;
-    }
+if (page === "posisi-iqro" || page === "posisi-tilawati") {
+  this.navigate(page);
+  return;
+}
 
-    if (
-      page === "penilaian-iqro" ||
-      page === "penilaian-tilawati" ||
-      page === "penilaian-quran" ||
-      page === "penilaian-membaca"
-    ) {
+if (page === "posisi-quran") {
+  this.navigate(page);
+  return;
+}
+
+if (
+  page === "penilaian-iqro" ||
+  page === "penilaian-tilawati" ||
+  page === "penilaian-quran" ||
+  page === "penilaian-membaca"
+) {
+   
       this.navigate(page);
       return;
     }
