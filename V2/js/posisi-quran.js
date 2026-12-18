@@ -23,14 +23,17 @@ window.PosisiQuran = {
     return this.getUser()?.role || "";
   },
 
-  async render() {
-    if (this.getRole() !== "admin") {
-      window.App?.showPlaceholder?.(
-        "Akses Ditolak",
-        "Pengaturan posisi Al-Qur'an hanya dapat dilakukan oleh Admin."
-      );
-      return;
-    }
+async render() {
+  if (
+    this.getRole() !== "admin" &&
+    this.getRole() !== "guru"
+  ) {
+    window.App?.showPlaceholder?.(
+      "Akses Ditolak",
+      "Pengaturan posisi Al-Qur'an hanya dapat dilakukan oleh Admin dan Guru."
+    );
+    return;
+  }
 
     const container = document.getElementById("app-content");
 
