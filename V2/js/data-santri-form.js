@@ -14,6 +14,15 @@
 Object.assign(window.DataSantri, {
 
   showForm(id = null) {
+     
+  // Hanya Admin yang boleh membuka formulir
+  if (window.App?.currentUser?.role !== "admin") {
+    return window.App.showNotice(
+      "Akses ditolak. Hanya Admin yang dapat mengubah data santri.",
+      { title: "Akses Terbatas", type: "warning" }
+    );
+  }
+
     const student = id ? this.getStudent(id) : null;
     if (id && !student) return window.App.showNotice("Data santri tidak ditemukan.");
 
@@ -233,6 +242,14 @@ Object.assign(window.DataSantri, {
   },
 
   async save(form) {
+
+     if (window.App?.currentUser?.role !== "admin") {
+  return window.App.showNotice(
+    "Akses ditolak. Hanya Admin yang dapat menyimpan perubahan data santri.",
+    { title: "Akses Terbatas", type: "warning" }
+  );
+}
+     
     if (this.saving) return;
     const formData = new FormData(form);
     const fullName = String(formData.get("full_name") || "").trim();
