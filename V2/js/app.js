@@ -303,7 +303,7 @@ case "posisi-quran": {
           ${isAdmin || isGuru ? this.menuCard("Jadwal", "calendar-days", "jadwal") : ""}
           ${isAdmin || isGuru ? this.menuCard("Posisi Awal Iqro", "book-open", "posisi-iqro") : ""}
           ${isAdmin || isGuru ? this.menuCard("Posisi Awal Tilawati", "book-open", "posisi-tilawati") : ""}
-          ${isAdmin ? this.menuCard("Posisi Awal Al-Qur'an", "book-open", "posisi-quran") : ""}
+          ${isAdmin || isGuru ? this.menuCard("Posisi Awal Al-Qur'an", "book-open", "posisi-quran") : ""}
           ${isAdmin || isGuru ? this.menuCard("Penilaian Iqro", "book-open", "penilaian-iqro") : ""}
           ${isAdmin || isGuru ? this.menuCard("Penilaian Tilawati", "book-open", "penilaian-tilawati") : ""}
           ${isAdmin || isGuru ? this.menuCard("Penilaian Al-Qur'an", "book-open", "penilaian-quran") : ""}
