@@ -145,13 +145,17 @@ window.DataSantri = {
     if (!container) return;
     this.ensureStyles();
 
-    if (window.App?.currentUser?.role !== "admin") {
-      container.innerHTML = `
-        <section class="ds-page">
-          <div class="ds-empty">Anda tidak memiliki akses ke halaman ini.</div>
-        </section>`;
-      return;
-    }
+const role = window.App?.currentUser?.role;
+
+if (!["admin", "guru"].includes(role)) {
+  container.innerHTML = `
+    <section class="ds-page">
+      <div class="ds-empty">Anda tidak memiliki akses ke halaman ini.</div>
+    </section>`;
+  return;
+}
+
+const isAdmin = role === "admin";
 
     container.innerHTML = `
       <section class="ds-page">
