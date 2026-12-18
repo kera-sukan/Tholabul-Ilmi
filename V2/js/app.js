@@ -220,7 +220,10 @@ window.App = {
       }
           
 case "posisi-quran": {
-  if (this.currentUser.role !== "admin") {
+  if (
+    this.currentUser.role !== "admin" &&
+    this.currentUser.role !== "guru"
+  ) {
     this.showPlaceholder(
       "Posisi Awal Al-Qur'an",
       "shield-alert",
