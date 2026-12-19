@@ -96,7 +96,11 @@ Object.assign(window.DataSantri, {
               <span class="ds-status ${this.escape(studentStatus)}">${this.escape(this.statusLabel(studentStatus))}</span>
             </div>
           </div>
-          <button class="ds-profile-edit" id="ds-edit" title="Edit profil"><i data-lucide="pencil"></i></button>
+${isAdmin ? `
+  <button class="ds-profile-edit" id="ds-edit" title="Edit profil">
+    <i data-lucide="pencil"></i>
+  </button>
+` : ""}
         </div>
 
         <div class="ds-profile-overview">
