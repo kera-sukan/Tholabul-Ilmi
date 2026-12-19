@@ -166,9 +166,11 @@ const isWali = role === "wali";
             <h1>Data Santri</h1>
             <p>Kelola identitas, program, Study, dan kelompok belajar santri.</p>
           </div>
-          <button type="button" class="ds-primary" id="ds-add">
-            <i data-lucide="plus"></i> Tambah Santri
-          </button>
+   ${isAdmin ? `
+      <button type="button" class="ds-primary" id="ds-add">
+         <i data-lucide="plus"></i> Tambah Santri
+        </button>
+        ` : ""}
         </header>
         <div class="ds-summary">
           <div class="ds-summary-icon"><i data-lucide="users-round"></i></div>
