@@ -109,15 +109,15 @@ window.App = {
 
       case "data":
       case "santri":
-        if (!["admin", "guru"].includes(this.currentUser?.role)) {
-          this.showPlaceholder("Data", "users-round",
-            "Halaman Data Santri hanya dapat diakses Admin dan Guru.");
-        } else if (window.DataSantri) {
-          DataSantri.render();
-        } else {
-          this.showPlaceholder("Data Santri", "users-round",
-            "Modul Data Santri belum berhasil dimuat.");
-        }
+if (!["admin", "guru", "wali"].includes(this.currentUser?.role)) {
+  this.showPlaceholder("Data", "users-round",
+    "Anda tidak memiliki akses ke halaman ini.");
+} else if (window.DataSantri) {
+  DataSantri.render();
+} else {
+  this.showPlaceholder("Data Santri", "users-round",
+    "Modul Data Santri belum berhasil dimuat.");
+}
         break;
 
 
