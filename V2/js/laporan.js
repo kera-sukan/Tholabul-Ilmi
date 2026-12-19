@@ -265,111 +265,296 @@ window.Laporan = {
   },
 
   // =======================================================
-  // MEMUAT DATA SUPABASE
-  // =======================================================
+// MEMUAT DATA SUPABASE
+// =======================================================
 
-  async loadData() {
-    const db = window.db;
+async loadData() {
+  const db = window.db;
+  const role = this.role();
 
+  let studentIds = null;
+  let groupIds = null;
 
-    const [
-      studentResult,
-      attendanceResult,
-      readingResult,
-      quranResult,
-      scheduleResult,
-      holidayResult,
-      groupResult,
-      historyResult,
-      materialResult,
-      levelResult,
-      streamResult,
-      scaleResult
-    ] = await Promise.all([
+  // =========================================
+  // KHUSUS WALI: AMBIL DAFTAR ANAK TERHUBUNG
+  // =========================================
 
-      db.from("students")
-        .select("*")
-        .order("full_name"),
+  if (role === "wali") {
+    const { data: authData, error: authError } =
+      await db.auth.getUser();
 
-      db.from("attendance_records")
-        .select("*")
-        .gte("attendance_date", this.filters.startDate)
-        .lte("attendance_date", this.filters.endDate)
-        .order("attendance_date"),
+    if (authError) throw authError;
 
-      db.from("reading_progress_sessions")
-        .select("*")
-        .gte("session_date", this.filters.startDate)
-        .lte("session_date", this.filters.endDate)
-        .order("session_date"),
+    const userId = authData?.user?.id;
 
-      db.from("quran_reading_sessions")
-        .select("*")
-        .gte("session_date", this.filters.startDate)
-        .lte("session_date", this.filters.endDate)
-        .order("session_date"),
-
-      db.from("learning_schedules")
-        .select("*"),
-
-      db.from("schedule_holidays")
-        .select("*")
-        .gte("holiday_date", this.filters.startDate)
-        .lte("holiday_date", this.filters.endDate),
-
-      db.from("learning_groups")
-        .select("*"),
-
-      db.from("student_group_history")
-        .select("*"),
-
-      db.from("curriculum_materials")
-        .select("*"),
-
-      db.from("curriculum_levels")
-        .select("*"),
-
-      db.from("curriculum_streams")
-        .select("*"),
-
-      db.from("assessment_scales")
-        .select("*")
-
-    ]);
-
-    const results = [
-      studentResult,
-      attendanceResult,
-      readingResult,
-      quranResult,
-      scheduleResult,
-      holidayResult,
-      groupResult,
-      historyResult,
-      materialResult,
-      levelResult,
-      streamResult,
-      scaleResult
-    ];
-
-    for (const result of results) {
-      if (result.error) throw result.error;
+    if (!userId) {
+      throw new Error("Identitas akun Wali tidak ditemukan.");
     }
 
-    this.students = studentResult.data || [];
-    this.attendance = attendanceResult.data || [];
-    this.readingSessions = readingResult.data || [];
-    this.quranSessions = quranResult.data || [];
-    this.schedules = scheduleResult.data || [];
-    this.holidays = holidayResult.data || [];
-    this.groups = groupResult.data || [];
-    this.groupHistory = historyResult.data || [];
-    this.materials = materialResult.data || [];
-    this.levels = levelResult.data || [];
-    this.streams = streamResult.data || [];
-    this.scales = scaleResult.data || [];
-  },
+    const { data: guardianRows, error: guardianError } =
+      await db
+        .from("student_guardians")
+        .select("student_id")
+        .eq("guardian_profile_id", userId);
 
+    if (guardianError) throw guardianError;
+
+    studentIds = [
+      ...new Set(
+        (guardianRows || [])
+          .map(row => row.student_id)
+          .filter(Boolean)
+      )
+    ];
+
+    // Jika Wali belum memiliki anak terhubung
+    if (studentIds.length === 0) {
+      this.students = [];
+      this.attendance = [];
+      this.readingSessions = [];
+      this.quranSessions = [];
+      this.schedules = [];
+      this.holidays = [];
+      this.groups = [];
+      this.groupHistory = [];
+      this.materials = [];
+      this.levels = [];
+      this.streams = [];
+      this.scales = [];
+
+      return;
+    }
+
+    // =========================================
+    // AMBIL RIWAYAT KELOMPOK ANAK WALI
+    // =========================================
+
+    const { data: historyRows, error: historyError } =
+      await db
+        .from("student_group_history")
+        .select("*")
+        .in("student_id", studentIds);
+
+    if (historyError) throw historyError;
+
+    this.groupHistory = historyRows || [];
+
+    groupIds = [
+      ...new Set(
+        this.groupHistory
+          .map(row => row.group_id)
+          .filter(Boolean)
+      )
+    ];
+  }
+
+  // =========================================
+  // QUERY DATA
+  // =========================================
+
+  const studentQuery = () => {
+    let query = db
+      .from("students")
+      .select("*");
+
+    if (role === "wali") {
+      query = query.in("id", studentIds);
+    }
+
+    return query.order("full_name");
+  };
+
+  const attendanceQuery = () => {
+    let query = db
+      .from("attendance_records")
+      .select("*")
+      .gte("attendance_date", this.filters.startDate)
+      .lte("attendance_date", this.filters.endDate);
+
+    if (role === "wali") {
+      query = query.in("student_id", studentIds);
+    }
+
+    return query.order("attendance_date");
+  };
+
+  const readingQuery = () => {
+    let query = db
+      .from("reading_progress_sessions")
+      .select("*")
+      .gte("session_date", this.filters.startDate)
+      .lte("session_date", this.filters.endDate);
+
+    if (role === "wali") {
+      query = query.in("student_id", studentIds);
+    }
+
+    return query.order("session_date");
+  };
+
+  const quranQuery = () => {
+    let query = db
+      .from("quran_reading_sessions")
+      .select("*")
+      .gte("session_date", this.filters.startDate)
+      .lte("session_date", this.filters.endDate);
+
+    if (role === "wali") {
+      query = query.in("student_id", studentIds);
+    }
+
+    return query.order("session_date");
+  };
+
+  const groupQuery = () => {
+    let query = db
+      .from("learning_groups")
+      .select("*");
+
+    if (role === "wali") {
+      if (!groupIds.length) {
+        return Promise.resolve({
+          data: [],
+          error: null
+        });
+      }
+
+      query = query.in("id", groupIds);
+    }
+
+    return query;
+  };
+
+  const scheduleQuery = () => {
+    let query = db
+      .from("learning_schedules")
+      .select("*");
+
+    if (role === "wali") {
+      if (!groupIds.length) {
+        return Promise.resolve({
+          data: [],
+          error: null
+        });
+      }
+
+      query = query.in("group_id", groupIds);
+    }
+
+    return query;
+  };
+
+  const historyQuery = () => {
+    if (role === "wali") {
+      return Promise.resolve({
+        data: this.groupHistory,
+        error: null
+      });
+    }
+
+    return db
+      .from("student_group_history")
+      .select("*");
+  };
+
+  // =========================================
+  // JALANKAN SEMUA QUERY
+  // =========================================
+
+  const [
+    studentResult,
+    attendanceResult,
+    readingResult,
+    quranResult,
+    scheduleResult,
+    holidayResult,
+    groupResult,
+    historyResult,
+    materialResult,
+    levelResult,
+    streamResult,
+    scaleResult
+  ] = await Promise.all([
+    studentQuery(),
+
+    attendanceQuery(),
+
+    readingQuery(),
+
+    quranQuery(),
+
+    scheduleQuery(),
+
+    db
+      .from("schedule_holidays")
+      .select("*")
+      .gte("holiday_date", this.filters.startDate)
+      .lte("holiday_date", this.filters.endDate),
+
+    groupQuery(),
+
+    historyQuery(),
+
+    db
+      .from("curriculum_materials")
+      .select("*"),
+
+    db
+      .from("curriculum_levels")
+      .select("*"),
+
+    db
+      .from("curriculum_streams")
+      .select("*"),
+
+    db
+      .from("assessment_scales")
+      .select("*")
+  ]);
+
+  // =========================================
+  // PERIKSA ERROR
+  // =========================================
+
+  const results = [
+    studentResult,
+    attendanceResult,
+    readingResult,
+    quranResult,
+    scheduleResult,
+    holidayResult,
+    groupResult,
+    historyResult,
+    materialResult,
+    levelResult,
+    streamResult,
+    scaleResult
+  ];
+
+  for (const result of results) {
+    if (result.error) {
+      throw result.error;
+    }
+  }
+
+  // =========================================
+  // SIMPAN DATA KE STATE LAPORAN
+  // =========================================
+
+  this.students = studentResult.data || [];
+  this.attendance = attendanceResult.data || [];
+  this.readingSessions = readingResult.data || [];
+  this.quranSessions = quranResult.data || [];
+  this.schedules = scheduleResult.data || [];
+  this.holidays = holidayResult.data || [];
+  this.groups = groupResult.data || [];
+  this.groupHistory = historyResult.data || [];
+  this.materials = materialResult.data || [];
+  this.levels = levelResult.data || [];
+  this.streams = streamResult.data || [];
+  this.scales = scaleResult.data || [];
+},
+   
   // =======================================================
   // FILTER
   // =======================================================
