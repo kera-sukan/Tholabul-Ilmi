@@ -147,7 +147,7 @@ window.DataSantri = {
 
 const role = window.App?.currentUser?.role;
 
-if (!["admin", "guru"].includes(role)) {
+if (!["admin", "guru", "wali"].includes(role)) {
   container.innerHTML = `
     <section class="ds-page">
       <div class="ds-empty">Anda tidak memiliki akses ke halaman ini.</div>
@@ -156,6 +156,7 @@ if (!["admin", "guru"].includes(role)) {
 }
 
 const isAdmin = role === "admin";
+const isWali = role === "wali";
 
     container.innerHTML = `
       <section class="ds-page">
