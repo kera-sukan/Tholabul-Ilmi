@@ -106,11 +106,12 @@ window.App = {
         }
         break;
 
+
       case "data":
       case "santri":
-        if (this.currentUser.role !== "admin") {
+        if (!["admin", "guru"].includes(this.currentUser?.role)) {
           this.showPlaceholder("Data", "users-round",
-            "Data lengkap santri hanya dapat diakses Admin. Guru melihat santri melalui kelompok dan absensi tugasnya.");
+            "Halaman Data Santri hanya dapat diakses Admin dan Guru.");
         } else if (window.DataSantri) {
           DataSantri.render();
         } else {
@@ -118,6 +119,7 @@ window.App = {
             "Modul Data Santri belum berhasil dimuat.");
         }
         break;
+
 
       case "kelompok":
         if (this.currentUser.role !== "admin") {
