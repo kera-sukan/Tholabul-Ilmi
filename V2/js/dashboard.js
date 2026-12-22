@@ -879,6 +879,10 @@ updateWaliDashboardUI() {
 
 const timelineItems = [];
 
+// Galeri dikosongkan sementara sampai terhubung
+// dengan dokumentasi kegiatan dari database.
+const galleryItems = [];
+
     // ===================================
     // HTML DASHBOARD
     // ===================================
