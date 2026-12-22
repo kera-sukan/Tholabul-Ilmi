@@ -1244,11 +1244,29 @@
       }
 
       // Posisi hanya maju jika semua aspek minimal 2 bintang.
-      if (
-        ratings.reading >= 2 &&
-        ratings.tajwid >= 2 &&
-        ratings.makhraj >= 2
-      ) {
+const rpcName =
+  state.readingSource === "juz_amma"
+    ? "advance_juz_amma_position"
+    : "advance_quran_position";
+
+const advanced = await db().rpc(
+  rpcName,
+  { p_session_id: sessionId }
+);
+
+if (advanced.error) {
+  notify(
+    "Penilaian berhasil disimpan, tetapi posisi belum berhasil dimajukan: " +
+    advanced.error.message,
+    "error"
+  );
+} else {
+  notify(
+    "Penilaian berhasil disimpan dan posisi bacaan dimajukan.",
+    "success"
+  );
+}
+       
         const rpcName =
           state.readingSource === "juz_amma"
             ? "advance_juz_amma_position"
