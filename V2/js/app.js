@@ -360,6 +360,32 @@ ${isAdmin ? this.menuCard("Tes Notifikasi", "bell", "tes-notifikasi") : ""}
   this.refreshIcons();
   return;
 }
+
+     if (page === "kelola-konten") {
+  if (this.currentUser?.role !== "admin") {
+    this.showPlaceholder(
+      "Kelola Konten",
+      "shield-alert",
+      "Fitur ini hanya dapat diakses oleh Admin."
+    );
+    return;
+  }
+
+  this.currentPage = "kelola-konten";
+
+  if (window.KelolaKonten) {
+    window.KelolaKonten.render();
+  } else {
+    this.showPlaceholder(
+      "Kelola Konten",
+      "megaphone",
+      "Modul kelola-konten.js belum berhasil dimuat."
+    );
+  }
+
+  this.refreshIcons();
+  return;
+}
      
     if (page === "tes-notifikasi") {
       if (this.currentUser?.role !== "admin") {
