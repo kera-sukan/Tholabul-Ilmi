@@ -1054,20 +1054,12 @@ const galleryItems = [];
             <span class="ti-date-pill">${tanggalHariIni}</span>
           </div>
 
-          <button
-            type="button"
-            class="ti-announce-banner"
-            onclick="Dashboard.showAnnouncementDetail()"
-          >
-            <span class="ti-announce-icon">i</span>
-            <span class="ti-announce-text">
-              Jadwal kegiatan Kaji &amp; Les pekan ini telah tersedia.
-              Mohon pastikan kehadiran tepat waktu.
-            </span>
-            <span class="ti-announce-arrow">
-              <i data-lucide="chevron-right"></i>
-            </span>
-          </button>
+<div class="ti-announce-banner">
+  <span class="ti-announce-icon">i</span>
+  <span class="ti-announce-text">
+    Belum ada pengumuman terbaru.
+  </span>
+</div>
         </section>
 
         <section class="ti-section-box">
@@ -1085,32 +1077,15 @@ const galleryItems = [];
             </span>
           </div>
 
-          <div class="ti-progress-body">
-            <div class="ti-donut-wrap">
-              <div
-                id="ti-progress-ring"
-                class="ti-donut-ring"
-                style="--pct: ${this.stats.progressPct}%;"
-              >
-                <div id="ti-progress-val" class="ti-donut-inner">
-                  ${this.stats.progressPct}%
-                </div>
-              </div>
-            </div>
-
-            <div class="ti-progress-copy">
-              <strong>Sangat Baik!</strong>
-              <p>
-                Perkembangan belajar dan keaktifan santri
-                menunjukkan hasil yang luar biasa.
-              </p>
-            </div>
-
-            <div class="ti-trophy-box" aria-hidden="true">
-              ${this.renderTrophyIllustration()}
-            </div>
-          </div>
-        </section>
+<div class="ti-progress-body">
+  <div class="ti-progress-copy">
+    <strong>Data progress belum tersedia</strong>
+    <p>
+      Ringkasan perkembangan belajar akan ditampilkan
+      setelah data penilaian terhubung.
+    </p>
+  </div>
+</div>
 
         <section class="ti-section-box">
           <div class="ti-section-head">
@@ -1178,25 +1153,29 @@ const galleryItems = [];
             </button>
           </div>
 
-          <div class="ti-gallery-strip">
-            ${galleryItems.map(g => `
-              <button
-                type="button"
-                class="ti-gallery-card"
-                onclick="Dashboard.showGalleryNotice('${this.escapeHTML(g.title)}')"
-              >
-                <div class="ti-gallery-thumb ${g.theme}">
-                  ${this.renderGalleryArt(g.art)}
-                </div>
+<div class="ti-gallery-strip">
+  ${
+    galleryItems.length
+      ? galleryItems.map(g => `
+          <button
+            type="button"
+            class="ti-gallery-card"
+            onclick="Dashboard.showGalleryNotice('${this.escapeHTML(g.title)}')"
+          >
+            <div class="ti-gallery-thumb ${g.theme}">
+              ${this.renderGalleryArt(g.art)}
+            </div>
 
-                <b>${this.escapeHTML(g.title)}</b>
+            <b>${this.escapeHTML(g.title)}</b>
 
-                <small>
-                  <i data-lucide="calendar"></i>
-                  ${this.escapeHTML(g.date)}
-                </small>
-              </button>
-`).join("")}
+            <small>
+              <i data-lucide="calendar"></i>
+              ${this.escapeHTML(g.date)}
+            </small>
+          </button>
+        `).join("")
+      : '<p class="ti-empty-state">Belum ada dokumentasi kegiatan.</p>'
+  }
 </div>
         </section>
 
