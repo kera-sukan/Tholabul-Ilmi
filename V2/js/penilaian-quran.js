@@ -720,7 +720,9 @@
 
         <div class="ti-quran-help">
           Pilih bintang 1–4 untuk setiap aspek.
-          Posisi maju jika ketiga aspek mendapat minimal 2 bintang.
+          Bintang merupakan catatan evaluasi saja.
+          Posisi bacaan selalu maju setelah penilaian berhasil disimpan,
+          berapa pun nilai bintangnya.
         </div>
 
         <div style="height:15px"></div>
@@ -1113,6 +1115,8 @@
 
   /* =====================================================
      SIMPAN PENILAIAN
+     Posisi selalu maju setelah penilaian berhasil disimpan.
+     Nilai bintang hanya menjadi catatan evaluasi.
   ===================================================== */
 
   async function save() {
@@ -1243,55 +1247,26 @@
         }
       }
 
-      // Posisi hanya maju jika semua aspek minimal 2 bintang.
-const rpcName =
-  state.readingSource === "juz_amma"
-    ? "advance_juz_amma_position"
-    : "advance_quran_position";
+      // Posisi selalu maju, berapa pun nilai bintangnya.
+      const rpcName =
+        state.readingSource === "juz_amma"
+          ? "advance_juz_amma_position"
+          : "advance_quran_position";
 
-const advanced = await db().rpc(
-  rpcName,
-  { p_session_id: sessionId }
-);
+      const advanced = await db().rpc(
+        rpcName,
+        { p_session_id: sessionId }
+      );
 
-if (advanced.error) {
-  notify(
-    "Penilaian berhasil disimpan, tetapi posisi belum berhasil dimajukan: " +
-    advanced.error.message,
-    "error"
-  );
-} else {
-  notify(
-    "Penilaian berhasil disimpan dan posisi bacaan dimajukan.",
-    "success"
-  );
-}
-       
-        const rpcName =
-          state.readingSource === "juz_amma"
-            ? "advance_juz_amma_position"
-            : "advance_quran_position";
-
-        const advanced = await db().rpc(
-          rpcName,
-          { p_session_id: sessionId }
+      if (advanced.error) {
+        notify(
+          "Penilaian berhasil disimpan, tetapi posisi belum berhasil dimajukan: " +
+          advanced.error.message,
+          "error"
         );
-
-        if (advanced.error) {
-          notify(
-            "Penilaian berhasil disimpan, tetapi posisi belum berhasil dimajukan: " +
-            advanced.error.message,
-            "error"
-          );
-        } else {
-          notify(
-            "Penilaian berhasil disimpan dan posisi bacaan dimajukan.",
-            "success"
-          );
-        }
       } else {
         notify(
-          "Penilaian berhasil disimpan. Posisi tetap karena ada aspek yang mendapat 1 bintang.",
+          "Penilaian berhasil disimpan dan posisi bacaan dimajukan.",
           "success"
         );
       }
