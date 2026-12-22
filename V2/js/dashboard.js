@@ -586,6 +586,155 @@ window.Dashboard = {
     if (val) val.textContent = `${safePct}%`;
   },
 
+   
+  // ===================================
+  // PENGUMUMAN DAN GALERI SUPABASE
+  // ===================================
+
+  async loadDashboardContent() {
+    const db = window.db;
+    const role = this.getUser().role || "guru";
+
+    if (!db) return;
+
+    try {
+      const { data, error } = await db
+        .from("app_settings")
+        .select("setting_key,setting_value")
+        .in("setting_key", [
+          "announcements",
+          "dashboard_gallery"
+        ]);
+
+      if (error) throw error;
+
+      const settings = {};
+
+      (data || []).forEach(row => {
+        settings[row.setting_key] = row.setting_value || {};
+      });
+
+      const announcementSetting = settings.announcements || {};
+      const gallerySetting = settings.dashboard_gallery || {};
+
+      const announcements = announcementSetting.enabled === true
+        ? (announcementSetting.items || []).filter(item =>
+            item &&
+            item.active !== false &&
+            (
+              !Array.isArray(item.target_roles) ||
+              item.target_roles.length === 0 ||
+              item.target_roles.includes("all") ||
+              item.target_roles.includes(role)
+            )
+          )
+        : [];
+
+      const gallery = gallerySetting.enabled === true
+        ? (gallerySetting.items || []).filter(item =>
+            item &&
+            item.active !== false &&
+            item.image_url &&
+            (
+              !Array.isArray(item.target_roles) ||
+              item.target_roles.length === 0 ||
+              item.target_roles.includes("all") ||
+              item.target_roles.includes(role)
+            )
+          )
+        : [];
+
+      this.renderDashboardAnnouncements(announcements);
+      this.renderDashboardGallery(gallery);
+
+    } catch (error) {
+      console.error("Gagal memuat pengumuman dan galeri:", error);
+
+      const announcementBox = document.getElementById("dashboard-announcements");
+      const galleryBox = document.getElementById("dashboard-gallery");
+
+      if (announcementBox) {
+        announcementBox.innerHTML =
+          '<p class="ti-empty-state">Pengumuman belum dapat dimuat.</p>';
+      }
+
+      if (galleryBox) {
+        galleryBox.innerHTML =
+          '<p class="ti-empty-state">Dokumentasi belum dapat dimuat.</p>';
+      }
+    }
+  },
+
+  renderDashboardAnnouncements(items) {
+    const box = document.getElementById("dashboard-announcements");
+
+    if (!box) return;
+
+    if (!items.length) {
+      box.innerHTML = `
+        <div class="ti-announce-banner">
+          <span class="ti-announce-icon">i</span>
+          <span class="ti-announce-text">
+            Belum ada pengumuman terbaru.
+          </span>
+        </div>
+      `;
+      return;
+    }
+
+    box.innerHTML = items.slice(0, 5).map(item => `
+      <div class="ti-announce-banner">
+        <span class="ti-announce-icon">i</span>
+        <span class="ti-announce-text">
+          <strong>${this.escapeHTML(item.title || "Pengumuman")}</strong>
+          <span>${this.escapeHTML(item.message || "")}</span>
+        </span>
+      </div>
+    `).join("");
+  },
+
+  renderDashboardGallery(items) {
+    const box = document.getElementById("dashboard-gallery");
+
+    if (!box) return;
+
+    if (!items.length) {
+      box.innerHTML =
+        '<p class="ti-empty-state">Belum ada dokumentasi kegiatan.</p>';
+      return;
+    }
+
+    box.innerHTML = items.slice(0, 10).map(item => `
+      <div class="ti-gallery-card">
+        <div class="ti-gallery-thumb">
+          <img
+            src="${this.escapeHTML(item.image_url)}"
+            alt="${this.escapeHTML(item.title || "Dokumentasi kegiatan")}"
+            loading="lazy"
+            style="width:100%;height:100%;object-fit:cover;"
+            onerror="this.style.display='none'"
+          >
+        </div>
+
+        <b>${this.escapeHTML(item.title || "Kegiatan Tholabul Ilmi")}</b>
+
+        <small>
+          <i data-lucide="calendar"></i>
+          ${this.escapeHTML(item.activity_date || "")}
+        </small>
+
+        ${
+          item.description
+            ? `<p>${this.escapeHTML(item.description)}</p>`
+            : ""
+        }
+      </div>
+    `).join("");
+
+    if (window.lucide) window.lucide.createIcons();
+  },
+
+
   // ===================================
   // PESAN ERROR STATISTIK
   // ===================================
@@ -1054,11 +1203,8 @@ const galleryItems = [];
             <span class="ti-date-pill">${tanggalHariIni}</span>
           </div>
 
-<div class="ti-announce-banner">
-  <span class="ti-announce-icon">i</span>
-  <span class="ti-announce-text">
-    Belum ada pengumuman terbaru.
-  </span>
+<div id="dashboard-announcements">
+  <p class="ti-empty-state">Memuat pengumuman...</p>
 </div>
         </section>
 
@@ -1153,29 +1299,8 @@ const galleryItems = [];
             </button>
           </div>
 
-<div class="ti-gallery-strip">
-  ${
-    galleryItems.length
-      ? galleryItems.map(g => `
-          <button
-            type="button"
-            class="ti-gallery-card"
-            onclick="Dashboard.showGalleryNotice('${this.escapeHTML(g.title)}')"
-          >
-            <div class="ti-gallery-thumb ${g.theme}">
-              ${this.renderGalleryArt(g.art)}
-            </div>
-
-            <b>${this.escapeHTML(g.title)}</b>
-
-            <small>
-              <i data-lucide="calendar"></i>
-              ${this.escapeHTML(g.date)}
-            </small>
-          </button>
-        `).join("")
-      : '<p class="ti-empty-state">Belum ada dokumentasi kegiatan.</p>'
-  }
+<div class="ti-gallery-strip" id="dashboard-gallery">
+  <p class="ti-empty-state">Memuat dokumentasi kegiatan...</p>
 </div>
         </section>
 
@@ -1227,6 +1352,9 @@ if (role === "admin") {
 
 if (role === "wali") {
   this.loadWaliDashboard();
+}
+
+this.loadDashboardContent();
 }
   },
 
