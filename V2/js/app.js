@@ -315,8 +315,9 @@ case "posisi-quran": {
           ${isAdmin || isGuru ? this.menuCard("Penilaian Membaca", "book-open", "penilaian-membaca") : ""}
           ${this.menuCard("Absensi", "calendar-check", "absensi")}
           ${this.menuCard("Laporan", "file-chart-column", "laporan")}
-          ${isAdmin ? this.menuCard("Pengaturan", "settings", "pengaturan") : ""}
-          ${isAdmin ? this.menuCard("Tes Notifikasi", "bell", "tes-notifikasi") : ""}
+${isAdmin ? this.menuCard("Pengaturan", "settings", "pengaturan") : ""}
+${isAdmin ? this.menuCard("Kelola Pengumuman & Dokumentasi", "megaphone", "kelola-konten") : ""}
+${isAdmin ? this.menuCard("Tes Notifikasi", "bell", "tes-notifikasi") : ""}
         </div>
       </div>
     `;
@@ -334,6 +335,32 @@ case "posisi-quran": {
   },
 
   openMenu(page) {
+     if (page === "kelola-konten") {
+  if (this.currentUser?.role !== "admin") {
+    this.showPlaceholder(
+      "Kelola Konten",
+      "shield-alert",
+      "Fitur ini hanya dapat diakses oleh Admin."
+    );
+    return;
+  }
+
+  this.currentPage = "kelola-konten";
+
+  if (window.KelolaKonten) {
+    window.KelolaKonten.render();
+  } else {
+    this.showPlaceholder(
+      "Kelola Konten",
+      "megaphone",
+      "Modul kelola-konten.js belum berhasil dimuat."
+    );
+  }
+
+  this.refreshIcons();
+  return;
+}
+     
     if (page === "tes-notifikasi") {
       if (this.currentUser?.role !== "admin") {
         this.showPlaceholder("Tes Notifikasi", "shield-alert",
