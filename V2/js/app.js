@@ -1,3 +1,4 @@
+
 /* =========================================
    THOLABUL ILMI V2
    APPLICATION CONTROLLER
@@ -12,6 +13,8 @@
    + PENILAIAN MEMBACA
    + PENILAIAN AL-QUR'AN
    + LAPORAN
+   + KELOLA KONTEN
+   + KALENDER AKADEMIK
 ========================================= */
 
 window.App = {
@@ -106,20 +109,18 @@ window.App = {
         }
         break;
 
-
       case "data":
       case "santri":
-if (!["admin", "guru", "wali"].includes(this.currentUser?.role)) {
-  this.showPlaceholder("Data", "users-round",
-    "Anda tidak memiliki akses ke halaman ini.");
-} else if (window.DataSantri) {
-  DataSantri.render();
-} else {
-  this.showPlaceholder("Data Santri", "users-round",
-    "Modul Data Santri belum berhasil dimuat.");
-}
+        if (!["admin", "guru", "wali"].includes(this.currentUser?.role)) {
+          this.showPlaceholder("Data", "users-round",
+            "Anda tidak memiliki akses ke halaman ini.");
+        } else if (window.DataSantri) {
+          DataSantri.render();
+        } else {
+          this.showPlaceholder("Data Santri", "users-round",
+            "Modul Data Santri belum berhasil dimuat.");
+        }
         break;
-
 
       case "kelompok":
         if (this.currentUser.role !== "admin") {
@@ -152,16 +153,19 @@ if (!["admin", "guru", "wali"].includes(this.currentUser?.role)) {
       case "posisi-tilawati": {
         const isAdmin = this.currentUser.role === "admin";
         const isGuru = this.currentUser.role === "guru";
+
         if (!isAdmin && !isGuru) {
           this.showPlaceholder("Posisi Awal Mengaji", "shield-alert",
             "Fitur ini hanya dapat diakses oleh Admin dan Guru.");
           break;
         }
+
         if (!window.PosisiMengaji || typeof window.PosisiMengaji.render !== "function") {
           this.showPlaceholder("Posisi Awal Mengaji", "book-open",
             "Modul Posisi Mengaji belum berhasil dimuat. Pastikan posisi-mengaji.js dipanggil sebelum app.js.");
           break;
         }
+
         const materialId = page === "posisi-iqro" ? 1 : 2;
         window.PosisiMengaji.render(materialId);
         break;
@@ -172,16 +176,19 @@ if (!["admin", "guru", "wali"].includes(this.currentUser?.role)) {
       case "penilaian-tilawati": {
         const isAdmin = this.currentUser.role === "admin";
         const isGuru = this.currentUser.role === "guru";
+
         if (!isAdmin && !isGuru) {
           this.showPlaceholder("Penilaian", "shield-alert",
             "Fitur penilaian hanya dapat diakses oleh Admin dan Guru.");
           break;
         }
+
         if (!window.Penilaian || typeof window.Penilaian.render !== "function") {
           this.showPlaceholder("Penilaian", "book-open",
             "Modul Penilaian belum berhasil dimuat. Pastikan penilaian.js dipanggil sebelum app.js.");
           break;
         }
+
         const materialId = page === "penilaian-iqro" ? 1 : 2;
         window.Penilaian.render(materialId);
         break;
@@ -190,11 +197,13 @@ if (!["admin", "guru", "wali"].includes(this.currentUser?.role)) {
       /* PENILAIAN AL-QUR'AN */
       case "penilaian-quran": {
         const role = this.currentUser?.role;
+
         if (role !== "admin" && role !== "guru") {
           this.showPlaceholder("Penilaian Al-Qur'an", "shield-alert",
             "Fitur ini hanya dapat diakses oleh Admin dan Guru.");
           break;
         }
+
         if (window.PenilaianQuran && typeof window.PenilaianQuran.render === "function") {
           window.PenilaianQuran.render();
         } else {
@@ -207,11 +216,13 @@ if (!["admin", "guru", "wali"].includes(this.currentUser?.role)) {
       /* PENILAIAN MEMBACA */
       case "penilaian-membaca": {
         const role = this.currentUser?.role;
+
         if (role !== "admin" && role !== "guru") {
           this.showPlaceholder("Penilaian Membaca", "shield-alert",
             "Fitur ini hanya dapat diakses oleh Admin dan Guru.");
           break;
         }
+
         if (window.PenilaianMembaca && typeof window.PenilaianMembaca.render === "function") {
           window.PenilaianMembaca.render();
         } else {
@@ -220,47 +231,52 @@ if (!["admin", "guru", "wali"].includes(this.currentUser?.role)) {
         }
         break;
       }
-          
-case "posisi-quran": {
-  if (
-    this.currentUser.role !== "admin" &&
-    this.currentUser.role !== "guru"
-  ) {
-    this.showPlaceholder(
-      "Posisi Awal Al-Qur'an",
-      "shield-alert",
-      "Pengaturan posisi Al-Qur'an hanya dapat diakses Admin."
-    );
-    break;
-  }
 
-  if (
-    window.PosisiQuran &&
-    typeof window.PosisiQuran.render === "function"
-  ) {
-    window.PosisiQuran.render();
-  } else {
-    this.showPlaceholder(
-      "Posisi Awal Al-Qur'an",
-      "book-open",
-      "Modul posisi-quran.js belum berhasil dimuat. Periksa index.html."
-    );
-  }
-  break;
-}
-          
+      /* POSISI AWAL AL-QUR'AN */
+      case "posisi-quran": {
+        if (
+          this.currentUser.role !== "admin" &&
+          this.currentUser.role !== "guru"
+        ) {
+          this.showPlaceholder(
+            "Posisi Awal Al-Qur'an",
+            "shield-alert",
+            "Pengaturan posisi Al-Qur'an hanya dapat diakses Admin dan Guru."
+          );
+          break;
+        }
+
+        if (
+          window.PosisiQuran &&
+          typeof window.PosisiQuran.render === "function"
+        ) {
+          window.PosisiQuran.render();
+        } else {
+          this.showPlaceholder(
+            "Posisi Awal Al-Qur'an",
+            "book-open",
+            "Modul posisi-quran.js belum berhasil dimuat. Periksa index.html."
+          );
+        }
+        break;
+      }
+
       case "menu":
         this.showMenu();
         break;
+
       case "profil":
         this.showProfile();
         break;
+
       case "pengaturan":
         this.showSettings();
         break;
+
       default:
         this.showDashboard();
     }
+
     this.refreshIcons();
   },
 
@@ -269,8 +285,10 @@ case "posisi-quran": {
       Dashboard.render();
       return;
     }
+
     const container = document.getElementById("app-content");
     if (!container) return;
+
     container.innerHTML =
       '<section class="ti-page-card"><h2>Beranda</h2><p>Modul dashboard belum tersedia.</p></section>';
   },
@@ -278,6 +296,7 @@ case "posisi-quran": {
   showPlaceholder(title, icon, description) {
     const container = document.getElementById("app-content");
     if (!container) return;
+
     container.innerHTML = `
       <div class="card" style="padding:30px 22px;text-align:center;margin-top:25px;">
         <div style="width:60px;height:60px;margin:0 auto 18px;display:grid;place-items:center;border-radius:18px;background:#eaf1ff;color:#246bfd;">
@@ -287,12 +306,14 @@ case "posisi-quran": {
         <p style="color:#8491a7;font-size:13px;line-height:1.7;">${this.escapeHTML(description)}</p>
       </div>
     `;
+
     this.refreshIcons();
   },
 
   showMenu() {
     const container = document.getElementById("app-content");
     if (!container) return;
+
     const isAdmin = this.currentUser?.role === "admin";
     const isGuru = this.currentUser?.role === "guru";
 
@@ -302,6 +323,7 @@ case "posisi-quran": {
           <h2>Menu Utama</h2>
           <p>Pilih fitur sesuai hak akses akun.</p>
         </header>
+
         <div class="ti-menu-grid">
           ${isAdmin ? this.menuCard("Data Santri", "users-round", "santri") : ""}
           ${isAdmin ? this.menuCard("Kelola Kelompok", "users-round", "kelompok") : ""}
@@ -313,14 +335,19 @@ case "posisi-quran": {
           ${isAdmin || isGuru ? this.menuCard("Penilaian Tilawati", "book-open", "penilaian-tilawati") : ""}
           ${isAdmin || isGuru ? this.menuCard("Penilaian Al-Qur'an", "book-open", "penilaian-quran") : ""}
           ${isAdmin || isGuru ? this.menuCard("Penilaian Membaca", "book-open", "penilaian-membaca") : ""}
+
+          ${this.menuCard("Kalender Akademik", "calendar-days", "kalender-akademik")}
+
           ${this.menuCard("Absensi", "calendar-check", "absensi")}
           ${this.menuCard("Laporan", "file-chart-column", "laporan")}
-${isAdmin ? this.menuCard("Pengaturan", "settings", "pengaturan") : ""}
-${isAdmin ? this.menuCard("Kelola Pengumuman & Dokumentasi", "megaphone", "kelola-konten") : ""}
-${isAdmin ? this.menuCard("Tes Notifikasi", "bell", "tes-notifikasi") : ""}
+
+          ${isAdmin ? this.menuCard("Pengaturan", "settings", "pengaturan") : ""}
+          ${isAdmin ? this.menuCard("Kelola Pengumuman & Dokumentasi", "megaphone", "kelola-konten") : ""}
+          ${isAdmin ? this.menuCard("Tes Notifikasi", "bell", "tes-notifikasi") : ""}
         </div>
       </div>
     `;
+
     this.refreshIcons();
   },
 
@@ -335,123 +362,178 @@ ${isAdmin ? this.menuCard("Tes Notifikasi", "bell", "tes-notifikasi") : ""}
   },
 
   openMenu(page) {
-     if (page === "kelola-konten") {
-  if (this.currentUser?.role !== "admin") {
-    this.showPlaceholder(
-      "Kelola Konten",
-      "shield-alert",
-      "Fitur ini hanya dapat diakses oleh Admin."
-    );
-    return;
-  }
 
-  this.currentPage = "kelola-konten";
+    /* KALENDER AKADEMIK */
+    if (page === "kalender-akademik") {
+      this.currentPage = "kalender-akademik";
 
-  if (window.KelolaKonten) {
-    window.KelolaKonten.render();
-  } else {
-    this.showPlaceholder(
-      "Kelola Konten",
-      "megaphone",
-      "Modul kelola-konten.js belum berhasil dimuat."
-    );
-  }
-
-  this.refreshIcons();
-  return;
-}
-
-     if (page === "kelola-konten") {
-  if (this.currentUser?.role !== "admin") {
-    this.showPlaceholder(
-      "Kelola Konten",
-      "shield-alert",
-      "Fitur ini hanya dapat diakses oleh Admin."
-    );
-    return;
-  }
-
-  this.currentPage = "kelola-konten";
-
-  if (window.KelolaKonten) {
-    window.KelolaKonten.render();
-  } else {
-    this.showPlaceholder(
-      "Kelola Konten",
-      "megaphone",
-      "Modul kelola-konten.js belum berhasil dimuat."
-    );
-  }
-
-  this.refreshIcons();
-  return;
-}
-     
-    if (page === "tes-notifikasi") {
-      if (this.currentUser?.role !== "admin") {
-        this.showPlaceholder("Tes Notifikasi", "shield-alert",
-          "Fitur ini hanya dapat diakses oleh Admin.");
-        return;
-      }
-      if (window.TesNotifikasi) {
-        window.TesNotifikasi.render();
+      if (
+        window.KalenderAkademik &&
+        typeof window.KalenderAkademik.open === "function"
+      ) {
+        window.KalenderAkademik.open();
       } else {
-        this.showPlaceholder("Tes Notifikasi", "bell",
-          "File tes-notifikasi.js belum berhasil dimuat.");
+        this.showPlaceholder(
+          "Kalender Akademik",
+          "calendar-days",
+          "Modul kalender-akademik.js belum berhasil dimuat. Periksa index.html."
+        );
       }
-      return;
-    }
 
-    if (page === "menu") { this.navigate("menu"); return; }
-    if (page === "profil") { this.navigate("profil"); return; }
-    if (page === "santri") { this.navigate("santri"); return; }
-    if (page === "kelompok") { this.navigate("kelompok"); return; }
-    if (page === "jadwal") { this.navigate("jadwal"); return; }
-
-if (page === "posisi-iqro" || page === "posisi-tilawati") {
-  this.navigate(page);
-  return;
-}
-
-if (page === "posisi-quran") {
-  this.navigate(page);
-  return;
-}
-
-if (
-  page === "penilaian-iqro" ||
-  page === "penilaian-tilawati" ||
-  page === "penilaian-quran" ||
-  page === "penilaian-membaca"
-) {
-   
-      this.navigate(page);
-      return;
-    }
-
-    if (page === "absensi") { this.navigate("absensi"); return; }
-    if (page === "laporan") { this.navigate("laporan"); return; }
-    if (page === "pengaturan") { this.navigate("pengaturan"); return; }
-
-    if (page === "kelola-akun") {
-      if (this.currentUser?.role !== "admin") {
-        this.showPlaceholder("Kelola Akun", "shield-alert",
-          "Fitur ini hanya dapat diakses oleh Admin.");
-        return;
-      }
-      this.currentPage = "kelola-akun";
-      if (window.KelolaAkun) {
-        window.KelolaAkun.render(document.getElementById("app-content"));
-      } else {
-        this.showPlaceholder("Kelola Akun", "users",
-          "Modul kelola-akun.js belum berhasil dimuat. Pastikan file tersebut dipanggil sebelum app.js di index.html.");
-      }
       this.refreshIcons();
       return;
     }
 
-    const titles = { pelajaran: "Pembelajaran", laporan: "Laporan" };
-    const icons = { pelajaran: "book-open", laporan: "file-chart-column" };
+    /* KELOLA PENGUMUMAN DAN DOKUMENTASI */
+    if (page === "kelola-konten") {
+      if (this.currentUser?.role !== "admin") {
+        this.showPlaceholder(
+          "Kelola Konten",
+          "shield-alert",
+          "Fitur ini hanya dapat diakses oleh Admin."
+        );
+        return;
+      }
+
+      this.currentPage = "kelola-konten";
+
+      if (window.KelolaKonten) {
+        window.KelolaKonten.render();
+      } else {
+        this.showPlaceholder(
+          "Kelola Konten",
+          "megaphone",
+          "Modul kelola-konten.js belum berhasil dimuat."
+        );
+      }
+
+      this.refreshIcons();
+      return;
+    }
+
+    /* TES NOTIFIKASI */
+    if (page === "tes-notifikasi") {
+      if (this.currentUser?.role !== "admin") {
+        this.showPlaceholder(
+          "Tes Notifikasi",
+          "shield-alert",
+          "Fitur ini hanya dapat diakses oleh Admin."
+        );
+        return;
+      }
+
+      if (window.TesNotifikasi) {
+        window.TesNotifikasi.render();
+      } else {
+        this.showPlaceholder(
+          "Tes Notifikasi",
+          "bell",
+          "File tes-notifikasi.js belum berhasil dimuat."
+        );
+      }
+
+      return;
+    }
+
+    if (page === "menu") {
+      this.navigate("menu");
+      return;
+    }
+
+    if (page === "profil") {
+      this.navigate("profil");
+      return;
+    }
+
+    if (page === "santri") {
+      this.navigate("santri");
+      return;
+    }
+
+    if (page === "kelompok") {
+      this.navigate("kelompok");
+      return;
+    }
+
+    if (page === "jadwal") {
+      this.navigate("jadwal");
+      return;
+    }
+
+    if (page === "posisi-iqro" || page === "posisi-tilawati") {
+      this.navigate(page);
+      return;
+    }
+
+    if (page === "posisi-quran") {
+      this.navigate(page);
+      return;
+    }
+
+    if (
+      page === "penilaian-iqro" ||
+      page === "penilaian-tilawati" ||
+      page === "penilaian-quran" ||
+      page === "penilaian-membaca"
+    ) {
+      this.navigate(page);
+      return;
+    }
+
+    if (page === "absensi") {
+      this.navigate("absensi");
+      return;
+    }
+
+    if (page === "laporan") {
+      this.navigate("laporan");
+      return;
+    }
+
+    if (page === "pengaturan") {
+      this.navigate("pengaturan");
+      return;
+    }
+
+    /* KELOLA AKUN */
+    if (page === "kelola-akun") {
+      if (this.currentUser?.role !== "admin") {
+        this.showPlaceholder(
+          "Kelola Akun",
+          "shield-alert",
+          "Fitur ini hanya dapat diakses oleh Admin."
+        );
+        return;
+      }
+
+      this.currentPage = "kelola-akun";
+
+      if (window.KelolaAkun) {
+        window.KelolaAkun.render(
+          document.getElementById("app-content")
+        );
+      } else {
+        this.showPlaceholder(
+          "Kelola Akun",
+          "users",
+          "Modul kelola-akun.js belum berhasil dimuat. Pastikan file tersebut dipanggil sebelum app.js di index.html."
+        );
+      }
+
+      this.refreshIcons();
+      return;
+    }
+
+    const titles = {
+      pelajaran: "Pembelajaran",
+      laporan: "Laporan"
+    };
+
+    const icons = {
+      pelajaran: "book-open",
+      laporan: "file-chart-column"
+    };
+
     this.showPlaceholder(
       titles[page] || "Menu",
       icons[page] || "layout-grid",
@@ -462,13 +544,16 @@ if (
   showSettings() {
     const container = document.getElementById("app-content");
     if (!container) return;
+
     container.innerHTML = `
       <div style="padding-top:8px;">
         <button type="button" onclick="App.openMenu('menu')" style="display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:#64738a;font-family:inherit;font-size:12px;font-weight:700;padding:4px 0;margin-bottom:18px;cursor:pointer;">
           <i data-lucide="arrow-left"></i>Kembali ke Menu
         </button>
+
         <h2 style="font-size:23px;font-weight:800;margin:0;">Pengaturan</h2>
         <p style="color:#8491a7;font-size:12px;margin-top:6px;margin-bottom:22px;">Pengaturan aplikasi dan akses akun.</p>
+
         ${this.currentUser?.role === "admin" ? `
           <button type="button" onclick="App.openMenu('kelola-akun')" style="width:100%;display:flex;align-items:center;gap:14px;padding:17px;border:1px solid #e8edf5;border-radius:15px;background:#fff;color:#17233c;text-align:left;cursor:pointer;">
             <span style="width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border-radius:12px;background:#edf3ff;color:#246bfd;"><i data-lucide="users"></i></span>
@@ -479,11 +564,13 @@ if (
             <i data-lucide="chevron-right" style="color:#9aa7ba;"></i>
           </button>
         ` : ""}
+
         <button type="button" class="ti-settings-row" onclick="App.navigate('profil')">
           <span class="ti-settings-icon"><i data-lucide="user-round"></i></span>
           <span><strong>Profil Saya</strong><small>Informasi dan pengaturan profil</small></span>
           <i data-lucide="chevron-right"></i>
         </button>
+
         <button type="button" class="ti-settings-row" onclick="Auth.logout()">
           <span class="ti-settings-icon ti-settings-logout"><i data-lucide="log-out"></i></span>
           <span><strong>Keluar</strong><small>Keluar dari akun aplikasi</small></span>
@@ -491,13 +578,16 @@ if (
         </button>
       </div>
     `;
+
     this.refreshIcons();
   },
 
   ensureProfileStyles() {
     if (document.getElementById("profile-page-styles")) return;
+
     const style = document.createElement("style");
     style.id = "profile-page-styles";
+
     style.textContent = `
       .ti-profile{width:100%;max-width:680px;margin:0 auto;padding:8px 0 30px;display:flex;flex-direction:column;gap:25px;color:#1c2b43}
       .ti-profile-heading h2{margin:0;font-size:23px;font-weight:800;letter-spacing:-.5px}
@@ -533,87 +623,155 @@ if (
       .ti-profile-form-actions{display:flex;flex-direction:column;gap:9px;margin-top:5px}
       @media(max-width:480px){.ti-profile{gap:22px}.ti-profile-user{gap:13px}.ti-profile-avatar{width:60px;height:60px;border-radius:17px}}
     `;
+
     document.head.appendChild(style);
   },
 
   showProfile() {
     const container = document.getElementById("app-content");
     if (!container) return;
+
     this.profileEditMode = false;
     this.ensureProfileStyles();
+
     const user = this.currentUser || {};
     const nama = user.full_name || "";
     const username = user.username || "-";
-    const roleLabels = { admin: "Administrator", guru: "Guru", wali: "Orang Tua / Wali" };
+
+    const roleLabels = {
+      admin: "Administrator",
+      guru: "Guru",
+      wali: "Orang Tua / Wali"
+    };
+
     const role = roleLabels[user.role] || "Pengguna";
 
     container.innerHTML = `
       <div class="ti-profile">
-        <div class="ti-profile-heading"><h2>Profil Saya</h2><p>Informasi pribadi dan pengaturan akun.</p></div>
+        <div class="ti-profile-heading">
+          <h2>Profil Saya</h2>
+          <p>Informasi pribadi dan pengaturan akun.</p>
+        </div>
+
         <section class="ti-profile-user">
           <div class="ti-profile-avatar">${this.escapeHTML(this.getInitials(nama || username))}</div>
           <div class="ti-profile-user-info">
             <h3>${this.escapeHTML(nama || "Nama belum diisi")}</h3>
             <p>@${this.escapeHTML(username)}</p>
-            <div class="ti-profile-role"><i data-lucide="shield-check" size="12"></i>${this.escapeHTML(role)}</div>
+            <div class="ti-profile-role">
+              <i data-lucide="shield-check" size="12"></i>
+              ${this.escapeHTML(role)}
+            </div>
           </div>
         </section>
+
         <section class="ti-profile-section">
           <h3 class="ti-profile-section-title">Informasi Akun</h3>
-          <div class="ti-profile-info-row"><div class="ti-profile-info-label"><i data-lucide="user-round" size="16"></i>Nama Lengkap</div><div class="ti-profile-info-value">${this.escapeHTML(nama || "Belum diisi")}</div></div>
-          <div class="ti-profile-info-row"><div class="ti-profile-info-label"><i data-lucide="at-sign" size="16"></i>Username</div><div class="ti-profile-info-value">${this.escapeHTML(username)}</div></div>
-          <div class="ti-profile-info-row"><div class="ti-profile-info-label"><i data-lucide="shield-check" size="16"></i>Jenis Akun</div><div class="ti-profile-info-value">${this.escapeHTML(role)}</div></div>
+
+          <div class="ti-profile-info-row">
+            <div class="ti-profile-info-label">
+              <i data-lucide="user-round" size="16"></i>Nama Lengkap
+            </div>
+            <div class="ti-profile-info-value">${this.escapeHTML(nama || "Belum diisi")}</div>
+          </div>
+
+          <div class="ti-profile-info-row">
+            <div class="ti-profile-info-label">
+              <i data-lucide="at-sign" size="16"></i>Username
+            </div>
+            <div class="ti-profile-info-value">${this.escapeHTML(username)}</div>
+          </div>
+
+          <div class="ti-profile-info-row">
+            <div class="ti-profile-info-label">
+              <i data-lucide="shield-check" size="16"></i>Jenis Akun
+            </div>
+            <div class="ti-profile-info-value">${this.escapeHTML(role)}</div>
+          </div>
         </section>
+
         <section class="ti-profile-section">
           <h3 class="ti-profile-section-title">Pengaturan</h3>
+
           <button type="button" class="ti-profile-action ti-profile-secondary" onclick="App.editProfile()">
-            <i data-lucide="pencil" size="16"></i>Edit Informasi Profil<i data-lucide="arrow-right" size="15"></i>
+            <i data-lucide="pencil" size="16"></i>
+            Edit Informasi Profil
+            <i data-lucide="arrow-right" size="15"></i>
           </button>
         </section>
+
         <button type="button" class="ti-profile-action ti-profile-danger" onclick="Auth.logout()">
-          <i data-lucide="log-out" size="16"></i>Keluar dari Akun
+          <i data-lucide="log-out" size="16"></i>
+          Keluar dari Akun
         </button>
       </div>
     `;
+
     this.refreshIcons();
   },
 
   editProfile() {
     const container = document.getElementById("app-content");
     if (!container) return;
+
     this.profileEditMode = true;
     this.ensureProfileStyles();
+
     const nama = this.currentUser?.full_name || "";
 
     container.innerHTML = `
       <div class="ti-profile">
-        <button type="button" class="ti-profile-back" onclick="App.cancelProfileEdit()"><i data-lucide="arrow-left" size="16"></i>Kembali ke Profil</button>
-        <div class="ti-profile-heading"><h2>Edit Profil</h2><p>Perbarui informasi pribadi akun Anda.</p></div>
+        <button type="button" class="ti-profile-back" onclick="App.cancelProfileEdit()">
+          <i data-lucide="arrow-left" size="16"></i>
+          Kembali ke Profil
+        </button>
+
+        <div class="ti-profile-heading">
+          <h2>Edit Profil</h2>
+          <p>Perbarui informasi pribadi akun Anda.</p>
+        </div>
+
         <section class="ti-profile-section">
           <h3 class="ti-profile-section-title">Informasi Pribadi</h3>
+
           <form id="profile-edit-form" class="ti-profile-form" novalidate>
             <div class="ti-profile-form-group">
               <label for="profile-name-input">Nama Lengkap</label>
               <input id="profile-name-input" class="ti-profile-input" type="text" maxlength="100" value="${this.escapeHTML(nama)}" placeholder="Masukkan nama lengkap" autocomplete="name" required>
               <p class="ti-profile-help">Nama ini akan ditampilkan pada dashboard dan profil akun Anda.</p>
             </div>
-            <div class="ti-profile-notice"><i data-lucide="info" size="15"></i><span>Username dan PIN tidak diubah melalui formulir ini. Perubahan hanya berlaku untuk nama tampilan akun.</span></div>
+
+            <div class="ti-profile-notice">
+              <i data-lucide="info" size="15"></i>
+              <span>Username dan PIN tidak diubah melalui formulir ini. Perubahan hanya berlaku untuk nama tampilan akun.</span>
+            </div>
+
             <div class="ti-profile-form-actions">
-              <button id="profile-save-button" type="submit" class="ti-profile-action ti-profile-primary"><i data-lucide="save" size="16"></i>Simpan Perubahan</button>
-              <button type="button" class="ti-profile-action ti-profile-secondary" onclick="App.cancelProfileEdit()">Batal</button>
+              <button id="profile-save-button" type="submit" class="ti-profile-action ti-profile-primary">
+                <i data-lucide="save" size="16"></i>
+                Simpan Perubahan
+              </button>
+
+              <button type="button" class="ti-profile-action ti-profile-secondary" onclick="App.cancelProfileEdit()">
+                Batal
+              </button>
             </div>
           </form>
         </section>
       </div>
     `;
+
     this.refreshIcons();
+
     const form = document.getElementById("profile-edit-form");
+
     if (form) {
       form.addEventListener("submit", event => {
         event.preventDefault();
         this.saveProfile();
       });
     }
+
     const input = document.getElementById("profile-name-input");
     if (input) input.focus();
   },
@@ -625,29 +783,42 @@ if (
 
   async saveProfile() {
     if (this.savingProfile) return;
+
     const input = document.getElementById("profile-name-input");
     const button = document.getElementById("profile-save-button");
+
     if (!input) return;
+
     const namaBaru = input.value.trim();
 
     if (!namaBaru) {
-      this.showNotice("Nama tidak boleh kosong.", { title: "Periksa Nama", type: "warning" });
+      this.showNotice("Nama tidak boleh kosong.", {
+        title: "Periksa Nama",
+        type: "warning"
+      });
       input.focus();
       return;
     }
+
     if (namaBaru.length > 100) {
-      this.showNotice("Nama maksimal 100 karakter.", { title: "Nama Terlalu Panjang", type: "warning" });
+      this.showNotice("Nama maksimal 100 karakter.", {
+        title: "Nama Terlalu Panjang",
+        type: "warning"
+      });
       input.focus();
       return;
     }
+
     if (!this.currentUser?.id || !window.db) {
       this.showNotice("Informasi akun atau koneksi Supabase tidak tersedia.", {
-        title: "Koneksi Tidak Tersedia", type: "error"
+        title: "Koneksi Tidak Tersedia",
+        type: "error"
       });
       return;
     }
 
     this.savingProfile = true;
+
     if (button) {
       button.disabled = true;
       button.innerHTML = `<i data-lucide="loader-circle" size="16"></i> Menyimpan...`;
@@ -664,21 +835,35 @@ if (
 
       if (error) throw error;
       if (!data) throw new Error("Data profil tidak ditemukan setelah disimpan.");
+
       this.currentUser.full_name = data.full_name;
-      if (window.Auth?.currentUser) window.Auth.currentUser.full_name = data.full_name;
+
+      if (window.Auth?.currentUser) {
+        window.Auth.currentUser.full_name = data.full_name;
+      }
+
       this.profileEditMode = false;
       this.showProfile();
-      this.showNotice("Nama profil berhasil diperbarui!", { title: "Berhasil", type: "success" });
+
+      this.showNotice("Nama profil berhasil diperbarui!", {
+        title: "Berhasil",
+        type: "success"
+      });
+
     } catch (error) {
       console.error("Gagal menyimpan profil:", error);
+
       this.showNotice("Nama belum berhasil disimpan.\n\n" + (error.message || "Terjadi kesalahan."), {
-        title: "Gagal Menyimpan", type: "error"
+        title: "Gagal Menyimpan",
+        type: "error"
       });
+
       if (button) {
         button.disabled = false;
         button.innerHTML = `<i data-lucide="save" size="16"></i>Simpan Perubahan`;
         this.refreshIcons();
       }
+
     } finally {
       this.savingProfile = false;
     }
@@ -691,7 +876,11 @@ if (
 
   escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
     })[char]);
   },
 
