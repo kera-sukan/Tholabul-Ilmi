@@ -2,9 +2,15 @@
 /* =========================================
    THOLABUL ILMI V2
    MODUL KALENDER AKADEMIK & AGENDA
-   ADMIN: TAMBAH / EDIT / HAPUS
-   GURU & WALI: LIHAT AGENDA
-   STORAGE: app_settings
+
+   ADMIN : TAMBAH / EDIT / HAPUS
+   GURU  : LIHAT AGENDA
+   WALI  : LIHAT AGENDA
+
+   STORAGE : app_settings
+   KEY     : academic_calendar
+
+   HALAMAN : app-content
 ========================================= */
 
 window.KalenderAkademik = {
@@ -14,76 +20,30 @@ window.KalenderAkademik = {
   role: "",
   editingId: null,
   rootId: "kalender-akademik-root",
+  root: null,
 
-  escape(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;"
-    })[char]);
-  },
+  /* =====================================
+     BANTUAN
+  ===================================== */
 
-  async getProfile() {
-    const { data: authData, error: authError } =
-      await window.db.auth.getUser();
-
-    if (authError || !authData?.user) {
-      throw new Error("Silakan login kembali.");
-    }
-
-    const { data, error } = await window.db
-      .from("profiles")
-      .select("id, role, account_status")
-      .eq("id", authData.user.id)
-      .single();
-
-    if (error) throw error;
-
-    if (data.account_status !== "active") {
-      throw new Error("Akun tidak aktif.");
-    }
-
-    this.role = data.role;
-    return data;
-  },
-
-  async load() {
-    const { data, error } = await window.db
-      .from("app_settings")
-      .select("setting_value")
-      .eq("setting_key", this.settingKey)
-      .maybeSingle();
-
-    if (error) throw error;
-
-    this.items = Array.isArray(data?.setting_value?.items)
-      ? data.setting_value.items
-      : [];
-  },
-
-  async saveData() {
-    const { error } = await window.db
-      .from("app_settings")
-      .upsert({
-        setting_key: this.settingKey,
-        setting_value: {
-          items: this.items,
-          enabled: true
-        },
-        updated_at: new Date().toISOString()
-      }, {
-        onConflict: "setting_key"
-      });
-
-    if (error) throw error;
+  escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function(char) {
+      return {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char];
+    });
   },
 
   formatDate(value) {
     if (!value) return "-";
 
     const date = new Date(value + "T00:00:00");
+
+    if (isNaN(date.getTime())) return value;
 
     return date.toLocaleDateString("id-ID", {
       day: "numeric",
@@ -92,7 +52,7 @@ window.KalenderAkademik = {
     });
   },
 
-  categoryLabel(category) {
+  getCategoryLabel(category) {
     const labels = {
       kegiatan: "Kegiatan",
       libur: "Libur",
@@ -104,543 +64,1010 @@ window.KalenderAkademik = {
     return labels[category] || "Kegiatan";
   },
 
-  visibleItems() {
-    return this.items
-      .filter(item => item.active !== false)
-      .filter(item =>
-        item.target === "all" ||
-        item.target === this.role
-      )
-      .sort((a, b) =>
-        String(a.start_date).localeCompare(String(b.start_date))
-      );
+  getTargetLabel(target) {
+    const labels = {
+      all: "Semua Pengguna",
+      guru: "Guru Saja",
+      wali: "Wali Saja"
+    };
+
+    return labels[target] || "Semua Pengguna";
   },
 
-  styles() {
-    return `
-      #${this.rootId} {
-        color: var(--text-primary, inherit);
-        padding: 16px;
-        max-width: 100%;
-      }
+  makeId() {
+    if (window.crypto && crypto.randomUUID) {
+      return crypto.randomUUID();
+    }
 
-      #${this.rootId} * {
-        box-sizing: border-box;
-      }
-
-      #${this.rootId} .ka-header {
-        display:flex;
-        justify-content:space-between;
-        align-items:center;
-        flex-wrap:wrap;
-        gap:12px;
-        margin-bottom:20px;
-      }
-
-      #${this.rootId} .ka-title {
-        font-size:22px;
-        font-weight:800;
-        margin:0 0 5px;
-      }
-
-      #${this.rootId} .ka-muted {
-        color:var(--text-secondary, #888);
-        font-size:13px;
-      }
-
-      #${this.rootId} .ka-button {
-        border:0;
-        border-radius:12px;
-        padding:11px 15px;
-        font-weight:700;
-        cursor:pointer;
-        background:var(--primary, #315efb);
-        color:white;
-      }
-
-      #${this.rootId} .ka-button.secondary {
-        background:var(--surface-container, #e9e9e9);
-        color:var(--text-primary, #222);
-      }
-
-      #${this.rootId} .ka-list {
-        display:grid;
-        gap:12px;
-      }
-
-      #${this.rootId} .ka-card {
-        border:1px solid var(--border-color, #ddd);
-        background:var(--surface, transparent);
-        border-radius:16px;
-        padding:16px;
-      }
-
-      #${this.rootId} .ka-card h3 {
-        margin:8px 0;
-        font-size:17px;
-      }
-
-      #${this.rootId} .ka-tag {
-        display:inline-block;
-        border-radius:20px;
-        padding:5px 10px;
-        font-size:11px;
-        font-weight:700;
-        background:var(--surface-container, #e9e9e9);
-      }
-
-      #${this.rootId} .ka-description {
-        white-space:pre-wrap;
-        line-height:1.6;
-        font-size:14px;
-        margin-top:10px;
-      }
-
-      #${this.rootId} .ka-actions {
-        display:flex;
-        gap:8px;
-        flex-wrap:wrap;
-        margin-top:14px;
-      }
-
-      #${this.rootId} .ka-form {
-        display:grid;
-        gap:12px;
-        margin-bottom:20px;
-        padding:16px;
-        border:1px solid var(--border-color, #ddd);
-        border-radius:16px;
-      }
-
-      #${this.rootId} .ka-form label {
-        display:grid;
-        gap:6px;
-        font-size:13px;
-        font-weight:700;
-      }
-
-      #${this.rootId} .ka-form input,
-      #${this.rootId} .ka-form select,
-      #${this.rootId} .ka-form textarea {
-        width:100%;
-        padding:12px;
-        border:1px solid var(--border-color, #ccc);
-        border-radius:10px;
-        background:var(--surface, transparent);
-        color:var(--text-primary, inherit);
-        font:inherit;
-      }
-
-      #${this.rootId} .ka-form textarea {
-        min-height:100px;
-        resize:vertical;
-      }
-
-      #${this.rootId} .ka-empty {
-        text-align:center;
-        padding:35px 15px;
-        border:1px dashed var(--border-color, #ccc);
-        border-radius:16px;
-        color:var(--text-secondary, #888);
-      }
-
-      #${this.rootId} .ka-danger {
-        background:#b42318;
-        color:white;
-      }
-
-      #${this.rootId} .ka-hidden {
-        display:none !important;
-      }
-    `;
+    return "agenda-" + Date.now() + "-" +
+      Math.random().toString(36).substring(2, 9);
   },
+
+  /* =====================================
+     PROFIL PENGGUNA
+  ===================================== */
+
+  async getProfile() {
+
+    if (!window.db) {
+      throw new Error("Koneksi Supabase belum tersedia.");
+    }
+
+    const {
+      data: authData,
+      error: authError
+    } = await window.db.auth.getUser();
+
+    if (authError) throw authError;
+
+    if (!authData.user) {
+      throw new Error("Silakan login terlebih dahulu.");
+    }
+
+    const {
+      data,
+      error
+    } = await window.db
+      .from("profiles")
+      .select("id, role, account_status")
+      .eq("id", authData.user.id)
+      .single();
+
+    if (error) throw error;
+
+    if (!data || data.account_status !== "active") {
+      throw new Error("Akun belum aktif atau tidak memiliki akses.");
+    }
+
+    this.role = data.role;
+
+    if (!["admin", "guru", "wali"].includes(this.role)) {
+      throw new Error("Peran akun tidak memiliki akses kalender.");
+    }
+
+    return data;
+  },
+
+  /* =====================================
+     BACA DATA
+  ===================================== */
+
+  async load() {
+
+    const {
+      data,
+      error
+    } = await window.db
+      .from("app_settings")
+      .select("setting_value")
+      .eq("setting_key", this.settingKey)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    const setting = data?.setting_value || {};
+
+    this.items = Array.isArray(setting.items)
+      ? setting.items
+      : [];
+
+    this.items.sort((a, b) => {
+      return String(a.start_date || "")
+        .localeCompare(String(b.start_date || ""));
+    });
+
+    return this.items;
+  },
+
+  /* =====================================
+     SIMPAN DATA
+  ===================================== */
+
+  async saveData() {
+
+    const payload = {
+      setting_key: this.settingKey,
+      setting_value: {
+        items: this.items,
+        enabled: true
+      },
+      updated_at: new Date().toISOString()
+    };
+
+    const {
+      error
+    } = await window.db
+      .from("app_settings")
+      .upsert(payload, {
+        onConflict: "setting_key"
+      });
+
+    if (error) throw error;
+
+    return true;
+  },
+
+  /* =====================================
+     BUKA MODUL
+  ===================================== */
 
   async open() {
+
     try {
-      if (!window.db) {
-        throw new Error("Koneksi database belum tersedia.");
-      }
 
       await this.getProfile();
-
-      if (!["admin", "guru", "wali"].includes(this.role)) {
-        throw new Error("Akses tidak diizinkan.");
-      }
-
       await this.load();
 
       this.render();
 
     } catch (error) {
+
       console.error("Kalender Akademik:", error);
 
-      if (window.TIUI?.alert) {
-        window.TIUI.alert(error.message || "Gagal membuka kalender.");
-      } else {
-        alert(error.message || "Gagal membuka kalender.");
-      }
+      this.showError(
+        error.message || "Gagal membuka Kalender Akademik."
+      );
+
     }
   },
 
+  /* =====================================
+     TAMPILKAN ERROR
+  ===================================== */
+
+  showError(message) {
+
+    const container = document.getElementById("app-content");
+
+    if (!container) return;
+
+    container.innerHTML = `
+      <section style="
+        padding:24px;
+        font-family:inherit;
+      ">
+        <h2>Kalender Akademik</h2>
+
+        <div style="
+          margin-top:20px;
+          padding:16px;
+          background:#fee2e2;
+          color:#991b1b;
+          border-radius:14px;
+        ">
+          ${this.escapeHTML(message)}
+        </div>
+
+        <button
+          type="button"
+          onclick="App.navigate('menu')"
+          style="
+            margin-top:20px;
+            padding:13px 22px;
+            border:0;
+            border-radius:12px;
+            background:#e5e7eb;
+            font-weight:700;
+          "
+        >
+          Kembali
+        </button>
+      </section>
+    `;
+  },
+
+  /* =====================================
+     RENDER HALAMAN
+  ===================================== */
+
   render() {
-    const old = document.getElementById(this.rootId);
-    if (old) old.remove();
 
-    const root = document.createElement("div");
-    root.id = this.rootId;
+    const container = document.getElementById("app-content");
 
-    const isAdmin = this.role === "admin";
+    if (!container) {
+      console.error("Elemen app-content tidak ditemukan.");
+      return;
+    }
 
-    root.innerHTML = `
-      <style>${this.styles()}</style>
+    this.editingId = null;
 
-      <div class="ka-header">
-        <div>
-          <div class="ka-title">Kalender Akademik</div>
-          <div class="ka-muted">
-            Agenda dan kegiatan Kaji & Les
-          </div>
-        </div>
+    this.root = document.createElement("section");
+    this.root.id = this.rootId;
 
-        <div class="ka-actions">
-          <button class="ka-button secondary"
-            data-action="close">
-            Kembali
-          </button>
-
-          ${isAdmin ? `
-            <button class="ka-button"
-              data-action="new">
-              + Tambah Agenda
-            </button>
-          ` : ""}
-        </div>
-      </div>
-
-      <div id="ka-form-area"></div>
-      <div id="ka-list-area"></div>
+    this.root.style.cssText = `
+      width:100%;
+      min-height:100%;
+      box-sizing:border-box;
+      padding:24px 18px 110px;
+      font-family:inherit;
+      color:#1e293b;
     `;
 
-    document.body.appendChild(root);
+    this.root.innerHTML = `
+      <style>
+        #kalender-akademik-root * {
+          box-sizing:border-box;
+        }
 
-    root.addEventListener("click", event => {
-      const button = event.target.closest("[data-action]");
-      if (!button) return;
+        #kalender-akademik-root .ka-heading {
+          margin-bottom:24px;
+        }
 
-      const action = button.dataset.action;
-      const id = button.dataset.id;
+        #kalender-akademik-root .ka-heading h2 {
+          margin:0;
+          font-size:30px;
+          font-weight:800;
+          color:#17233c;
+        }
 
-      if (action === "close") {
-        root.remove();
-      }
+        #kalender-akademik-root .ka-heading p {
+          margin:8px 0 0;
+          color:#8993a4;
+          font-size:16px;
+        }
 
-      if (action === "new") {
-        this.showForm();
-      }
+        #kalender-akademik-root .ka-actions {
+          display:flex;
+          flex-wrap:wrap;
+          gap:12px;
+          margin-bottom:28px;
+        }
 
-      if (action === "cancel") {
-        this.hideForm();
-      }
+        #kalender-akademik-root button {
+          cursor:pointer;
+          font-family:inherit;
+        }
 
-      if (action === "edit") {
-        this.showForm(id);
-      }
+        #kalender-akademik-root .ka-btn {
+          border:0;
+          border-radius:14px;
+          padding:14px 20px;
+          font-size:16px;
+          font-weight:700;
+        }
 
-      if (action === "delete") {
-        this.deleteItem(id);
-      }
+        #kalender-akademik-root .ka-btn-back {
+          background:#e5e7eb;
+          color:#1f2937;
+        }
+
+        #kalender-akademik-root .ka-btn-primary {
+          background:#2563eb;
+          color:white;
+        }
+
+        #kalender-akademik-root .ka-list {
+          display:flex;
+          flex-direction:column;
+          gap:14px;
+        }
+
+        #kalender-akademik-root .ka-card {
+          padding:20px;
+          background:white;
+          border:1px solid #e7ebf2;
+          border-radius:20px;
+          box-shadow:0 5px 18px rgba(15,23,42,.04);
+        }
+
+        #kalender-akademik-root .ka-card h3 {
+          margin:12px 0 8px;
+          font-size:19px;
+          color:#1e293b;
+        }
+
+        #kalender-akademik-root .ka-meta {
+          color:#64748b;
+          font-size:14px;
+          line-height:1.7;
+        }
+
+        #kalender-akademik-root .ka-description {
+          margin-top:12px;
+          color:#475569;
+          font-size:14px;
+          line-height:1.7;
+          white-space:pre-wrap;
+        }
+
+        #kalender-akademik-root .ka-badge {
+          display:inline-block;
+          padding:6px 11px;
+          border-radius:30px;
+          background:#eff6ff;
+          color:#2563eb;
+          font-size:12px;
+          font-weight:700;
+        }
+
+        #kalender-akademik-root .ka-card-actions {
+          display:flex;
+          gap:9px;
+          margin-top:17px;
+        }
+
+        #kalender-akademik-root .ka-small-btn {
+          border:0;
+          border-radius:10px;
+          padding:10px 15px;
+          font-weight:700;
+        }
+
+        #kalender-akademik-root .ka-edit {
+          background:#dbeafe;
+          color:#1d4ed8;
+        }
+
+        #kalender-akademik-root .ka-delete {
+          background:#fee2e2;
+          color:#b91c1c;
+        }
+
+        #kalender-akademik-root .ka-empty {
+          padding:35px 20px;
+          text-align:center;
+          color:#94a3b8;
+          background:white;
+          border:1px dashed #cbd5e1;
+          border-radius:20px;
+        }
+
+        #kalender-akademik-root .ka-form {
+          margin-top:24px;
+          padding:20px;
+          background:white;
+          border:1px solid #e2e8f0;
+          border-radius:20px;
+          box-shadow:0 5px 20px rgba(15,23,42,.05);
+        }
+
+        #kalender-akademik-root .ka-form h3 {
+          margin:0 0 20px;
+          font-size:21px;
+        }
+
+        #kalender-akademik-root .ka-field {
+          margin-bottom:16px;
+        }
+
+        #kalender-akademik-root .ka-field label {
+          display:block;
+          margin-bottom:7px;
+          font-size:14px;
+          font-weight:700;
+        }
+
+        #kalender-akademik-root .ka-field input,
+        #kalender-akademik-root .ka-field select,
+        #kalender-akademik-root .ka-field textarea {
+          width:100%;
+          min-height:46px;
+          padding:12px;
+          border:1px solid #cbd5e1;
+          border-radius:11px;
+          background:white;
+          color:#1e293b;
+          font-family:inherit;
+          font-size:15px;
+        }
+
+        #kalender-akademik-root .ka-field textarea {
+          min-height:100px;
+          resize:vertical;
+        }
+
+        #kalender-akademik-root .ka-date-grid {
+          display:grid;
+          grid-template-columns:1fr 1fr;
+          gap:12px;
+        }
+
+        #kalender-akademik-root .ka-form-actions {
+          display:flex;
+          flex-wrap:wrap;
+          gap:10px;
+          margin-top:20px;
+        }
+
+        #kalender-akademik-root .ka-hidden {
+          display:none !important;
+        }
+
+        @media(max-width:420px) {
+          #kalender-akademik-root .ka-date-grid {
+            grid-template-columns:1fr;
+          }
+        }
+      </style>
+
+      <header class="ka-heading">
+        <h2>Kalender Akademik</h2>
+        <p>Agenda dan kegiatan Kaji &amp; Les</p>
+      </header>
+
+      <div class="ka-actions">
+        <button
+          type="button"
+          class="ka-btn ka-btn-back"
+          data-action="close"
+        >
+          Kembali
+        </button>
+
+        ${
+          this.role === "admin"
+            ? `
+              <button
+                type="button"
+                class="ka-btn ka-btn-primary"
+                data-action="new"
+              >
+                + Tambah Agenda
+              </button>
+            `
+            : ""
+        }
+      </div>
+
+      <div id="ka-form-container"></div>
+
+      <div id="ka-list-container">
+        ${this.renderList()}
+      </div>
+    `;
+
+    this.root.addEventListener("click", (event) => {
+      this.handleClick(event);
     });
 
-    root.addEventListener("submit", event => {
-      if (event.target.id === "ka-form") {
+    this.root.addEventListener("submit", (event) => {
+      if (event.target.matches("#ka-agenda-form")) {
         event.preventDefault();
         this.handleSave(event.target);
       }
     });
 
-    this.renderList();
+    /* GANTI HALAMAN MENU, BUKAN MENAMBAHKAN DI BAWAH */
+    container.innerHTML = "";
+    container.appendChild(this.root);
   },
 
+  /* =====================================
+     FILTER AGENDA
+  ===================================== */
+
+  getVisibleItems() {
+
+    return this.items.filter(item => {
+
+      if (item.active === false) return false;
+
+      if (this.role === "admin") return true;
+
+      if (item.target === "all" || !item.target) {
+        return true;
+      }
+
+      if (this.role === "guru" && item.target === "guru") {
+        return true;
+      }
+
+      if (this.role === "wali" && item.target === "wali") {
+        return true;
+      }
+
+      return false;
+    });
+  },
+
+  /* =====================================
+     TAMPILKAN DAFTAR AGENDA
+  ===================================== */
+
   renderList() {
-    const area = document.getElementById("ka-list-area");
-    if (!area) return;
 
-    const items = this.visibleItems();
+    const visibleItems = this.getVisibleItems();
 
-    if (!items.length) {
-      area.innerHTML = `
+    if (!visibleItems.length) {
+      return `
         <div class="ka-empty">
-          <div style="font-size:35px">📅</div>
+          <div style="font-size:38px;margin-bottom:10px;">
+            📅
+          </div>
+
           <strong>Belum ada agenda</strong>
-          <p class="ka-muted">
-            Agenda kegiatan yang diterbitkan akan tampil di sini.
+
+          <p style="margin:8px 0 0;">
+            Agenda akademik yang tersedia akan tampil di sini.
           </p>
         </div>
       `;
-      return;
     }
 
-    area.innerHTML = `
+    return `
       <div class="ka-list">
-        ${items.map(item => `
-          <article class="ka-card">
-            <span class="ka-tag">
-              ${this.escape(this.categoryLabel(item.category))}
-            </span>
+        ${
+          visibleItems.map(item => `
+            <article class="ka-card">
 
-            <h3>${this.escape(item.title)}</h3>
+              <span class="ka-badge">
+                ${this.escapeHTML(
+                  this.getCategoryLabel(item.category)
+                )}
+              </span>
 
-            <div class="ka-muted">
-              📅 ${this.escape(this.formatDate(item.start_date))}
-              ${item.end_date && item.end_date !== item.start_date
-                ? " – " + this.escape(this.formatDate(item.end_date))
-                : ""}
-            </div>
+              <h3>
+                ${this.escapeHTML(item.title)}
+              </h3>
 
-            ${item.location ? `
-              <div class="ka-muted" style="margin-top:6px">
-                📍 ${this.escape(item.location)}
+              <div class="ka-meta">
+                <div>
+                  📅
+                  ${this.formatDate(item.start_date)}
+                  ${
+                    item.end_date &&
+                    item.end_date !== item.start_date
+                      ? " – " + this.formatDate(item.end_date)
+                      : ""
+                  }
+                </div>
+
+                ${
+                  item.location
+                    ? `<div>📍 ${this.escapeHTML(item.location)}</div>`
+                    : ""
+                }
+
+                <div>
+                  Sasaran:
+                  ${this.escapeHTML(
+                    this.getTargetLabel(item.target)
+                  )}
+                </div>
               </div>
-            ` : ""}
 
-            <div class="ka-description">
-              ${this.escape(item.description || "Tidak ada keterangan.")}
-            </div>
+              ${
+                item.description
+                  ? `
+                    <div class="ka-description">
+                      ${this.escapeHTML(item.description)}
+                    </div>
+                  `
+                  : ""
+              }
 
-            ${this.role === "admin" ? `
-              <div class="ka-actions">
-                <button class="ka-button secondary"
-                  data-action="edit"
-                  data-id="${this.escape(item.id)}">
-                  Edit
-                </button>
+              ${
+                this.role === "admin"
+                  ? `
+                    <div class="ka-card-actions">
 
-                <button class="ka-button ka-danger"
-                  data-action="delete"
-                  data-id="${this.escape(item.id)}">
-                  Hapus
-                </button>
-              </div>
-            ` : ""}
-          </article>
-        `).join("")}
+                      <button
+                        type="button"
+                        class="ka-small-btn ka-edit"
+                        data-action="edit"
+                        data-id="${this.escapeHTML(item.id)}"
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        class="ka-small-btn ka-delete"
+                        data-action="delete"
+                        data-id="${this.escapeHTML(item.id)}"
+                      >
+                        Hapus
+                      </button>
+
+                    </div>
+                  `
+                  : ""
+              }
+
+            </article>
+          `).join("")
+        }
       </div>
     `;
   },
 
-  showForm(id = null) {
+  /* =====================================
+     FORM TAMBAH / EDIT
+  ===================================== */
+
+  showForm(item = null) {
+
     if (this.role !== "admin") return;
 
-    this.editingId = id;
+    this.editingId = item ? item.id : null;
 
-    const item = id
-      ? this.items.find(row => row.id === id)
-      : null;
+    const container = this.root.querySelector(
+      "#ka-form-container"
+    );
 
-    const area = document.getElementById("ka-form-area");
-    if (!area) return;
+    if (!container) return;
 
-    area.innerHTML = `
-      <form class="ka-form" id="ka-form">
+    const data = item || {};
 
-        <strong>
-          ${item ? "Edit Agenda" : "Tambah Agenda Baru"}
-        </strong>
+    container.innerHTML = `
+      <form id="ka-agenda-form" class="ka-form">
 
-        <label>
-          Nama Agenda *
-          <input name="title"
+        <h3>
+          ${item ? "Edit Agenda" : "Tambah Agenda"}
+        </h3>
+
+        <div class="ka-field">
+          <label>Nama Agenda *</label>
+
+          <input
+            type="text"
+            name="title"
             required
             maxlength="150"
-            value="${this.escape(item?.title || "")}"
-            placeholder="Contoh: Libur Akhir Tahun">
-        </label>
+            placeholder="Contoh: Libur Tahun Baru"
+            value="${this.escapeHTML(data.title || "")}"
+          >
+        </div>
 
-        <label>
-          Kategori
-          <select name="category">
-            ${[
-              ["kegiatan", "Kegiatan"],
-              ["libur", "Libur"],
-              ["ujian", "Ujian"],
-              ["pertemuan", "Pertemuan"],
-              ["pengumuman", "Pengumuman"]
-            ].map(([value, label]) => `
-              <option value="${value}"
-                ${item?.category === value ? "selected" : ""}>
-                ${label}
-              </option>
-            `).join("")}
+        <div class="ka-field">
+          <label>Kategori *</label>
+
+          <select name="category" required>
+            <option value="kegiatan"
+              ${data.category === "kegiatan" ? "selected" : ""}>
+              Kegiatan
+            </option>
+
+            <option value="libur"
+              ${data.category === "libur" ? "selected" : ""}>
+              Libur
+            </option>
+
+            <option value="ujian"
+              ${data.category === "ujian" ? "selected" : ""}>
+              Ujian
+            </option>
+
+            <option value="pertemuan"
+              ${data.category === "pertemuan" ? "selected" : ""}>
+              Pertemuan
+            </option>
+
+            <option value="pengumuman"
+              ${data.category === "pengumuman" ? "selected" : ""}>
+              Pengumuman
+            </option>
           </select>
-        </label>
+        </div>
 
-        <label>
-          Tanggal Mulai *
-          <input type="date"
-            name="start_date"
-            required
-            value="${this.escape(item?.start_date || "")}">
-        </label>
+        <div class="ka-date-grid">
 
-        <label>
-          Tanggal Selesai
-          <input type="date"
-            name="end_date"
-            value="${this.escape(item?.end_date || "")}">
-        </label>
+          <div class="ka-field">
+            <label>Tanggal Mulai *</label>
 
-        <label>
-          Lokasi
-          <input name="location"
+            <input
+              type="date"
+              name="start_date"
+              required
+              value="${this.escapeHTML(data.start_date || "")}"
+            >
+          </div>
+
+          <div class="ka-field">
+            <label>Tanggal Selesai</label>
+
+            <input
+              type="date"
+              name="end_date"
+              value="${this.escapeHTML(data.end_date || "")}"
+            >
+          </div>
+
+        </div>
+
+        <div class="ka-field">
+          <label>Lokasi</label>
+
+          <input
+            type="text"
+            name="location"
             maxlength="150"
-            value="${this.escape(item?.location || "")}"
-            placeholder="Contoh: Tempat belajar">
-        </label>
+            placeholder="Lokasi kegiatan"
+            value="${this.escapeHTML(data.location || "")}"
+          >
+        </div>
 
-        <label>
-          Keterangan
-          <textarea name="description"
-            placeholder="Tuliskan keterangan agenda...">${this.escape(item?.description || "")}</textarea>
-        </label>
+        <div class="ka-field">
+          <label>Keterangan</label>
 
-        <label>
-          Ditampilkan Kepada
+          <textarea
+            name="description"
+            maxlength="3000"
+            placeholder="Tuliskan keterangan agenda..."
+          >${this.escapeHTML(data.description || "")}</textarea>
+        </div>
+
+        <div class="ka-field">
+          <label>Sasaran Pengguna</label>
+
           <select name="target">
+
             <option value="all"
-              ${!item || item.target === "all" ? "selected" : ""}>
+              ${!data.target || data.target === "all" ? "selected" : ""}>
               Semua Pengguna
             </option>
+
             <option value="guru"
-              ${item?.target === "guru" ? "selected" : ""}>
+              ${data.target === "guru" ? "selected" : ""}>
               Guru Saja
             </option>
+
             <option value="wali"
-              ${item?.target === "wali" ? "selected" : ""}>
+              ${data.target === "wali" ? "selected" : ""}>
               Wali Saja
             </option>
-          </select>
-        </label>
 
-        <div class="ka-actions">
-          <button class="ka-button" type="submit">
+          </select>
+        </div>
+
+        <div class="ka-form-actions">
+
+          <button
+            type="submit"
+            class="ka-btn ka-btn-primary"
+          >
             Simpan Agenda
           </button>
 
-          <button class="ka-button secondary"
+          <button
             type="button"
-            data-action="cancel">
+            class="ka-btn ka-btn-back"
+            data-action="cancel"
+          >
             Batal
           </button>
+
         </div>
 
       </form>
     `;
 
-    area.scrollIntoView({
+    container.scrollIntoView({
       behavior: "smooth",
       block: "start"
     });
   },
 
+  /* =====================================
+     TUTUP FORM
+  ===================================== */
+
   hideForm() {
-    const area = document.getElementById("ka-form-area");
-    if (area) area.innerHTML = "";
 
     this.editingId = null;
+
+    const container = this.root?.querySelector(
+      "#ka-form-container"
+    );
+
+    if (container) {
+      container.innerHTML = "";
+    }
   },
 
+  /* =====================================
+     EVENT TOMBOL
+  ===================================== */
+
+  handleClick(event) {
+
+    const button = event.target.closest("[data-action]");
+
+    if (!button) return;
+
+    const action = button.dataset.action;
+    const id = button.dataset.id;
+
+    if (action === "close") {
+
+      if (window.App) {
+        window.App.navigate("menu");
+      }
+
+      return;
+    }
+
+    if (action === "new") {
+      this.showForm();
+      return;
+    }
+
+    if (action === "cancel") {
+      this.hideForm();
+      return;
+    }
+
+    if (action === "edit") {
+
+      if (this.role !== "admin") return;
+
+      const item = this.items.find(
+        data => String(data.id) === String(id)
+      );
+
+      if (item) {
+        this.showForm(item);
+      }
+
+      return;
+    }
+
+    if (action === "delete") {
+      this.deleteItem(id);
+      return;
+    }
+  },
+
+  /* =====================================
+     SIMPAN AGENDA
+  ===================================== */
+
   async handleSave(form) {
+
     if (this.role !== "admin") return;
 
-    const data = new FormData(form);
+    const submitButton = form.querySelector(
+      'button[type="submit"]'
+    );
 
-    const title = String(data.get("title") || "").trim();
-    const startDate = String(data.get("start_date") || "");
-    const endDate = String(data.get("end_date") || "");
-
-    if (!title || !startDate) {
-      alert("Nama agenda dan tanggal mulai wajib diisi.");
-      return;
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = "Menyimpan...";
     }
-
-    if (endDate && endDate < startDate) {
-      alert("Tanggal selesai tidak boleh sebelum tanggal mulai.");
-      return;
-    }
-
-    const item = {
-      id: this.editingId || (
-        window.crypto?.randomUUID
-          ? crypto.randomUUID()
-          : String(Date.now())
-      ),
-      title,
-      category: String(data.get("category")),
-      start_date: startDate,
-      end_date: endDate || startDate,
-      location: String(data.get("location") || "").trim(),
-      description: String(data.get("description") || "").trim(),
-      target: String(data.get("target") || "all"),
-      active: true,
-      updated_at: new Date().toISOString()
-    };
 
     try {
-      const index = this.items.findIndex(row => row.id === item.id);
 
-      if (index >= 0) {
-        this.items[index] = item;
+      const formData = new FormData(form);
+
+      const title = String(
+        formData.get("title") || ""
+      ).trim();
+
+      const startDate = String(
+        formData.get("start_date") || ""
+      );
+
+      const endDate = String(
+        formData.get("end_date") || ""
+      );
+
+      if (!title || !startDate) {
+        throw new Error(
+          "Nama agenda dan tanggal mulai wajib diisi."
+        );
+      }
+
+      if (endDate && endDate < startDate) {
+        throw new Error(
+          "Tanggal selesai tidak boleh sebelum tanggal mulai."
+        );
+      }
+
+      const existing = this.items.find(
+        item => String(item.id) === String(this.editingId)
+      );
+
+      const agenda = {
+        id: existing ? existing.id : this.makeId(),
+        title: title,
+        category: String(formData.get("category") || "kegiatan"),
+        start_date: startDate,
+        end_date: endDate || startDate,
+        location: String(formData.get("location") || "").trim(),
+        description: String(formData.get("description") || "").trim(),
+        target: String(formData.get("target") || "all"),
+        active: true,
+        updated_at: new Date().toISOString()
+      };
+
+      if (existing) {
+
+        this.items = this.items.map(item =>
+          String(item.id) === String(existing.id)
+            ? agenda
+            : item
+        );
+
       } else {
-        this.items.push(item);
+
+        this.items.push(agenda);
+
       }
 
       await this.saveData();
 
+      this.items.sort((a, b) => {
+        return String(a.start_date || "")
+          .localeCompare(String(b.start_date || ""));
+      });
+
+      this.editingId = null;
+
+      this.root.querySelector(
+        "#ka-list-container"
+      ).innerHTML = this.renderList();
+
       this.hideForm();
-      this.renderList();
 
       alert("Agenda berhasil disimpan.");
 
     } catch (error) {
-      console.error(error);
+
+      console.error("Simpan agenda:", error);
 
       alert(
-        "Gagal menyimpan agenda: " +
-        (error.message || "Periksa koneksi database.")
+        "Gagal menyimpan agenda:\n" +
+        (error.message || "Terjadi kesalahan.")
       );
 
-      await this.load();
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = "Simpan Agenda";
+      }
     }
   },
 
+  /* =====================================
+     HAPUS AGENDA
+  ===================================== */
+
   async deleteItem(id) {
+
     if (this.role !== "admin") return;
 
-    const item = this.items.find(row => row.id === id);
+    const item = this.items.find(
+      data => String(data.id) === String(id)
+    );
+
     if (!item) return;
 
-    if (!confirm(`Hapus agenda "${item.title}"?`)) return;
+    const confirmed = confirm(
+      'Hapus agenda "' + item.title + '"?'
+    );
 
-    const oldItems = [...this.items];
+    if (!confirmed) return;
 
     try {
-      this.items = this.items.filter(row => row.id !== id);
+
+      const previousItems = [...this.items];
+
+      this.items = this.items.filter(
+        data => String(data.id) !== String(id)
+      );
 
       await this.saveData();
 
-      this.renderList();
+      this.root.querySelector(
+        "#ka-list-container"
+      ).innerHTML = this.renderList();
+
       alert("Agenda berhasil dihapus.");
 
     } catch (error) {
-      this.items = oldItems;
+
+      console.error("Hapus agenda:", error);
+
+      await this.load().catch(() => {});
+
+      this.root.querySelector(
+        "#ka-list-container"
+      ).innerHTML = this.renderList();
 
       alert(
-        "Gagal menghapus agenda: " +
+        "Gagal menghapus agenda:\n" +
         (error.message || "Terjadi kesalahan.")
       );
     }
   }
 
 };
-
-console.log("Kalender Akademik berhasil dimuat.");
