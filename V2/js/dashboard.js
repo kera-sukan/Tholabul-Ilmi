@@ -1,9 +1,11 @@
+
 /* =========================================
    THOLABUL ILMI V2
    DASHBOARD TERPADU
    LIVE SUPABASE STATISTICS
    CUSTOMIZABLE 4 STATISTIC CARDS
    CLICKABLE STATISTIC CARDS
+   + KALENDER AKADEMIK DI PENGUMUMAN
 ========================================= */
 
 window.Dashboard = {
@@ -587,7 +589,7 @@ window.Dashboard = {
   },
 
   // ===================================
-  // PENGUMUMAN DAN GALERI SUPABASE
+  // PENGUMUMAN, KALENDER DAN GALERI
   // ===================================
 
   async loadDashboardContent() {
@@ -602,7 +604,8 @@ window.Dashboard = {
         .select("setting_key,setting_value")
         .in("setting_key", [
           "announcements",
-          "dashboard_gallery"
+          "dashboard_gallery",
+          "academic_calendar"
         ]);
 
       if (error) throw error;
@@ -613,8 +616,9 @@ window.Dashboard = {
         settings[row.setting_key] = row.setting_value || {};
       });
 
+      // PENGUMUMAN BIASA
+
       const announcementSetting = settings.announcements || {};
-      const gallerySetting = settings.dashboard_gallery || {};
 
       const announcements = announcementSetting.enabled === true
         ? (announcementSetting.items || []).filter(item =>
@@ -628,6 +632,39 @@ window.Dashboard = {
             )
           )
         : [];
+
+      // KALENDER AKADEMIK
+
+      const calendarSetting = settings.academic_calendar || {};
+
+      const today = this.getTodayDate();
+
+      const agendas = (calendarSetting.items || []).filter(item => {
+        if (!item || item.active === false) return false;
+
+        const target = item.target || "all";
+
+        if (target !== "all" && target !== role) {
+          return false;
+        }
+
+        // Agenda yang sudah lewat tidak ditampilkan.
+        // Agenda tanpa tanggal mulai tidak ditampilkan.
+        if (!item.start_date) return false;
+
+        const endDate = item.end_date || item.start_date;
+
+        return endDate >= today;
+      });
+
+      agendas.sort((a, b) =>
+        String(a.start_date || "")
+          .localeCompare(String(b.start_date || ""))
+      );
+
+      // GALERI DOKUMENTASI
+
+      const gallerySetting = settings.dashboard_gallery || {};
 
       const gallery = gallerySetting.enabled === true
         ? (gallerySetting.items || []).filter(item =>
@@ -643,18 +680,26 @@ window.Dashboard = {
           )
         : [];
 
-      this.renderDashboardAnnouncements(announcements);
+      this.renderDashboardAnnouncements(announcements, agendas);
       this.renderDashboardGallery(gallery);
 
     } catch (error) {
-      console.error("Gagal memuat pengumuman dan galeri:", error);
+      console.error(
+        "Gagal memuat pengumuman, kalender, dan galeri:",
+        error
+      );
 
-      const announcementBox = document.getElementById("dashboard-announcements");
-      const galleryBox = document.getElementById("dashboard-gallery");
+      const announcementBox = document.getElementById(
+        "dashboard-announcements"
+      );
+
+      const galleryBox = document.getElementById(
+        "dashboard-gallery"
+      );
 
       if (announcementBox) {
         announcementBox.innerHTML =
-          '<p class="ti-empty-state">Pengumuman belum dapat dimuat.</p>';
+          '<p class="ti-empty-state">Pengumuman dan agenda belum dapat dimuat.</p>';
       }
 
       if (galleryBox) {
@@ -664,33 +709,237 @@ window.Dashboard = {
     }
   },
 
-  renderDashboardAnnouncements(items) {
+  // ===================================
+  // RENDER PENGUMUMAN + AGENDA
+  // ===================================
+
+  renderDashboardAnnouncements(items, agendas = []) {
     const box = document.getElementById("dashboard-announcements");
 
     if (!box) return;
 
-    if (!items.length) {
-      box.innerHTML = `
-        <div class="ti-announce-banner">
-          <span class="ti-announce-icon">i</span>
-          <span class="ti-announce-text">
-            Belum ada pengumuman terbaru.
-          </span>
-        </div>
-      `;
-      return;
-    }
+    const formatDate = (value) => {
+      if (!value) return "-";
 
-    box.innerHTML = items.slice(0, 5).map(item => `
-      <div class="ti-announce-banner">
-        <span class="ti-announce-icon">i</span>
-        <span class="ti-announce-text">
-          <strong>${this.escapeHTML(item.title || "Pengumuman")}</strong>
-          <span>${this.escapeHTML(item.message || "")}</span>
-        </span>
-      </div>
-    `).join("");
+      const parts = String(value).split("-");
+
+      if (parts.length !== 3) return value;
+
+      const date = new Date(
+        Number(parts[0]),
+        Number(parts[1]) - 1,
+        Number(parts[2])
+      );
+
+      return date.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+    };
+
+    const categoryLabel = (category) => {
+      const labels = {
+        kegiatan: "Kegiatan",
+        libur: "Libur",
+        ujian: "Ujian",
+        pertemuan: "Pertemuan",
+        pengumuman: "Pengumuman"
+      };
+
+      return labels[category] || "Agenda Akademik";
+    };
+
+    // PENGUMUMAN BIASA
+
+    const announcementHTML = items.length
+      ? items.slice(0, 5).map(item => `
+          <div class="ti-announce-banner">
+            <span class="ti-announce-icon">i</span>
+
+            <span class="ti-announce-text">
+              <strong>
+                ${this.escapeHTML(item.title || "Pengumuman")}
+              </strong>
+
+              <span>
+                ${this.escapeHTML(item.message || "")}
+              </span>
+            </span>
+          </div>
+        `).join("")
+      : `
+          <div class="ti-announce-banner">
+            <span class="ti-announce-icon">i</span>
+
+            <span class="ti-announce-text">
+              Belum ada pengumuman terbaru.
+            </span>
+          </div>
+        `;
+
+    // AGENDA AKADEMIK
+
+    const agendaHTML = agendas.length
+      ? `
+          <div style="
+            margin-top:22px;
+            margin-bottom:12px;
+            display:flex;
+            align-items:center;
+            gap:9px;
+          ">
+            <span style="
+              width:34px;
+              height:34px;
+              display:flex;
+              align-items:center;
+              justify-content:center;
+              border-radius:10px;
+              background:#eff6ff;
+              color:#2563eb;
+            ">
+              <i data-lucide="calendar-days"></i>
+            </span>
+
+            <strong style="
+              font-size:16px;
+              color:#1e293b;
+            ">
+              Agenda Akademik
+            </strong>
+          </div>
+
+          <div style="
+            display:flex;
+            flex-direction:column;
+            gap:12px;
+          ">
+
+            ${agendas.slice(0, 5).map(item => {
+              const start = formatDate(item.start_date);
+
+              const end = item.end_date &&
+                item.end_date !== item.start_date
+                  ? formatDate(item.end_date)
+                  : "";
+
+              return `
+                <div style="
+                  padding:16px;
+                  border:1px solid #dbeafe;
+                  border-radius:16px;
+                  background:#f8fbff;
+                ">
+
+                  <div style="
+                    display:flex;
+                    align-items:center;
+                    justify-content:space-between;
+                    flex-wrap:wrap;
+                    gap:8px;
+                  ">
+
+                    <span style="
+                      padding:5px 10px;
+                      border-radius:30px;
+                      background:#dbeafe;
+                      color:#1d4ed8;
+                      font-size:11px;
+                      font-weight:700;
+                    ">
+                      ${this.escapeHTML(
+                        categoryLabel(item.category)
+                      )}
+                    </span>
+
+                    <span style="
+                      color:#64748b;
+                      font-size:12px;
+                    ">
+                      ${start}${end ? " – " + end : ""}
+                    </span>
+
+                  </div>
+
+                  <strong style="
+                    display:block;
+                    margin-top:12px;
+                    color:#1e293b;
+                    font-size:16px;
+                  ">
+                    ${this.escapeHTML(item.title || "Agenda Akademik")}
+                  </strong>
+
+                  ${
+                    item.location
+                      ? `
+                        <div style="
+                          margin-top:7px;
+                          color:#64748b;
+                          font-size:13px;
+                        ">
+                          <i data-lucide="map-pin" style="
+                            width:14px;
+                            height:14px;
+                            vertical-align:middle;
+                          "></i>
+                          ${this.escapeHTML(item.location)}
+                        </div>
+                      `
+                      : ""
+                  }
+
+                  ${
+                    item.description
+                      ? `
+                        <p style="
+                          margin:9px 0 0;
+                          color:#475569;
+                          font-size:13px;
+                          line-height:1.6;
+                          white-space:pre-wrap;
+                        ">
+                          ${this.escapeHTML(item.description)}
+                        </p>
+                      `
+                      : ""
+                  }
+
+                </div>
+              `;
+            }).join("")}
+
+          </div>
+        `
+      : `
+          <div style="
+            margin-top:18px;
+            padding:14px;
+            border:1px dashed #cbd5e1;
+            border-radius:14px;
+            color:#94a3b8;
+            font-size:13px;
+          ">
+            Belum ada agenda akademik mendatang.
+          </div>
+        `;
+
+    // GABUNGKAN PENGUMUMAN DAN KALENDER
+
+    box.innerHTML = `
+      ${announcementHTML}
+      ${agendaHTML}
+    `;
+
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
   },
+
+  // ===================================
+  // RENDER GALERI
+  // ===================================
 
   renderDashboardGallery(items) {
     const box = document.getElementById("dashboard-gallery");
@@ -1045,9 +1294,7 @@ window.Dashboard = {
 
     const timelineItems = [];
 
-    // Galeri dikosongkan sementara sampai terhubung
-    // dengan dokumentasi kegiatan dari database.
-
+    // GALERI
     const galleryItems = [];
 
     // ===================================
