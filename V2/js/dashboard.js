@@ -1,4 +1,3 @@
-
 /* =========================================
    THOLABUL ILMI V2
    DASHBOARD TERPADU
@@ -804,6 +803,8 @@ window.Dashboard = {
 
             <strong style="
               font-size:16px;
+              font-weight:700;
+              line-height:1.4;
               color:#1e293b;
             ">
               Agenda Akademik
