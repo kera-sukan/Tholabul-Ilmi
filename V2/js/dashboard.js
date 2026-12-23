@@ -18,13 +18,13 @@ window.Dashboard = {
 
   loading: false,
 
-   waliData: {
-  studentIds: [],
-  students: [],
-  attendance: [],
-  activities: [],
-  loading: false
-},
+  waliData: {
+    studentIds: [],
+    students: [],
+    attendance: [],
+    activities: [],
+    loading: false
+  },
 
   // ===================================
   // KONFIGURASI STATISTIK
@@ -586,7 +586,6 @@ window.Dashboard = {
     if (val) val.textContent = `${safePct}%`;
   },
 
-   
   // ===================================
   // PENGUMUMAN DAN GALERI SUPABASE
   // ===================================
@@ -734,7 +733,6 @@ window.Dashboard = {
     if (window.lucide) window.lucide.createIcons();
   },
 
-
   // ===================================
   // PESAN ERROR STATISTIK
   // ===================================
@@ -754,191 +752,210 @@ window.Dashboard = {
     element.style.display = "block";
   },
 
-   
-async loadWaliDashboard() {
-  const db = window.db;
-  const user = this.getUser();
-  const userId = user.id;
+  // ===================================
+  // DASHBOARD WALI
+  // ===================================
 
-  if (!db || !userId || this.waliData.loading) return;
+  async loadWaliDashboard() {
+    const db = window.db;
+    const user = this.getUser();
+    const userId = user.id;
 
-  this.waliData.loading = true;
+    if (!db || !userId || this.waliData.loading) return;
 
-  try {
-    // Anak yang terhubung dengan akun Wali
-    const { data: links, error: linkError } = await db
-      .from("student_guardians")
-      .select("student_id")
-      .eq("guardian_profile_id", userId);
+    this.waliData.loading = true;
 
-    if (linkError) throw linkError;
+    try {
+      // Anak yang terhubung dengan akun Wali
 
-    const studentIds = [
-      ...new Set((links || []).map(x => x.student_id).filter(Boolean))
-    ];
+      const { data: links, error: linkError } = await db
+        .from("student_guardians")
+        .select("student_id")
+        .eq("guardian_profile_id", userId);
 
-    this.waliData.studentIds = studentIds;
+      if (linkError) throw linkError;
 
-    if (!studentIds.length) {
-      this.waliData.students = [];
-      this.waliData.attendance = [];
-      this.waliData.activities = [];
+      const studentIds = [
+        ...new Set((links || []).map(x => x.student_id).filter(Boolean))
+      ];
+
+      this.waliData.studentIds = studentIds;
+
+      if (!studentIds.length) {
+        this.waliData.students = [];
+        this.waliData.attendance = [];
+        this.waliData.activities = [];
+        this.updateWaliDashboardUI();
+        return;
+      }
+
+      // Data anak
+
+      const { data: students, error: studentError } = await db
+        .from("students")
+        .select("id,full_name,status")
+        .in("id", studentIds);
+
+      if (studentError) throw studentError;
+
+      this.waliData.students = students || [];
+
+      // Absensi hari ini
+
+      const today = this.getTodayDate();
+
+      const { data: attendance, error: attendanceError } = await db
+        .from("attendance_records")
+        .select("student_id,status,attendance_date")
+        .in("student_id", studentIds)
+        .eq("attendance_date", today);
+
+      if (attendanceError) throw attendanceError;
+
+      this.waliData.attendance = attendance || [];
+
+      // Riwayat Membaca
+
+      const { data: reading, error: readingError } = await db
+        .from("reading_activity_sessions")
+        .select("student_id,session_date,created_at,general_notes")
+        .in("student_id", studentIds)
+        .order("session_date", { ascending: false })
+        .limit(10);
+
+      if (readingError) throw readingError;
+
+      // Riwayat penilaian Mengaji
+
+      const { data: progress, error: progressError } = await db
+        .from("reading_progress_sessions")
+        .select("student_id,session_date,created_at,general_notes")
+        .in("student_id", studentIds)
+        .order("session_date", { ascending: false })
+        .limit(10);
+
+      if (progressError) throw progressError;
+
+      // Riwayat Al-Qur'an
+
+      const { data: quran, error: quranError } = await db
+        .from("quran_reading_sessions")
+        .select("student_id,session_date,created_at,reading_notes")
+        .in("student_id", studentIds)
+        .order("session_date", { ascending: false })
+        .limit(10);
+
+      if (quranError) throw quranError;
+
+      const studentNames = {};
+
+      this.waliData.students.forEach(student => {
+        studentNames[student.id] = student.full_name;
+      });
+
+      const activities = [
+        ...(reading || []).map(row => ({
+          student_id: row.student_id,
+          date: row.session_date,
+          title: "Penilaian Membaca",
+          sub: studentNames[row.student_id] || "Anak",
+          type: "Membaca"
+        })),
+
+        ...(progress || []).map(row => ({
+          student_id: row.student_id,
+          date: row.session_date,
+          title: "Penilaian Mengaji",
+          sub: studentNames[row.student_id] || "Anak",
+          type: "Mengaji"
+        })),
+
+        ...(quran || []).map(row => ({
+          student_id: row.student_id,
+          date: row.session_date,
+          title: "Penilaian Al-Qur'an",
+          sub: studentNames[row.student_id] || "Anak",
+          type: "Al-Qur'an"
+        }))
+      ];
+
+      this.waliData.activities = activities
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+        .slice(0, 5);
+
       this.updateWaliDashboardUI();
-      return;
+
+    } catch (error) {
+      console.error("Gagal memuat dashboard Wali:", error);
+
+      const timeline = document.getElementById("wali-timeline");
+
+      if (timeline) {
+        timeline.innerHTML =
+          '<p class="ti-empty-state">Data belum dapat dimuat. Silakan coba lagi.</p>';
+      }
+
+    } finally {
+      this.waliData.loading = false;
     }
+  },
 
-    // Data anak
-    const { data: students, error: studentError } = await db
-      .from("students")
-      .select("id,full_name,status")
-      .in("id", studentIds);
+  updateWaliDashboardUI() {
+    const students = this.waliData.students || [];
+    const attendance = this.waliData.attendance || [];
+    const activities = this.waliData.activities || [];
 
-    if (studentError) throw studentError;
+    const setText = (id, value) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    };
 
-    this.waliData.students = students || [];
+    setText("stat-wali-mapel", students.length);
 
-    // Absensi hari ini
-    const today = this.getTodayDate();
+    setText(
+      "stat-wali-aktif",
+      students.filter(
+        s => String(s.status || "").toLowerCase() === "aktif"
+      ).length
+    );
 
-    const { data: attendance, error: attendanceError } = await db
-      .from("attendance_records")
-      .select("student_id,status,attendance_date")
-      .in("student_id", studentIds)
-      .eq("attendance_date", today);
-
-    if (attendanceError) throw attendanceError;
-
-    this.waliData.attendance = attendance || [];
-
-    // Riwayat Membaca
-    const { data: reading, error: readingError } = await db
-      .from("reading_activity_sessions")
-      .select("student_id,session_date,created_at,general_notes")
-      .in("student_id", studentIds)
-      .order("session_date", { ascending: false })
-      .limit(10);
-
-    if (readingError) throw readingError;
-
-    // Riwayat penilaian Mengaji
-    const { data: progress, error: progressError } = await db
-      .from("reading_progress_sessions")
-      .select("student_id,session_date,created_at,general_notes")
-      .in("student_id", studentIds)
-      .order("session_date", { ascending: false })
-      .limit(10);
-
-    if (progressError) throw progressError;
-
-    // Riwayat Al-Qur'an
-    const { data: quran, error: quranError } = await db
-      .from("quran_reading_sessions")
-      .select("student_id,session_date,created_at,reading_notes")
-      .in("student_id", studentIds)
-      .order("session_date", { ascending: false })
-      .limit(10);
-
-    if (quranError) throw quranError;
-
-    const studentNames = {};
-    this.waliData.students.forEach(student => {
-      studentNames[student.id] = student.full_name;
-    });
-
-    const activities = [
-      ...(reading || []).map(row => ({
-        student_id: row.student_id,
-        date: row.session_date,
-        title: "Penilaian Membaca",
-        sub: studentNames[row.student_id] || "Anak",
-        type: "Membaca"
-      })),
-      ...(progress || []).map(row => ({
-        student_id: row.student_id,
-        date: row.session_date,
-        title: "Penilaian Mengaji",
-        sub: studentNames[row.student_id] || "Anak",
-        type: "Mengaji"
-      })),
-      ...(quran || []).map(row => ({
-        student_id: row.student_id,
-        date: row.session_date,
-        title: "Penilaian Al-Qur'an",
-        sub: studentNames[row.student_id] || "Anak",
-        type: "Al-Qur'an"
-      }))
-    ];
-
-    this.waliData.activities = activities
-      .sort((a, b) => String(b.date).localeCompare(String(a.date)))
-      .slice(0, 5);
-
-    this.updateWaliDashboardUI();
-
-  } catch (error) {
-    console.error("Gagal memuat dashboard Wali:", error);
+    setText("stat-wali-avg", attendance.length);
+    setText("stat-wali-rank", activities.length);
 
     const timeline = document.getElementById("wali-timeline");
+
     if (timeline) {
-      timeline.innerHTML =
-        '<p class="ti-empty-state">Data belum dapat dimuat. Silakan coba lagi.</p>';
+      if (!activities.length) {
+        timeline.innerHTML =
+          '<p class="ti-empty-state">Belum ada riwayat belajar.</p>';
+      } else {
+        timeline.innerHTML = activities.map(item => `
+          <div class="ti-timeline-item">
+            <div class="ti-timeline-track">
+              <span class="ti-timeline-dot blue"></span>
+            </div>
+
+            <div class="ti-timeline-icon purple">
+              <i data-lucide="book-open"></i>
+            </div>
+
+            <div class="ti-timeline-content">
+              <b>${this.escapeHTML(item.title)}</b>
+              <small>${this.escapeHTML(item.sub)}</small>
+            </div>
+
+            <span class="ti-timeline-date">
+              ${this.escapeHTML(item.date || "")}
+            </span>
+          </div>
+        `).join("");
+      }
     }
 
-  } finally {
-    this.waliData.loading = false;
-  }
-},
+    if (window.lucide) window.lucide.createIcons();
+  },
 
-updateWaliDashboardUI() {
-  const students = this.waliData.students || [];
-  const attendance = this.waliData.attendance || [];
-  const activities = this.waliData.activities || [];
-
-  const setText = (id, value) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = value;
-  };
-
-  setText("stat-wali-mapel", students.length);
-  setText("stat-wali-aktif", students.filter(
-    s => String(s.status || "").toLowerCase() === "aktif"
-  ).length);
-
-  setText("stat-wali-avg", attendance.length);
-  setText("stat-wali-rank", activities.length);
-
-  const timeline = document.getElementById("wali-timeline");
-
-  if (timeline) {
-    if (!activities.length) {
-      timeline.innerHTML =
-        '<p class="ti-empty-state">Belum ada riwayat belajar.</p>';
-    } else {
-      timeline.innerHTML = activities.map(item => `
-        <div class="ti-timeline-item">
-          <div class="ti-timeline-track">
-            <span class="ti-timeline-dot blue"></span>
-          </div>
-          <div class="ti-timeline-icon purple">
-            <i data-lucide="book-open"></i>
-          </div>
-          <div class="ti-timeline-content">
-            <b>${this.escapeHTML(item.title)}</b>
-            <small>${this.escapeHTML(item.sub)}</small>
-          </div>
-          <span class="ti-timeline-date">
-            ${this.escapeHTML(item.date || "")}
-          </span>
-        </div>
-      `).join("");
-    }
-  }
-
-  if (window.lucide) window.lucide.createIcons();
-},
-
-
-     // ===================================
+  // ===================================
   // RENDER DASHBOARD
   // ===================================
 
@@ -994,12 +1011,12 @@ updateWaliDashboardUI() {
       ["calendar-check", "green", "stat-guru-att", "Hadir", "Absensi"],
       ["percent", "orange", "stat-guru-avg", "92%", "Rata-rata"],
       ["award", "purple", "stat-guru-rank", "Guru", "Status"]
-] : [
-  ["users-round", "blue", "stat-wali-mapel", "—", "Anak Terhubung"],
-  ["user-check", "green", "stat-wali-aktif", "—", "Santri Aktif"],
-  ["calendar-check", "orange", "stat-wali-avg", "—", "Absensi Hari Ini"],
-  ["book-open", "purple", "stat-wali-rank", "—", "Riwayat Belajar"]
-];
+    ] : [
+      ["users-round", "blue", "stat-wali-mapel", "—", "Anak Terhubung"],
+      ["user-check", "green", "stat-wali-aktif", "—", "Santri Aktif"],
+      ["calendar-check", "orange", "stat-wali-avg", "—", "Absensi Hari Ini"],
+      ["book-open", "purple", "stat-wali-rank", "—", "Riwayat Belajar"]
+    ];
 
     // ===================================
     // AKSI CEPAT
@@ -1026,11 +1043,12 @@ updateWaliDashboardUI() {
     // TIMELINE
     // ===================================
 
-const timelineItems = [];
+    const timelineItems = [];
 
-// Galeri dikosongkan sementara sampai terhubung
-// dengan dokumentasi kegiatan dari database.
-const galleryItems = [];
+    // Galeri dikosongkan sementara sampai terhubung
+    // dengan dokumentasi kegiatan dari database.
+
+    const galleryItems = [];
 
     // ===================================
     // HTML DASHBOARD
@@ -1203,9 +1221,9 @@ const galleryItems = [];
             <span class="ti-date-pill">${tanggalHariIni}</span>
           </div>
 
-<div id="dashboard-announcements">
-  <p class="ti-empty-state">Memuat pengumuman...</p>
-</div>
+          <div id="dashboard-announcements">
+            <p class="ti-empty-state">Memuat pengumuman...</p>
+          </div>
         </section>
 
         <section class="ti-section-box">
@@ -1223,15 +1241,16 @@ const galleryItems = [];
             </span>
           </div>
 
-<div class="ti-progress-body">
-  <div class="ti-progress-copy">
-    <strong>Data progress belum tersedia</strong>
-    <p>
-      Ringkasan perkembangan belajar akan ditampilkan
-      setelah data penilaian terhubung.
-    </p>
-  </div>
-</div>
+          <div class="ti-progress-body">
+            <div class="ti-progress-copy">
+              <strong>Data progress belum tersedia</strong>
+              <p>
+                Ringkasan perkembangan belajar akan ditampilkan
+                setelah data penilaian terhubung.
+              </p>
+            </div>
+          </div>
+        </section>
 
         <section class="ti-section-box">
           <div class="ti-section-head">
@@ -1252,31 +1271,31 @@ const galleryItems = [];
             </button>
           </div>
 
-<div class="ti-timeline-list" id="wali-timeline">
-  ${role === "wali"
-    ? '<p class="ti-empty-state">Memuat riwayat belajar...</p>'
-    : timelineItems.map(item => `
-              <div class="ti-timeline-item">
-                <div class="ti-timeline-track">
-                  <span class="ti-timeline-dot ${item.dot}"></span>
-                </div>
+          <div class="ti-timeline-list" id="wali-timeline">
+            ${role === "wali"
+              ? '<p class="ti-empty-state">Memuat riwayat belajar...</p>'
+              : timelineItems.map(item => `
+                  <div class="ti-timeline-item">
+                    <div class="ti-timeline-track">
+                      <span class="ti-timeline-dot ${item.dot}"></span>
+                    </div>
 
-                <div class="ti-timeline-icon ${item.iconBg}">
-                  <i data-lucide="${item.icon}"></i>
-                </div>
+                    <div class="ti-timeline-icon ${item.iconBg}">
+                      <i data-lucide="${item.icon}"></i>
+                    </div>
 
-                <div class="ti-timeline-content">
-                  <b>${this.escapeHTML(item.title)}</b>
-                  <small>${this.escapeHTML(item.sub)}</small>
-                </div>
+                    <div class="ti-timeline-content">
+                      <b>${this.escapeHTML(item.title)}</b>
+                      <small>${this.escapeHTML(item.sub)}</small>
+                    </div>
 
-                ${
-                  item.badge
-                    ? `<span class="ti-timeline-badge">${this.escapeHTML(item.badge)}</span>`
-                    : `<span class="ti-timeline-date">${this.escapeHTML(item.date || "")}</span>`
-                }
-              </div>
-            `).join("")}
+                    ${
+                      item.badge
+                        ? `<span class="ti-timeline-badge">${this.escapeHTML(item.badge)}</span>`
+                        : `<span class="ti-timeline-date">${this.escapeHTML(item.date || "")}</span>`
+                    }
+                  </div>
+                `).join("")}
           </div>
         </section>
 
@@ -1299,9 +1318,9 @@ const galleryItems = [];
             </button>
           </div>
 
-<div class="ti-gallery-strip" id="dashboard-gallery">
-  <p class="ti-empty-state">Memuat dokumentasi kegiatan...</p>
-</div>
+          <div class="ti-gallery-strip" id="dashboard-gallery">
+            <p class="ti-empty-state">Memuat dokumentasi kegiatan...</p>
+          </div>
         </section>
 
         <footer class="ti-dashboard-footer">
@@ -1346,16 +1365,15 @@ const galleryItems = [];
       window.lucide.createIcons();
     }
 
-if (role === "admin") {
-  this.loadStats();
-}
+    if (role === "admin") {
+      this.loadStats();
+    }
 
-if (role === "wali") {
-  this.loadWaliDashboard();
-}
+    if (role === "wali") {
+      this.loadWaliDashboard();
+    }
 
-this.loadDashboardContent();
-}
+    this.loadDashboardContent();
   },
 
   // ===================================
