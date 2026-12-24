@@ -1,16 +1,49 @@
+/* =========================================
+   THOLABUL ILMI V2
+   GLOBAL DESIGN SYSTEM
+   FOUNDATION
+========================================= */
 
 :root {
-  --primary: #246BFD;
-  --primary-dark: #1554D1;
-  --background: #F4F7FC;
-  --surface: #FFFFFF;
-  --text: #17233C;
-  --muted: #8491A7;
-  --border: #E8EDF5;
+  /* PRIMARY COLORS */
+  --ti-blue: #1D63ED;
+  --ti-blue-mid: #287DFF;
+  --ti-blue-dark: #1451CE;
+
+  /* BACKGROUND & SURFACE */
+  --ti-bg: #F3F7FF;
+  --ti-surface: #FFFFFF;
+
+  /* TEXT */
+  --ti-ink: #172744;
+  --ti-sub: #5E6E87;
+  --ti-muted: #8290A7;
+
+  /* BORDER & SHADOW */
+  --ti-line: #E7EEF9;
+  --ti-card-shadow: 0 6px 20px rgba(32, 68, 132, 0.055);
+
+  /* RADIUS */
+  --ti-radius-card: 18px;
+  --ti-radius-button: 13px;
+  --ti-radius-input: 13px;
+
+  /* LEGACY COMPATIBILITY */
+  --primary: var(--ti-blue);
+  --primary-dark: var(--ti-blue-dark);
+  --background: var(--ti-bg);
+  --surface: var(--ti-surface);
+  --text: var(--ti-ink);
+  --muted: var(--ti-muted);
+  --border: var(--ti-line);
   --success: #16A36A;
-  --radius: 22px;
-  --shadow: 0 8px 28px rgba(30, 65, 130, 0.07);
+  --radius: 20px;
+  --shadow: var(--ti-card-shadow);
 }
+
+/* =========================================
+   GLOBAL RESET
+========================================= */
 
 * {
   box-sizing: border-box;
@@ -22,20 +55,49 @@
 
 html {
   min-height: 100%;
-  background: var(--background);
+  background: var(--ti-bg);
+  scroll-behavior: smooth;
 }
 
 body {
   min-height: 100vh;
-  color: var(--text);
-  background: var(--background);
+  color: var(--ti-ink);
+  background: var(--ti-bg);
   overflow-x: hidden;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
+
+/* =========================================
+   BASIC ELEMENTS
+========================================= */
 
 button {
   font: inherit;
   cursor: pointer;
 }
+
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(29, 99, 237, 0.22);
+  outline-offset: 2px;
+}
+
+/* =========================================
+   APPLICATION LAYOUT
+========================================= */
 
 #app {
   width: 100%;
@@ -47,23 +109,27 @@ button {
   width: 100%;
   max-width: 560px;
   min-height: 100vh;
-  margin: auto;
-  padding: 18px 18px 30px;
+  margin: 0 auto;
+  padding: 18px 18px 36px;
 }
+
+/* =========================================
+   UNIVERSAL CARD
+========================================= */
 
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  background: var(--ti-surface);
+  border: 1px solid var(--ti-line);
+  border-radius: var(--ti-radius-card);
+  box-shadow: var(--ti-card-shadow);
 }
 
-button:focus-visible {
-  outline: 3px solid rgba(36, 107, 253, 0.3);
-  outline-offset: 3px;
-}
+/* =========================================
+   RESPONSIVE DESKTOP
+========================================= */
 
 @media (min-width: 900px) {
+
   #app {
     padding-left: 100px;
   }
@@ -71,4 +137,18 @@ button:focus-visible {
   #app-content {
     max-width: 760px;
   }
+
+}
+
+/* =========================================
+   SMALL SCREEN
+========================================= */
+
+@media (max-width: 360px) {
+
+  #app-content {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
 }
