@@ -1,10 +1,12 @@
+
 /* =========================================
    THOLABUL ILMI V2
    DASHBOARD TERPADU
    LIVE SUPABASE STATISTICS
    CUSTOMIZABLE 4 STATISTIC CARDS
    CLICKABLE STATISTIC CARDS
-   + KALENDER AKADEMIK DI PENGUMUMAN
+   KALENDER AKADEMIK DI PENGUMUMAN
+   MATERIAL DESIGN 3 - VISUAL REFINEMENT
 ========================================= */
 
 window.Dashboard = {
@@ -27,61 +29,17 @@ window.Dashboard = {
     loading: false
   },
 
-  // ===================================
-  // KONFIGURASI STATISTIK
-  // ===================================
-
   statisticOptions: {
-    active_students: {
-      label: "Santri Aktif",
-      icon: "users-round",
-      tone: "blue"
-    },
-    active_teachers: {
-      label: "Guru Aktif",
-      icon: "user-round-check",
-      tone: "green"
-    },
-    today_sessions: {
-      label: "Sesi Belajar",
-      icon: "calendar-check",
-      tone: "orange"
-    },
-    present_total: {
-      label: "Total Hadir",
-      icon: "check-circle-2",
-      tone: "purple"
-    },
-    present_mengaji: {
-      label: "Hadir Mengaji",
-      icon: "book-open",
-      tone: "blue"
-    },
-    present_membaca: {
-      label: "Hadir Membaca",
-      icon: "book-open-check",
-      tone: "green"
-    },
-    absent_total: {
-      label: "Tidak Hadir",
-      icon: "user-round-x",
-      tone: "orange"
-    },
-    izin_total: {
-      label: "Izin",
-      icon: "clipboard-check",
-      tone: "purple"
-    },
-    sakit_total: {
-      label: "Sakit",
-      icon: "heart-pulse",
-      tone: "blue"
-    },
-    alpa_total: {
-      label: "Alpa",
-      icon: "user-round-x",
-      tone: "orange"
-    }
+    active_students: { label: "Santri Aktif", icon: "users-round", tone: "blue" },
+    active_teachers: { label: "Guru Aktif", icon: "user-round-check", tone: "green" },
+    today_sessions: { label: "Sesi Belajar", icon: "calendar-check", tone: "orange" },
+    present_total: { label: "Total Hadir", icon: "check-circle-2", tone: "purple" },
+    present_mengaji: { label: "Hadir Mengaji", icon: "book-open", tone: "blue" },
+    present_membaca: { label: "Hadir Membaca", icon: "book-open-check", tone: "green" },
+    absent_total: { label: "Tidak Hadir", icon: "user-round-x", tone: "orange" },
+    izin_total: { label: "Izin", icon: "clipboard-check", tone: "purple" },
+    sakit_total: { label: "Sakit", icon: "heart-pulse", tone: "blue" },
+    alpa_total: { label: "Alpa", icon: "user-round-x", tone: "orange" }
   },
 
   defaultStatisticCards: [
@@ -104,22 +62,14 @@ window.Dashboard = {
 
   getInitials(name) {
     if (!name) return "A";
-
-    return String(name)
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map(word => word.charAt(0).toUpperCase())
-      .join("");
+    return String(name).trim().split(/\s+/).slice(0, 2)
+      .map(word => word.charAt(0).toUpperCase()).join("");
   },
 
   escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
+      "&": "&amp;", "<": "&lt;", ">": "&gt;",
+      '"': "&quot;", "'": "&#39;"
     })[char]);
   },
 
@@ -128,18 +78,647 @@ window.Dashboard = {
       "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
       "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
     ];
-
     return `${dateObj.getDate()} ${bulan[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
   },
 
   getTodayDate() {
     const now = new Date();
-
     return [
       now.getFullYear(),
       String(now.getMonth() + 1).padStart(2, "0"),
       String(now.getDate()).padStart(2, "0")
     ].join("-");
+  },
+
+  // ===================================
+  // PENYERAGAMAN TAMPILAN
+  // ===================================
+
+  applyDashboardStyles() {
+    const styleId = "ti-dashboard-visual-polish";
+    if (document.getElementById(styleId)) return;
+
+    const style = document.createElement("style");
+    style.id = styleId;
+
+    style.textContent = `
+      .ti-dashboard-v2 {
+        width:100%;
+        max-width:100%;
+        box-sizing:border-box;
+        padding-bottom:24px;
+        color:#1e293b;
+      }
+
+      .ti-dashboard-v2 * {
+        box-sizing:border-box;
+      }
+
+      .ti-dashboard-v2 .ti-topbar {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        margin-bottom:18px;
+      }
+
+      .ti-dashboard-v2 .ti-brand-v2 {
+        display:flex;
+        align-items:center;
+        gap:11px;
+        min-width:0;
+      }
+
+      .ti-dashboard-v2 .ti-brand-mark {
+        width:42px;
+        height:42px;
+        min-width:42px;
+        border-radius:13px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background:#eff6ff;
+        color:#2563eb;
+      }
+
+      .ti-dashboard-v2 .ti-brand-mark svg {
+        width:22px;
+        height:22px;
+      }
+
+      .ti-dashboard-v2 .ti-greeting-title {
+        display:flex;
+        align-items:center;
+        gap:5px;
+        font-size:17px;
+        font-weight:750;
+        line-height:1.3;
+        color:#172554;
+      }
+
+      .ti-dashboard-v2 .ti-greeting-sub {
+        display:block;
+        margin-top:3px;
+        font-size:12px;
+        color:#64748b;
+      }
+
+      .ti-dashboard-v2 .ti-top-actions {
+        display:flex;
+        align-items:center;
+        gap:7px;
+      }
+
+      .ti-dashboard-v2 .ti-top-icon {
+        position:relative;
+        width:38px;
+        height:38px;
+        border:1px solid #e2e8f0;
+        border-radius:12px;
+        background:#fff;
+        color:#475569;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+      }
+
+      .ti-dashboard-v2 .ti-top-icon svg {
+        width:19px;
+        height:19px;
+      }
+
+      .ti-dashboard-v2 .ti-hero-v2 {
+        position:relative;
+        display:flex;
+        align-items:center;
+        gap:15px;
+        overflow:hidden;
+        padding:19px;
+        margin-bottom:18px;
+        border:1px solid #dbeafe;
+        border-radius:20px;
+        background:linear-gradient(120deg,#eff6ff,#f8fafc);
+      }
+
+      .ti-dashboard-v2 .ti-hero-avatar {
+        width:66px;
+        height:66px;
+        min-width:66px;
+        overflow:hidden;
+        border-radius:50%;
+        background:#dcecff;
+      }
+
+      .ti-dashboard-v2 .ti-hero-avatar svg {
+        display:block;
+        width:100%;
+        height:100%;
+      }
+
+      .ti-dashboard-v2 .ti-hero-info {
+        min-width:0;
+        position:relative;
+        z-index:1;
+      }
+
+      .ti-dashboard-v2 .ti-hero-info h1 {
+        margin:0;
+        font-size:18px;
+        line-height:1.35;
+        font-weight:750;
+        color:#172554;
+        overflow-wrap:anywhere;
+      }
+
+      .ti-dashboard-v2 .ti-hero-meta {
+        margin:4px 0 9px;
+        color:#64748b;
+        font-size:12px;
+        line-height:1.5;
+      }
+
+      .ti-dashboard-v2 .ti-hero-pill {
+        display:inline-flex;
+        align-items:center;
+        gap:5px;
+        padding:7px 11px;
+        border:0;
+        border-radius:30px;
+        background:#dbeafe;
+        color:#1d4ed8;
+        font-size:12px;
+        font-weight:650;
+      }
+
+      .ti-dashboard-v2 .ti-hero-pill svg {
+        width:14px;
+        height:14px;
+      }
+
+      .ti-dashboard-v2 .ti-hero-decoration {
+        position:absolute;
+        right:15px;
+        bottom:10px;
+        width:75px;
+        height:75px;
+        color:#bfdbfe;
+        opacity:.55;
+      }
+
+      .ti-dashboard-v2 .ti-stat-grid-v2 {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:11px;
+        margin-bottom:20px;
+      }
+
+      .ti-dashboard-v2 .ti-stat-card-v2 {
+        min-width:0;
+        min-height:112px;
+        padding:14px;
+        display:flex;
+        flex-direction:column;
+        align-items:flex-start;
+        justify-content:center;
+        gap:7px;
+        border:1px solid #e2e8f0;
+        border-radius:17px;
+        background:#fff;
+        box-shadow:0 2px 7px rgba(15,23,42,.035);
+      }
+
+      .ti-dashboard-v2 .ti-stat-icon-v2 {
+        width:34px;
+        height:34px;
+        min-width:34px;
+        border-radius:11px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+      }
+
+      .ti-dashboard-v2 .ti-stat-icon-v2 svg {
+        width:18px;
+        height:18px;
+      }
+
+      .ti-dashboard-v2 .ti-stat-icon-v2.blue {
+        background:#eff6ff;color:#2563eb;
+      }
+
+      .ti-dashboard-v2 .ti-stat-icon-v2.green {
+        background:#ecfdf5;color:#059669;
+      }
+
+      .ti-dashboard-v2 .ti-stat-icon-v2.orange {
+        background:#fff7ed;color:#ea580c;
+      }
+
+      .ti-dashboard-v2 .ti-stat-icon-v2.purple {
+        background:#f5f3ff;color:#7c3aed;
+      }
+
+      .ti-dashboard-v2 .ti-stat-card-v2 strong {
+        font-size:23px;
+        line-height:1.2;
+        font-weight:750;
+        color:#172554;
+      }
+
+      .ti-dashboard-v2 .ti-stat-card-v2 small {
+        font-size:12px;
+        line-height:1.4;
+        color:#64748b;
+        font-weight:550;
+      }
+
+      .ti-dashboard-v2 .ti-section-box {
+        min-width:0;
+        margin-bottom:16px;
+        padding:17px;
+        border:1px solid #e2e8f0;
+        border-radius:18px;
+        background:#fff;
+        box-shadow:0 2px 8px rgba(15,23,42,.035);
+      }
+
+      .ti-dashboard-v2 .ti-section-head {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:10px;
+        margin-bottom:15px;
+      }
+
+      .ti-dashboard-v2 .ti-section-head-left {
+        display:flex;
+        align-items:center;
+        gap:10px;
+        min-width:0;
+      }
+
+      .ti-dashboard-v2 .ti-section-head h2 {
+        margin:0;
+        font-size:15px;
+        line-height:1.4;
+        font-weight:750;
+        color:#1e293b;
+      }
+
+      .ti-dashboard-v2 .ti-sec-badge {
+        width:34px;
+        height:34px;
+        min-width:34px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        border-radius:11px;
+      }
+
+      .ti-dashboard-v2 .ti-sec-badge svg {
+        width:18px;
+        height:18px;
+      }
+
+      .ti-dashboard-v2 .ti-sec-badge.blue,
+      .ti-dashboard-v2 .ti-sec-badge.indigo {
+        background:#eff6ff;color:#2563eb;
+      }
+
+      .ti-dashboard-v2 .ti-sec-badge.orange {
+        background:#fff7ed;color:#ea580c;
+      }
+
+      .ti-dashboard-v2 .ti-sec-badge.sky {
+        background:#f0f9ff;color:#0284c7;
+      }
+
+      .ti-dashboard-v2 .ti-link-btn {
+        display:inline-flex;
+        align-items:center;
+        gap:3px;
+        padding:5px 0;
+        border:0;
+        background:transparent;
+        color:#2563eb;
+        font-size:12px;
+        font-weight:650;
+        white-space:nowrap;
+      }
+
+      .ti-dashboard-v2 .ti-link-btn svg {
+        width:15px;
+        height:15px;
+      }
+
+      .ti-dashboard-v2 .ti-date-pill,
+      .ti-dashboard-v2 .ti-filter-pill {
+        padding:6px 9px;
+        border-radius:30px;
+        background:#f1f5f9;
+        color:#64748b;
+        font-size:11px;
+        white-space:nowrap;
+      }
+
+      .ti-dashboard-v2 .ti-filter-pill {
+        display:flex;
+        align-items:center;
+        gap:4px;
+      }
+
+      .ti-dashboard-v2 .ti-filter-pill svg {
+        width:13px;
+        height:13px;
+      }
+
+      .ti-dashboard-v2 .ti-quick-grid-v2 {
+        display:grid;
+        grid-template-columns:repeat(4,minmax(0,1fr));
+        gap:9px;
+      }
+
+      .ti-dashboard-v2 .ti-quick-card-v2 {
+        min-width:0;
+        min-height:91px;
+        padding:11px 5px;
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        justify-content:center;
+        gap:8px;
+        border:1px solid #e2e8f0;
+        border-radius:14px;
+        background:#fff;
+        color:#334155;
+      }
+
+      .ti-dashboard-v2 .ti-quick-icon-circle {
+        width:39px;
+        height:39px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        border-radius:13px;
+      }
+
+      .ti-dashboard-v2 .ti-quick-icon-circle svg {
+        width:19px;
+        height:19px;
+      }
+
+      .ti-dashboard-v2 .ti-quick-card-v2 b {
+        font-size:11px;
+        font-weight:650;
+        line-height:1.3;
+        text-align:center;
+        overflow-wrap:anywhere;
+      }
+
+      .ti-dashboard-v2 .tint-blue .ti-quick-icon-circle {
+        background:#eff6ff;color:#2563eb;
+      }
+
+      .ti-dashboard-v2 .tint-green .ti-quick-icon-circle {
+        background:#ecfdf5;color:#059669;
+      }
+
+      .ti-dashboard-v2 .tint-purple .ti-quick-icon-circle {
+        background:#f5f3ff;color:#7c3aed;
+      }
+
+      .ti-dashboard-v2 .tint-sky .ti-quick-icon-circle {
+        background:#f0f9ff;color:#0284c7;
+      }
+
+      .ti-dashboard-v2 .ti-announce-banner {
+        display:flex;
+        align-items:flex-start;
+        gap:11px;
+        padding:13px;
+        margin-bottom:9px;
+        border:1px solid #e2e8f0;
+        border-radius:14px;
+        background:#f8fafc;
+        color:#334155;
+        font-size:13px;
+        line-height:1.6;
+      }
+
+      .ti-dashboard-v2 .ti-announce-icon {
+        width:27px;
+        height:27px;
+        min-width:27px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        border-radius:9px;
+        background:#dbeafe;
+        color:#1d4ed8;
+        font-weight:750;
+      }
+
+      .ti-dashboard-v2 .ti-announce-text {
+        min-width:0;
+        display:flex;
+        flex-direction:column;
+        gap:3px;
+      }
+
+      .ti-dashboard-v2 .ti-announce-text strong {
+        font-size:13px;
+        color:#1e293b;
+      }
+
+      .ti-dashboard-v2 .ti-announce-text span {
+        color:#64748b;
+        overflow-wrap:anywhere;
+      }
+
+      .ti-dashboard-v2 .ti-empty-state {
+        margin:0;
+        padding:15px 12px;
+        border:1px dashed #cbd5e1;
+        border-radius:13px;
+        color:#94a3b8;
+        font-size:12px;
+        line-height:1.6;
+        text-align:center;
+      }
+
+      .ti-dashboard-v2 .ti-timeline-item {
+        display:flex;
+        align-items:center;
+        gap:10px;
+        min-width:0;
+        padding:12px 0;
+        border-bottom:1px solid #f1f5f9;
+      }
+
+      .ti-dashboard-v2 .ti-timeline-item:last-child {
+        border-bottom:0;
+      }
+
+      .ti-dashboard-v2 .ti-timeline-icon {
+        width:34px;
+        height:34px;
+        min-width:34px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        border-radius:11px;
+        background:#f5f3ff;
+        color:#7c3aed;
+      }
+
+      .ti-dashboard-v2 .ti-timeline-icon svg {
+        width:17px;
+        height:17px;
+      }
+
+      .ti-dashboard-v2 .ti-timeline-content {
+        flex:1;
+        min-width:0;
+        display:flex;
+        flex-direction:column;
+        gap:3px;
+      }
+
+      .ti-dashboard-v2 .ti-timeline-content b {
+        font-size:12px;
+        color:#334155;
+      }
+
+      .ti-dashboard-v2 .ti-timeline-content small {
+        font-size:11px;
+        color:#94a3b8;
+      }
+
+      .ti-dashboard-v2 .ti-timeline-date {
+        font-size:10px;
+        color:#94a3b8;
+        white-space:nowrap;
+      }
+
+      .ti-dashboard-v2 .ti-gallery-strip {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:11px;
+      }
+
+      .ti-dashboard-v2 .ti-gallery-card {
+        min-width:0;
+        overflow:hidden;
+        padding:9px;
+        border:1px solid #e2e8f0;
+        border-radius:14px;
+        background:#fff;
+      }
+
+      .ti-dashboard-v2 .ti-gallery-thumb {
+        width:100%;
+        height:105px;
+        overflow:hidden;
+        margin-bottom:9px;
+        border-radius:10px;
+        background:#f1f5f9;
+      }
+
+      .ti-dashboard-v2 .ti-gallery-card b {
+        display:block;
+        font-size:12px;
+        line-height:1.5;
+        color:#334155;
+      }
+
+      .ti-dashboard-v2 .ti-gallery-card small {
+        display:flex;
+        align-items:center;
+        gap:4px;
+        margin-top:6px;
+        color:#94a3b8;
+        font-size:10px;
+      }
+
+      .ti-dashboard-v2 .ti-gallery-card small svg {
+        width:12px;
+        height:12px;
+      }
+
+      .ti-dashboard-v2 .ti-gallery-card p {
+        margin:7px 0 0;
+        color:#64748b;
+        font-size:11px;
+        line-height:1.5;
+      }
+
+      .ti-dashboard-v2 .ti-dashboard-footer {
+        padding:15px 5px 5px;
+        text-align:center;
+        color:#94a3b8;
+        font-size:11px;
+      }
+
+      .ti-dashboard-v2 .ti-stat-clickable {
+        cursor:pointer;
+        -webkit-tap-highlight-color:transparent;
+        transition:transform .15s ease,box-shadow .15s ease;
+      }
+
+      .ti-dashboard-v2 .ti-stat-clickable:active {
+        transform:scale(.97);
+      }
+
+      .ti-dashboard-v2 .ti-stat-clickable:focus-visible {
+        outline:2px solid #2563eb;
+        outline-offset:3px;
+      }
+
+      .ti-dashboard-v2 .ti-stat-error {
+        margin:-9px 0 15px;
+        padding:10px 12px;
+        border-radius:11px;
+        background:#fff7ed;
+        color:#c2410c;
+        font-size:11px;
+        line-height:1.5;
+        overflow-wrap:anywhere;
+      }
+
+      @media (min-width:600px) {
+        .ti-dashboard-v2 .ti-stat-grid-v2 {
+          grid-template-columns:repeat(4,minmax(0,1fr));
+        }
+
+        .ti-dashboard-v2 .ti-gallery-strip {
+          grid-template-columns:repeat(3,minmax(0,1fr));
+        }
+
+        .ti-dashboard-v2 .ti-quick-grid-v2 {
+          gap:13px;
+        }
+      }
+
+      @media (max-width:360px) {
+        .ti-dashboard-v2 .ti-section-box {
+          padding:13px;
+        }
+
+        .ti-dashboard-v2 .ti-quick-grid-v2 {
+          grid-template-columns:repeat(2,minmax(0,1fr));
+        }
+
+        .ti-dashboard-v2 .ti-gallery-thumb {
+          height:85px;
+        }
+
+        .ti-dashboard-v2 .ti-hero-v2 {
+          padding:14px;
+        }
+      }
+    `;
+
+    document.head.appendChild(style);
   },
 
   // ===================================
@@ -267,7 +846,7 @@ window.Dashboard = {
   },
 
   // ===================================
-  // AMBIL KONFIGURASI KARTU STATISTIK
+  // PENGATURAN KARTU STATISTIK
   // ===================================
 
   async loadStatisticSettings() {
@@ -290,9 +869,7 @@ window.Dashboard = {
           : this.defaultStatisticCards[index]
       );
     } else {
-      this.selectedStatisticCards = [
-        ...this.defaultStatisticCards
-      ];
+      this.selectedStatisticCards = [...this.defaultStatisticCards];
     }
   },
 
@@ -307,12 +884,10 @@ window.Dashboard = {
     }
 
     if (this.loading) return;
-
     this.loading = true;
 
     const db = window.db;
     const today = this.getTodayDate();
-
     const errors = [];
 
     const values = {
@@ -338,7 +913,6 @@ window.Dashboard = {
       }
 
       // SANTRI AKTIF
-
       try {
         const { count, error } = await db
           .from("students")
@@ -346,7 +920,6 @@ window.Dashboard = {
           .eq("status", "aktif");
 
         if (error) throw error;
-
         values.active_students = count ?? 0;
         this.stats.students = count ?? 0;
       } catch (error) {
@@ -355,7 +928,6 @@ window.Dashboard = {
       }
 
       // GURU AKTIF
-
       try {
         const { count, error } = await db
           .from("profiles")
@@ -364,7 +936,6 @@ window.Dashboard = {
           .eq("account_status", "active");
 
         if (error) throw error;
-
         values.active_teachers = count ?? 0;
         this.stats.teachers = count ?? 0;
       } catch (error) {
@@ -373,7 +944,6 @@ window.Dashboard = {
       }
 
       // JADWAL HARI INI
-
       try {
         const { data: schedules, error } = await db
           .from("learning_schedules")
@@ -386,11 +956,9 @@ window.Dashboard = {
 
         const todaySchedules = (schedules || []).filter(schedule => {
           if (schedule.schedule_type === "recurring") {
-            return (
-              Number(schedule.day_of_week) === todayDay &&
+            return Number(schedule.day_of_week) === todayDay &&
               (!schedule.start_date || schedule.start_date <= today) &&
-              (!schedule.end_date || schedule.end_date >= today)
-            );
+              (!schedule.end_date || schedule.end_date >= today);
           }
 
           if (schedule.schedule_type === "one_time") {
@@ -408,7 +976,6 @@ window.Dashboard = {
       }
 
       // ABSENSI HARI INI
-
       let attendanceRows = [];
 
       try {
@@ -418,7 +985,6 @@ window.Dashboard = {
           .eq("attendance_date", today);
 
         if (error) throw error;
-
         attendanceRows = data || [];
       } catch (error) {
         console.error("Gagal mengambil absensi:", error);
@@ -426,20 +992,19 @@ window.Dashboard = {
       }
 
       if (attendanceRows.length === 0) {
-        values.present_total = "—";
-        values.present_mengaji = "—";
-        values.present_membaca = "—";
-        values.absent_total = "—";
-        values.izin_total = "—";
-        values.sakit_total = "—";
-        values.alpa_total = "—";
+        Object.keys(values).filter(key =>
+          key.startsWith("present_") ||
+          key.endsWith("_total") ||
+          ["izin_total", "sakit_total", "alpa_total"].includes(key)
+        ).forEach(key => {
+          if (key !== "active_students" && key !== "active_teachers" &&
+              key !== "today_sessions") values[key] = "—";
+        });
 
         this.stats.attendance = "—";
       } else {
         const groupIds = [
-          ...new Set(
-            attendanceRows.map(row => row.group_id).filter(Boolean)
-          )
+          ...new Set(attendanceRows.map(row => row.group_id).filter(Boolean))
         ];
 
         const groupStreams = {};
@@ -471,32 +1036,30 @@ window.Dashboard = {
           row => ["izin", "sakit", "alpa"].includes(row.normalizedStatus)
         );
 
-        const izinRows = normalizedRows.filter(
-          row => row.normalizedStatus === "izin"
+        const izinRows = normalizedRows.filter(row =>
+          row.normalizedStatus === "izin"
         );
 
-        const sakitRows = normalizedRows.filter(
-          row => row.normalizedStatus === "sakit"
+        const sakitRows = normalizedRows.filter(row =>
+          row.normalizedStatus === "sakit"
         );
 
-        const alpaRows = normalizedRows.filter(
-          row => row.normalizedStatus === "alpa"
+        const alpaRows = normalizedRows.filter(row =>
+          row.normalizedStatus === "alpa"
         );
 
         const uniqueStudents = rows =>
           new Set(rows.map(row => row.student_id).filter(Boolean)).size;
 
         const hadirTotal = uniqueStudents(hadirRows);
-        const hadirMengaji = uniqueStudents(
-          hadirRows.filter(row => row.streamId === 1)
-        );
-        const hadirMembaca = uniqueStudents(
-          hadirRows.filter(row => row.streamId === 2)
-        );
 
         values.present_total = hadirTotal;
-        values.present_mengaji = hadirMengaji;
-        values.present_membaca = hadirMembaca;
+        values.present_mengaji = uniqueStudents(
+          hadirRows.filter(row => row.streamId === 1)
+        );
+        values.present_membaca = uniqueStudents(
+          hadirRows.filter(row => row.streamId === 2)
+        );
         values.absent_total = uniqueStudents(tidakHadirRows);
         values.izin_total = uniqueStudents(izinRows);
         values.sakit_total = uniqueStudents(sakitRows);
@@ -506,7 +1069,6 @@ window.Dashboard = {
       }
 
       // TAMPILKAN EMPAT KARTU
-
       this.selectedStatisticCards.forEach((key, index) => {
         const option = this.statisticOptions[key];
         if (!option) return;
@@ -525,7 +1087,6 @@ window.Dashboard = {
       });
 
       if (window.lucide) window.lucide.createIcons();
-
       this.showStatError(errors.length ? errors.join(" | ") : "");
 
     } catch (error) {
@@ -542,14 +1103,12 @@ window.Dashboard = {
 
   openStatisticCard(index) {
     const key = this.selectedStatisticCards[index];
-
     if (!key) return;
 
     const routes = {
       active_students: () => window.App.navigate("data"),
       active_teachers: () => window.App.openMenu("kelola-akun"),
       today_sessions: () => window.App.openMenu("jadwal"),
-
       present_total: () => window.App.navigate("absensi"),
       present_mengaji: () => window.App.navigate("absensi"),
       present_membaca: () => window.App.navigate("absensi"),
@@ -559,11 +1118,8 @@ window.Dashboard = {
       alpa_total: () => window.App.navigate("absensi")
     };
 
-    if (typeof routes[key] === "function") {
-      routes[key]();
-    } else {
-      console.warn("Tujuan kartu statistik belum tersedia:", key);
-    }
+    if (typeof routes[key] === "function") routes[key]();
+    else console.warn("Tujuan kartu statistik belum tersedia:", key);
   },
 
   handleStatisticCardKey(event, index) {
@@ -580,7 +1136,6 @@ window.Dashboard = {
   updateDonutProgress(pct) {
     const ring = document.getElementById("ti-progress-ring");
     const val = document.getElementById("ti-progress-val");
-
     const safePct = Math.max(0, Math.min(100, Number(pct) || 0));
 
     if (ring) ring.style.setProperty("--pct", `${safePct}%`);
@@ -594,7 +1149,6 @@ window.Dashboard = {
   async loadDashboardContent() {
     const db = window.db;
     const role = this.getUser().role || "guru";
-
     if (!db) return;
 
     try {
@@ -610,12 +1164,9 @@ window.Dashboard = {
       if (error) throw error;
 
       const settings = {};
-
       (data || []).forEach(row => {
         settings[row.setting_key] = row.setting_value || {};
       });
-
-      // PENGUMUMAN BIASA
 
       const announcementSetting = settings.announcements || {};
 
@@ -632,36 +1183,23 @@ window.Dashboard = {
           )
         : [];
 
-      // KALENDER AKADEMIK
-
       const calendarSetting = settings.academic_calendar || {};
-
       const today = this.getTodayDate();
 
       const agendas = (calendarSetting.items || []).filter(item => {
         if (!item || item.active === false) return false;
 
         const target = item.target || "all";
-
-        if (target !== "all" && target !== role) {
-          return false;
-        }
-
-        // Agenda yang sudah lewat tidak ditampilkan.
-        // Agenda tanpa tanggal mulai tidak ditampilkan.
+        if (target !== "all" && target !== role) return false;
         if (!item.start_date) return false;
 
         const endDate = item.end_date || item.start_date;
-
         return endDate >= today;
       });
 
       agendas.sort((a, b) =>
-        String(a.start_date || "")
-          .localeCompare(String(b.start_date || ""))
+        String(a.start_date || "").localeCompare(String(b.start_date || ""))
       );
-
-      // GALERI DOKUMENTASI
 
       const gallerySetting = settings.dashboard_gallery || {};
 
@@ -683,18 +1221,10 @@ window.Dashboard = {
       this.renderDashboardGallery(gallery);
 
     } catch (error) {
-      console.error(
-        "Gagal memuat pengumuman, kalender, dan galeri:",
-        error
-      );
+      console.error("Gagal memuat pengumuman, kalender, dan galeri:", error);
 
-      const announcementBox = document.getElementById(
-        "dashboard-announcements"
-      );
-
-      const galleryBox = document.getElementById(
-        "dashboard-gallery"
-      );
+      const announcementBox = document.getElementById("dashboard-announcements");
+      const galleryBox = document.getElementById("dashboard-gallery");
 
       if (announcementBox) {
         announcementBox.innerHTML =
@@ -714,14 +1244,11 @@ window.Dashboard = {
 
   renderDashboardAnnouncements(items, agendas = []) {
     const box = document.getElementById("dashboard-announcements");
-
     if (!box) return;
 
-    const formatDate = (value) => {
+    const formatDate = value => {
       if (!value) return "-";
-
       const parts = String(value).split("-");
-
       if (parts.length !== 3) return value;
 
       const date = new Date(
@@ -737,205 +1264,144 @@ window.Dashboard = {
       });
     };
 
-    const categoryLabel = (category) => {
-      const labels = {
-        kegiatan: "Kegiatan",
-        libur: "Libur",
-        ujian: "Ujian",
-        pertemuan: "Pertemuan",
-        pengumuman: "Pengumuman"
-      };
-
-      return labels[category] || "Agenda Akademik";
-    };
-
-    // PENGUMUMAN BIASA
+    const categoryLabel = category => ({
+      kegiatan: "Kegiatan",
+      libur: "Libur",
+      ujian: "Ujian",
+      pertemuan: "Pertemuan",
+      pengumuman: "Pengumuman"
+    })[category] || "Agenda Akademik";
 
     const announcementHTML = items.length
       ? items.slice(0, 5).map(item => `
           <div class="ti-announce-banner">
             <span class="ti-announce-icon">i</span>
-
             <span class="ti-announce-text">
-              <strong>
-                ${this.escapeHTML(item.title || "Pengumuman")}
-              </strong>
-
-              <span>
-                ${this.escapeHTML(item.message || "")}
-              </span>
+              <strong>${this.escapeHTML(item.title || "Pengumuman")}</strong>
+              <span>${this.escapeHTML(item.message || "")}</span>
             </span>
           </div>
         `).join("")
       : `
           <div class="ti-announce-banner">
             <span class="ti-announce-icon">i</span>
-
             <span class="ti-announce-text">
               Belum ada pengumuman terbaru.
             </span>
           </div>
         `;
 
-    // AGENDA AKADEMIK
-
     const agendaHTML = agendas.length
       ? `
-          <div style="
-            margin-top:22px;
-            margin-bottom:12px;
+        <div style="
+          margin-top:20px;
+          margin-bottom:13px;
+          display:flex;
+          align-items:center;
+          gap:10px;
+        ">
+          <span style="
+            width:34px;
+            height:34px;
+            min-width:34px;
             display:flex;
             align-items:center;
-            gap:9px;
+            justify-content:center;
+            border-radius:11px;
+            background:#eff6ff;
+            color:#2563eb;
           ">
-            <span style="
-              width:34px;
-              height:34px;
-              display:flex;
-              align-items:center;
-              justify-content:center;
-              border-radius:10px;
-              background:#eff6ff;
-              color:#2563eb;
-            ">
-              <i data-lucide="calendar-days"></i>
-            </span>
+            <i data-lucide="calendar-days"></i>
+          </span>
+          <strong style="
+            font-size:15px;
+            font-weight:750;
+            line-height:1.4;
+            color:#1e293b;
+          ">Agenda Akademik</strong>
+        </div>
 
-            <strong style="
-              font-size:16px;
-              font-weight:700;
-              line-height:1.4;
-              color:#1e293b;
-            ">
-              Agenda Akademik
-            </strong>
-          </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          ${agendas.slice(0, 5).map(item => {
+            const start = formatDate(item.start_date);
+            const end = item.end_date && item.end_date !== item.start_date
+              ? formatDate(item.end_date)
+              : "";
 
-          <div style="
-            display:flex;
-            flex-direction:column;
-            gap:12px;
-          ">
-
-            ${agendas.slice(0, 5).map(item => {
-              const start = formatDate(item.start_date);
-
-              const end = item.end_date &&
-                item.end_date !== item.start_date
-                  ? formatDate(item.end_date)
-                  : "";
-
-              return `
+            return `
+              <div style="
+                padding:14px;
+                border:1px solid #e2e8f0;
+                border-radius:14px;
+                background:#f8fafc;
+              ">
                 <div style="
-                  padding:16px;
-                  border:1px solid #dbeafe;
-                  border-radius:16px;
-                  background:#f8fbff;
+                  display:flex;
+                  align-items:center;
+                  justify-content:space-between;
+                  flex-wrap:wrap;
+                  gap:7px;
                 ">
+                  <span style="
+                    padding:5px 9px;
+                    border-radius:30px;
+                    background:#dbeafe;
+                    color:#1d4ed8;
+                    font-size:11px;
+                    font-weight:700;
+                  ">${this.escapeHTML(categoryLabel(item.category))}</span>
 
-                  <div style="
-                    display:flex;
-                    align-items:center;
-                    justify-content:space-between;
-                    flex-wrap:wrap;
-                    gap:8px;
-                  ">
-
-                    <span style="
-                      padding:5px 10px;
-                      border-radius:30px;
-                      background:#dbeafe;
-                      color:#1d4ed8;
-                      font-size:11px;
-                      font-weight:700;
-                    ">
-                      ${this.escapeHTML(
-                        categoryLabel(item.category)
-                      )}
-                    </span>
-
-                    <span style="
-                      color:#64748b;
-                      font-size:12px;
-                    ">
-                      ${start}${end ? " – " + end : ""}
-                    </span>
-
-                  </div>
-
-                  <strong style="
-                    display:block;
-                    margin-top:12px;
-                    color:#1e293b;
-                    font-size:16px;
-                  ">
-                    ${this.escapeHTML(item.title || "Agenda Akademik")}
-                  </strong>
-
-                  ${
-                    item.location
-                      ? `
-                        <div style="
-                          margin-top:7px;
-                          color:#64748b;
-                          font-size:13px;
-                        ">
-                          <i data-lucide="map-pin" style="
-                            width:14px;
-                            height:14px;
-                            vertical-align:middle;
-                          "></i>
-                          ${this.escapeHTML(item.location)}
-                        </div>
-                      `
-                      : ""
-                  }
-
-                  ${
-                    item.description
-                      ? `
-                        <p style="
-                          margin:9px 0 0;
-                          color:#475569;
-                          font-size:13px;
-                          line-height:1.6;
-                          white-space:pre-wrap;
-                        ">
-                          ${this.escapeHTML(item.description)}
-                        </p>
-                      `
-                      : ""
-                  }
-
+                  <span style="color:#64748b;font-size:11px;">
+                    ${start}${end ? " – " + end : ""}
+                  </span>
                 </div>
-              `;
-            }).join("")}
 
-          </div>
-        `
+                <strong style="
+                  display:block;
+                  margin-top:10px;
+                  color:#1e293b;
+                  font-size:14px;
+                  line-height:1.5;
+                ">${this.escapeHTML(item.title || "Agenda Akademik")}</strong>
+
+                ${item.location ? `
+                  <div style="margin-top:7px;color:#64748b;font-size:12px;">
+                    <i data-lucide="map-pin" style="
+                      width:14px;height:14px;vertical-align:middle;
+                    "></i>
+                    ${this.escapeHTML(item.location)}
+                  </div>
+                ` : ""}
+
+                ${item.description ? `
+                  <p style="
+                    margin:8px 0 0;
+                    color:#64748b;
+                    font-size:12px;
+                    line-height:1.6;
+                    white-space:pre-wrap;
+                  ">${this.escapeHTML(item.description)}</p>
+                ` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `
       : `
-          <div style="
-            margin-top:18px;
-            padding:14px;
-            border:1px dashed #cbd5e1;
-            border-radius:14px;
-            color:#94a3b8;
-            font-size:13px;
-          ">
-            Belum ada agenda akademik mendatang.
-          </div>
-        `;
+        <div style="
+          margin-top:17px;
+          padding:13px;
+          border:1px dashed #cbd5e1;
+          border-radius:13px;
+          color:#94a3b8;
+          font-size:12px;
+          text-align:center;
+        ">Belum ada agenda akademik mendatang.</div>
+      `;
 
-    // GABUNGKAN PENGUMUMAN DAN KALENDER
+    box.innerHTML = announcementHTML + agendaHTML;
 
-    box.innerHTML = `
-      ${announcementHTML}
-      ${agendaHTML}
-    `;
-
-    if (window.lucide) {
-      window.lucide.createIcons();
-    }
+    if (window.lucide) window.lucide.createIcons();
   },
 
   // ===================================
@@ -944,7 +1410,6 @@ window.Dashboard = {
 
   renderDashboardGallery(items) {
     const box = document.getElementById("dashboard-gallery");
-
     if (!box) return;
 
     if (!items.length) {
@@ -972,11 +1437,9 @@ window.Dashboard = {
           ${this.escapeHTML(item.activity_date || "")}
         </small>
 
-        ${
-          item.description
-            ? `<p>${this.escapeHTML(item.description)}</p>`
-            : ""
-        }
+        ${item.description
+          ? `<p>${this.escapeHTML(item.description)}</p>`
+          : ""}
       </div>
     `).join("");
 
@@ -989,7 +1452,6 @@ window.Dashboard = {
 
   showStatError(message) {
     const element = document.getElementById("stat-error");
-
     if (!element) return;
 
     if (!message) {
@@ -1012,12 +1474,9 @@ window.Dashboard = {
     const userId = user.id;
 
     if (!db || !userId || this.waliData.loading) return;
-
     this.waliData.loading = true;
 
     try {
-      // Anak yang terhubung dengan akun Wali
-
       const { data: links, error: linkError } = await db
         .from("student_guardians")
         .select("student_id")
@@ -1039,18 +1498,13 @@ window.Dashboard = {
         return;
       }
 
-      // Data anak
-
       const { data: students, error: studentError } = await db
         .from("students")
         .select("id,full_name,status")
         .in("id", studentIds);
 
       if (studentError) throw studentError;
-
       this.waliData.students = students || [];
-
-      // Absensi hari ini
 
       const today = this.getTodayDate();
 
@@ -1061,11 +1515,9 @@ window.Dashboard = {
         .eq("attendance_date", today);
 
       if (attendanceError) throw attendanceError;
-
       this.waliData.attendance = attendance || [];
 
-      // Riwayat Membaca
-
+      // RIWAYAT MEMBACA
       const { data: reading, error: readingError } = await db
         .from("reading_activity_sessions")
         .select("student_id,session_date,created_at,general_notes")
@@ -1075,8 +1527,7 @@ window.Dashboard = {
 
       if (readingError) throw readingError;
 
-      // Riwayat penilaian Mengaji
-
+      // RIWAYAT MENGAJI
       const { data: progress, error: progressError } = await db
         .from("reading_progress_sessions")
         .select("student_id,session_date,created_at,general_notes")
@@ -1086,8 +1537,7 @@ window.Dashboard = {
 
       if (progressError) throw progressError;
 
-      // Riwayat Al-Qur'an
-
+      // RIWAYAT AL-QUR'AN
       const { data: quran, error: quranError } = await db
         .from("quran_reading_sessions")
         .select("student_id,session_date,created_at,reading_notes")
@@ -1098,7 +1548,6 @@ window.Dashboard = {
       if (quranError) throw quranError;
 
       const studentNames = {};
-
       this.waliData.students.forEach(student => {
         studentNames[student.id] = student.full_name;
       });
@@ -1139,7 +1588,6 @@ window.Dashboard = {
       console.error("Gagal memuat dashboard Wali:", error);
 
       const timeline = document.getElementById("wali-timeline");
-
       if (timeline) {
         timeline.innerHTML =
           '<p class="ti-empty-state">Data belum dapat dimuat. Silakan coba lagi.</p>';
@@ -1164,8 +1612,8 @@ window.Dashboard = {
 
     setText(
       "stat-wali-aktif",
-      students.filter(
-        s => String(s.status || "").toLowerCase() === "aktif"
+      students.filter(s =>
+        String(s.status || "").toLowerCase() === "aktif"
       ).length
     );
 
@@ -1211,8 +1659,9 @@ window.Dashboard = {
 
   render() {
     const container = document.getElementById("app-content");
-
     if (!container) return;
+
+    this.applyDashboardStyles();
 
     const user = this.getUser();
     const role = user.role || "guru";
@@ -1238,7 +1687,6 @@ window.Dashboard = {
     );
 
     const headerGreeting = roleTitles[role] || "Hai, Pengguna!";
-
     const subMeta = this.escapeHTML(
       roleMeta[role] || "Kaji & Les • Tholabul Ilmi"
     );
@@ -1247,9 +1695,7 @@ window.Dashboard = {
       this.formatTanggalIndonesia(new Date())
     );
 
-    // ===================================
-    // 4 KARTU STATISTIK
-    // ===================================
+    // EMPAT KARTU STATISTIK
 
     const stats = role === "admin" ? [
       ["users-round", "blue", "stat-card-0", "...", "Santri Aktif"],
@@ -1268,9 +1714,7 @@ window.Dashboard = {
       ["book-open", "purple", "stat-wali-rank", "—", "Riwayat Belajar"]
     ];
 
-    // ===================================
     // AKSI CEPAT
-    // ===================================
 
     const quickActions = role === "admin" ? [
       ["Data Santri", "book-open", "santri", "tint-blue"],
@@ -1289,18 +1733,10 @@ window.Dashboard = {
       ["Menu Utama", "file-text", "menu", "tint-sky"]
     ];
 
-    // ===================================
-    // TIMELINE
-    // ===================================
+    // TIDAK ADA DATA DUMMY
 
     const timelineItems = [];
-
-    // GALERI
     const galleryItems = [];
-
-    // ===================================
-    // HTML DASHBOARD
-    // ===================================
 
     container.innerHTML = `
       <div class="ti-dashboard-v2">
@@ -1367,12 +1803,7 @@ window.Dashboard = {
           <i class="ti-hero-decoration" data-lucide="graduation-cap"></i>
         </section>
 
-        <!-- 4 KARTU STATISTIK -->
-
-        <section
-          class="ti-stat-grid-v2"
-          aria-label="Ringkasan Statistik"
-        >
+        <section class="ti-stat-grid-v2" aria-label="Ringkasan Statistik">
           ${stats.map(([icon, tone, id, initialVal, label], index) => `
             <article
               class="ti-stat-card-v2 ${role === "admin" ? "ti-stat-clickable" : ""}"
@@ -1388,7 +1819,6 @@ window.Dashboard = {
                   : ""
               }
             >
-
               <span
                 id="${role === "admin" ? `stat-card-${index}-icon` : ""}"
                 class="ti-stat-icon-v2 ${tone}"
@@ -1401,14 +1831,13 @@ window.Dashboard = {
               <small id="${role === "admin" ? `stat-card-${index}-label` : ""}">
                 ${label}
               </small>
-
             </article>
           `).join("")}
         </section>
 
         ${
           role === "admin"
-            ? '<div id="stat-error" class="ti-stat-error"></div>'
+            ? '<div id="stat-error" class="ti-stat-error" style="display:none"></div>'
             : ""
         }
 
@@ -1578,40 +2007,7 @@ window.Dashboard = {
       </div>
     `;
 
-    // Efek interaksi kartu statistik
-
-    if (role === "admin") {
-      const styleId = "ti-stat-click-style";
-
-      if (!document.getElementById(styleId)) {
-        const style = document.createElement("style");
-        style.id = styleId;
-        style.textContent = `
-          .ti-stat-clickable {
-            cursor: pointer;
-            -webkit-tap-highlight-color: transparent;
-            transition:
-              transform .15s ease,
-              box-shadow .15s ease;
-          }
-
-          .ti-stat-clickable:active {
-            transform: scale(.97);
-          }
-
-          .ti-stat-clickable:focus-visible {
-            outline: 2px solid #2563EB;
-            outline-offset: 3px;
-          }
-        `;
-
-        document.head.appendChild(style);
-      }
-    }
-
-    if (window.lucide) {
-      window.lucide.createIcons();
-    }
+    if (window.lucide) window.lucide.createIcons();
 
     if (role === "admin") {
       this.loadStats();
