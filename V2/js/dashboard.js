@@ -1,4 +1,3 @@
-
 /* =========================================
    THOLABUL ILMI V2
    DASHBOARD TERPADU
@@ -7,6 +6,7 @@
    CLICKABLE STATISTIC CARDS
    KALENDER AKADEMIK DI PENGUMUMAN
    MATERIAL DESIGN 3 - VISUAL REFINEMENT
+   LIVE DASHBOARD ADMIN / GURU / WALI
 ========================================= */
 
 window.Dashboard = {
@@ -16,7 +16,7 @@ window.Dashboard = {
     teachers: 0,
     attendance: 0,
     learning: 0,
-    progressPct: 85
+    progressPct: null
   },
 
   loading: false,
@@ -26,20 +26,69 @@ window.Dashboard = {
     students: [],
     attendance: [],
     activities: [],
+    loading: false,
+    errors: []
+  },
+
+  guruData: {
+    groups: 0,
+    attendance: 0,
+    students: 0,
+    accountStatus: "—",
     loading: false
   },
 
   statisticOptions: {
-    active_students: { label: "Santri Aktif", icon: "users-round", tone: "blue" },
-    active_teachers: { label: "Guru Aktif", icon: "user-round-check", tone: "green" },
-    today_sessions: { label: "Sesi Belajar", icon: "calendar-check", tone: "orange" },
-    present_total: { label: "Total Hadir", icon: "check-circle-2", tone: "purple" },
-    present_mengaji: { label: "Hadir Mengaji", icon: "book-open", tone: "blue" },
-    present_membaca: { label: "Hadir Membaca", icon: "book-open-check", tone: "green" },
-    absent_total: { label: "Tidak Hadir", icon: "user-round-x", tone: "orange" },
-    izin_total: { label: "Izin", icon: "clipboard-check", tone: "purple" },
-    sakit_total: { label: "Sakit", icon: "heart-pulse", tone: "blue" },
-    alpa_total: { label: "Alpa", icon: "user-round-x", tone: "orange" }
+    active_students: {
+      label: "Santri Aktif",
+      icon: "users-round",
+      tone: "blue"
+    },
+    active_teachers: {
+      label: "Guru Aktif",
+      icon: "user-round-check",
+      tone: "green"
+    },
+    today_sessions: {
+      label: "Sesi Belajar",
+      icon: "calendar-check",
+      tone: "orange"
+    },
+    present_total: {
+      label: "Total Hadir",
+      icon: "check-circle-2",
+      tone: "purple"
+    },
+    present_mengaji: {
+      label: "Hadir Mengaji",
+      icon: "book-open",
+      tone: "blue"
+    },
+    present_membaca: {
+      label: "Hadir Membaca",
+      icon: "book-open-check",
+      tone: "green"
+    },
+    absent_total: {
+      label: "Tidak Hadir",
+      icon: "user-round-x",
+      tone: "orange"
+    },
+    izin_total: {
+      label: "Izin",
+      icon: "clipboard-check",
+      tone: "purple"
+    },
+    sakit_total: {
+      label: "Sakit",
+      icon: "heart-pulse",
+      tone: "blue"
+    },
+    alpa_total: {
+      label: "Alpa",
+      icon: "user-round-x",
+      tone: "orange"
+    }
   },
 
   defaultStatisticCards: [
@@ -56,20 +105,32 @@ window.Dashboard = {
     "present_total"
   ],
 
+  // ===================================
+  // DATA PENGGUNA DAN UTILITAS
+  // ===================================
+
   getUser() {
     return window.App?.currentUser || {};
   },
 
   getInitials(name) {
     if (!name) return "A";
-    return String(name).trim().split(/\s+/).slice(0, 2)
-      .map(word => word.charAt(0).toUpperCase()).join("");
+
+    return String(name)
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map(word => word.charAt(0).toUpperCase())
+      .join("");
   },
 
   escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;",
-      '"': "&quot;", "'": "&#39;"
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
     })[char]);
   },
 
@@ -78,16 +139,42 @@ window.Dashboard = {
       "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
       "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
     ];
+
     return `${dateObj.getDate()} ${bulan[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
   },
 
   getTodayDate() {
     const now = new Date();
+
     return [
       now.getFullYear(),
       String(now.getMonth() + 1).padStart(2, "0"),
       String(now.getDate()).padStart(2, "0")
     ].join("-");
+  },
+
+  formatActivityDate(value) {
+    if (!value) return "";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return String(value);
+    }
+
+    return date.toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric"
+    });
+  },
+
+  getUniqueStudentCount(rows) {
+    return new Set(
+      (rows || [])
+        .map(row => row.student_id)
+        .filter(Boolean)
+    ).size;
   },
 
   // ===================================
@@ -96,6 +183,7 @@ window.Dashboard = {
 
   applyDashboardStyles() {
     const styleId = "ti-dashboard-visual-polish";
+
     if (document.getElementById(styleId)) return;
 
     const style = document.createElement("style");
@@ -303,19 +391,23 @@ window.Dashboard = {
       }
 
       .ti-dashboard-v2 .ti-stat-icon-v2.blue {
-        background:#eff6ff;color:#2563eb;
+        background:#eff6ff;
+        color:#2563eb;
       }
 
       .ti-dashboard-v2 .ti-stat-icon-v2.green {
-        background:#ecfdf5;color:#059669;
+        background:#ecfdf5;
+        color:#059669;
       }
 
       .ti-dashboard-v2 .ti-stat-icon-v2.orange {
-        background:#fff7ed;color:#ea580c;
+        background:#fff7ed;
+        color:#ea580c;
       }
 
       .ti-dashboard-v2 .ti-stat-icon-v2.purple {
-        background:#f5f3ff;color:#7c3aed;
+        background:#f5f3ff;
+        color:#7c3aed;
       }
 
       .ti-dashboard-v2 .ti-stat-card-v2 strong {
@@ -382,15 +474,18 @@ window.Dashboard = {
 
       .ti-dashboard-v2 .ti-sec-badge.blue,
       .ti-dashboard-v2 .ti-sec-badge.indigo {
-        background:#eff6ff;color:#2563eb;
+        background:#eff6ff;
+        color:#2563eb;
       }
 
       .ti-dashboard-v2 .ti-sec-badge.orange {
-        background:#fff7ed;color:#ea580c;
+        background:#fff7ed;
+        color:#ea580c;
       }
 
       .ti-dashboard-v2 .ti-sec-badge.sky {
-        background:#f0f9ff;color:#0284c7;
+        background:#f0f9ff;
+        color:#0284c7;
       }
 
       .ti-dashboard-v2 .ti-link-btn {
@@ -476,19 +571,23 @@ window.Dashboard = {
       }
 
       .ti-dashboard-v2 .tint-blue .ti-quick-icon-circle {
-        background:#eff6ff;color:#2563eb;
+        background:#eff6ff;
+        color:#2563eb;
       }
 
       .ti-dashboard-v2 .tint-green .ti-quick-icon-circle {
-        background:#ecfdf5;color:#059669;
+        background:#ecfdf5;
+        color:#059669;
       }
 
       .ti-dashboard-v2 .tint-purple .ti-quick-icon-circle {
-        background:#f5f3ff;color:#7c3aed;
+        background:#f5f3ff;
+        color:#7c3aed;
       }
 
       .ti-dashboard-v2 .tint-sky .ti-quick-icon-circle {
-        background:#f0f9ff;color:#0284c7;
+        background:#f0f9ff;
+        color:#0284c7;
       }
 
       .ti-dashboard-v2 .ti-announce-banner {
@@ -592,6 +691,7 @@ window.Dashboard = {
       .ti-dashboard-v2 .ti-timeline-content small {
         font-size:11px;
         color:#94a3b8;
+        overflow-wrap:anywhere;
       }
 
       .ti-dashboard-v2 .ti-timeline-date {
@@ -727,7 +827,8 @@ window.Dashboard = {
 
   renderAvatarIllustration(initials) {
     return `
-      <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <svg viewBox="0 0 80 80" fill="none"
+        xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <circle cx="40" cy="40" r="40" fill="#DCEBFF"/>
         <path d="M18 76C19.5 62.5 28.5 56 40 56C51.5 56 60.5 62.5 62 76" fill="#FFFFFF"/>
         <path d="M33 56L40 65L47 56" fill="#E2ECFF"/>
@@ -756,7 +857,8 @@ window.Dashboard = {
 
   renderTrophyIllustration() {
     return `
-      <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none"
+        xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <path d="M12 16L13.5 19.5L17 21L13.5 22.5L12 26L10.5 22.5L7 21L10.5 19.5L12 16Z" fill="#FBBF24"/>
         <path d="M53 14L54 16.5L56.5 17.5L54 18.5L53 21L52 18.5L49.5 17.5L52 16.5L53 14Z" fill="#F59E0B"/>
         <circle cx="52" cy="36" r="2" fill="#FCD34D"/>
@@ -788,7 +890,8 @@ window.Dashboard = {
   renderGalleryArt(variant) {
     if (variant === 1) {
       return `
-        <svg viewBox="0 0 160 100" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+        <svg viewBox="0 0 160 100" fill="none"
+          xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
           <rect width="160" height="100" fill="url(#gal1)"/>
           <circle cx="132" cy="24" r="14" fill="#FEF08A" fill-opacity="0.85"/>
           <path d="M0 78L42 54L80 74L118 48L160 76V100H0V78Z" fill="#1E3A8A" fill-opacity="0.45"/>
@@ -810,7 +913,8 @@ window.Dashboard = {
 
     if (variant === 2) {
       return `
-        <svg viewBox="0 0 160 100" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+        <svg viewBox="0 0 160 100" fill="none"
+          xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
           <rect width="160" height="100" fill="url(#gal2)"/>
           <circle cx="48" cy="46" r="11" fill="#FDE68A"/>
           <path d="M32 86C32 71 39 63 48 63C57 63 64 71 64 86" fill="#FFFFFF"/>
@@ -830,7 +934,8 @@ window.Dashboard = {
     }
 
     return `
-      <svg viewBox="0 0 160 100" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+      <svg viewBox="0 0 160 100" fill="none"
+        xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
         <rect width="160" height="100" fill="url(#gal3)"/>
         <rect x="24" y="20" width="112" height="62" rx="10" fill="#FFFBEB" fill-opacity="0.92"/>
         <path d="M44 48H116M44 58H96M44 68H82" stroke="#D97706" stroke-width="4" stroke-linecap="round"/>
@@ -874,7 +979,7 @@ window.Dashboard = {
   },
 
   // ===================================
-  // STATISTIK LIVE SUPABASE
+  // STATISTIK LIVE SUPABASE ADMIN
   // ===================================
 
   async loadStats() {
@@ -884,6 +989,7 @@ window.Dashboard = {
     }
 
     if (this.loading) return;
+
     this.loading = true;
 
     const db = window.db;
@@ -909,7 +1015,7 @@ window.Dashboard = {
       } catch (error) {
         console.error("Gagal membaca pengaturan statistik:", error);
         this.selectedStatisticCards = [...this.defaultStatisticCards];
-        errors.push("Pengaturan statistik: " + error.message);
+        errors.push("Pengaturan statistik gagal dimuat.");
       }
 
       // SANTRI AKTIF
@@ -920,8 +1026,10 @@ window.Dashboard = {
           .eq("status", "aktif");
 
         if (error) throw error;
+
         values.active_students = count ?? 0;
         this.stats.students = count ?? 0;
+
       } catch (error) {
         console.error("Gagal mengambil data santri:", error);
         errors.push("Data santri: " + error.message);
@@ -936,8 +1044,10 @@ window.Dashboard = {
           .eq("account_status", "active");
 
         if (error) throw error;
+
         values.active_teachers = count ?? 0;
         this.stats.teachers = count ?? 0;
+
       } catch (error) {
         console.error("Gagal mengambil data guru:", error);
         errors.push("Data guru: " + error.message);
@@ -970,6 +1080,7 @@ window.Dashboard = {
 
         values.today_sessions = todaySchedules.length;
         this.stats.learning = todaySchedules.length;
+
       } catch (error) {
         console.error("Gagal mengambil jadwal:", error);
         errors.push("Jadwal: " + error.message);
@@ -977,6 +1088,7 @@ window.Dashboard = {
 
       // ABSENSI HARI INI
       let attendanceRows = [];
+      let attendanceLoaded = false;
 
       try {
         const { data, error } = await db
@@ -985,46 +1097,52 @@ window.Dashboard = {
           .eq("attendance_date", today);
 
         if (error) throw error;
+
         attendanceRows = data || [];
+        attendanceLoaded = true;
+
       } catch (error) {
         console.error("Gagal mengambil absensi:", error);
         errors.push("Absensi: " + error.message);
       }
 
-      if (attendanceRows.length === 0) {
-        Object.keys(values).filter(key =>
-          key.startsWith("present_") ||
-          key.endsWith("_total") ||
-          ["izin_total", "sakit_total", "alpa_total"].includes(key)
-        ).forEach(key => {
-          if (key !== "active_students" && key !== "active_teachers" &&
-              key !== "today_sessions") values[key] = "—";
-        });
-
-        this.stats.attendance = "—";
-      } else {
+      if (attendanceLoaded) {
         const groupIds = [
-          ...new Set(attendanceRows.map(row => row.group_id).filter(Boolean))
+          ...new Set(
+            attendanceRows
+              .map(row => row.group_id)
+              .filter(Boolean)
+          )
         ];
 
         const groupStreams = {};
+        let groupLoaded = true;
 
-        if (groupIds.length > 0) {
-          const { data: groups, error } = await db
-            .from("learning_groups")
-            .select("id,stream_id")
-            .in("id", groupIds);
+        if (groupIds.length) {
+          try {
+            const { data: groups, error } = await db
+              .from("learning_groups")
+              .select("id,stream_id")
+              .in("id", groupIds);
 
-          if (error) throw error;
+            if (error) throw error;
 
-          (groups || []).forEach(group => {
-            groupStreams[group.id] = Number(group.stream_id);
-          });
+            (groups || []).forEach(group => {
+              groupStreams[group.id] = Number(group.stream_id);
+            });
+
+          } catch (error) {
+            console.error("Gagal membaca jenis kelompok:", error);
+            groupLoaded = false;
+            errors.push("Jenis kelompok absensi tidak dapat dibaca.");
+          }
         }
 
         const normalizedRows = attendanceRows.map(row => ({
           ...row,
-          normalizedStatus: String(row.status || "").toLowerCase().trim(),
+          normalizedStatus: String(row.status || "")
+            .toLowerCase()
+            .trim(),
           streamId: groupStreams[row.group_id] ?? null
         }));
 
@@ -1036,36 +1154,38 @@ window.Dashboard = {
           row => ["izin", "sakit", "alpa"].includes(row.normalizedStatus)
         );
 
-        const izinRows = normalizedRows.filter(row =>
-          row.normalizedStatus === "izin"
+        const izinRows = normalizedRows.filter(
+          row => row.normalizedStatus === "izin"
         );
 
-        const sakitRows = normalizedRows.filter(row =>
-          row.normalizedStatus === "sakit"
+        const sakitRows = normalizedRows.filter(
+          row => row.normalizedStatus === "sakit"
         );
 
-        const alpaRows = normalizedRows.filter(row =>
-          row.normalizedStatus === "alpa"
+        const alpaRows = normalizedRows.filter(
+          row => row.normalizedStatus === "alpa"
         );
 
-        const uniqueStudents = rows =>
-          new Set(rows.map(row => row.student_id).filter(Boolean)).size;
+        values.present_total = this.getUniqueStudentCount(hadirRows);
+        values.absent_total = this.getUniqueStudentCount(tidakHadirRows);
+        values.izin_total = this.getUniqueStudentCount(izinRows);
+        values.sakit_total = this.getUniqueStudentCount(sakitRows);
+        values.alpa_total = this.getUniqueStudentCount(alpaRows);
 
-        const hadirTotal = uniqueStudents(hadirRows);
+        if (groupLoaded) {
+          values.present_mengaji = this.getUniqueStudentCount(
+            hadirRows.filter(row => row.streamId === 1)
+          );
 
-        values.present_total = hadirTotal;
-        values.present_mengaji = uniqueStudents(
-          hadirRows.filter(row => row.streamId === 1)
-        );
-        values.present_membaca = uniqueStudents(
-          hadirRows.filter(row => row.streamId === 2)
-        );
-        values.absent_total = uniqueStudents(tidakHadirRows);
-        values.izin_total = uniqueStudents(izinRows);
-        values.sakit_total = uniqueStudents(sakitRows);
-        values.alpa_total = uniqueStudents(alpaRows);
+          values.present_membaca = this.getUniqueStudentCount(
+            hadirRows.filter(row => row.streamId === 2)
+          );
+        }
 
-        this.stats.attendance = hadirTotal;
+        this.stats.attendance = values.present_total;
+
+      } else {
+        this.stats.attendance = "—";
       }
 
       // TAMPILKAN EMPAT KARTU
@@ -1087,11 +1207,13 @@ window.Dashboard = {
       });
 
       if (window.lucide) window.lucide.createIcons();
-      this.showStatError(errors.length ? errors.join(" | ") : "");
+
+      this.showStatError(errors.join(" | "));
 
     } catch (error) {
       console.error("Kesalahan dashboard:", error);
       this.showStatError(error.message || "Gagal mengambil data statistik.");
+
     } finally {
       this.loading = false;
     }
@@ -1118,8 +1240,11 @@ window.Dashboard = {
       alpa_total: () => window.App.navigate("absensi")
     };
 
-    if (typeof routes[key] === "function") routes[key]();
-    else console.warn("Tujuan kartu statistik belum tersedia:", key);
+    if (typeof routes[key] === "function") {
+      routes[key]();
+    } else {
+      console.warn("Tujuan kartu statistik belum tersedia:", key);
+    }
   },
 
   handleStatisticCardKey(event, index) {
@@ -1136,7 +1261,11 @@ window.Dashboard = {
   updateDonutProgress(pct) {
     const ring = document.getElementById("ti-progress-ring");
     const val = document.getElementById("ti-progress-val");
-    const safePct = Math.max(0, Math.min(100, Number(pct) || 0));
+
+    const safePct = Math.max(
+      0,
+      Math.min(100, Number(pct) || 0)
+    );
 
     if (ring) ring.style.setProperty("--pct", `${safePct}%`);
     if (val) val.textContent = `${safePct}%`;
@@ -1149,6 +1278,7 @@ window.Dashboard = {
   async loadDashboardContent() {
     const db = window.db;
     const role = this.getUser().role || "guru";
+
     if (!db) return;
 
     try {
@@ -1164,6 +1294,7 @@ window.Dashboard = {
       if (error) throw error;
 
       const settings = {};
+
       (data || []).forEach(row => {
         settings[row.setting_key] = row.setting_value || {};
       });
@@ -1190,15 +1321,19 @@ window.Dashboard = {
         if (!item || item.active === false) return false;
 
         const target = item.target || "all";
+
         if (target !== "all" && target !== role) return false;
         if (!item.start_date) return false;
 
         const endDate = item.end_date || item.start_date;
+
         return endDate >= today;
       });
 
       agendas.sort((a, b) =>
-        String(a.start_date || "").localeCompare(String(b.start_date || ""))
+        String(a.start_date || "").localeCompare(
+          String(b.start_date || "")
+        )
       );
 
       const gallerySetting = settings.dashboard_gallery || {};
@@ -1221,10 +1356,18 @@ window.Dashboard = {
       this.renderDashboardGallery(gallery);
 
     } catch (error) {
-      console.error("Gagal memuat pengumuman, kalender, dan galeri:", error);
+      console.error(
+        "Gagal memuat pengumuman, kalender, dan galeri:",
+        error
+      );
 
-      const announcementBox = document.getElementById("dashboard-announcements");
-      const galleryBox = document.getElementById("dashboard-gallery");
+      const announcementBox = document.getElementById(
+        "dashboard-announcements"
+      );
+
+      const galleryBox = document.getElementById(
+        "dashboard-gallery"
+      );
 
       if (announcementBox) {
         announcementBox.innerHTML =
@@ -1244,11 +1387,14 @@ window.Dashboard = {
 
   renderDashboardAnnouncements(items, agendas = []) {
     const box = document.getElementById("dashboard-announcements");
+
     if (!box) return;
 
     const formatDate = value => {
       if (!value) return "-";
+
       const parts = String(value).split("-");
+
       if (parts.length !== 3) return value;
 
       const date = new Date(
@@ -1313,6 +1459,7 @@ window.Dashboard = {
           ">
             <i data-lucide="calendar-days"></i>
           </span>
+
           <strong style="
             font-size:15px;
             font-weight:750;
@@ -1324,9 +1471,11 @@ window.Dashboard = {
         <div style="display:flex;flex-direction:column;gap:10px;">
           ${agendas.slice(0, 5).map(item => {
             const start = formatDate(item.start_date);
-            const end = item.end_date && item.end_date !== item.start_date
-              ? formatDate(item.end_date)
-              : "";
+
+            const end =
+              item.end_date && item.end_date !== item.start_date
+                ? formatDate(item.end_date)
+                : "";
 
             return `
               <div style="
@@ -1410,6 +1559,7 @@ window.Dashboard = {
 
   renderDashboardGallery(items) {
     const box = document.getElementById("dashboard-gallery");
+
     if (!box) return;
 
     if (!items.length) {
@@ -1452,6 +1602,7 @@ window.Dashboard = {
 
   showStatError(message) {
     const element = document.getElementById("stat-error");
+
     if (!element) return;
 
     if (!message) {
@@ -1465,6 +1616,89 @@ window.Dashboard = {
   },
 
   // ===================================
+  // DASHBOARD GURU
+  // ===================================
+
+  async loadGuruDashboard() {
+    const db = window.db;
+    const user = this.getUser();
+
+    if (!db || this.guruData.loading) return;
+
+    this.guruData.loading = true;
+
+    const today = this.getTodayDate();
+
+    try {
+      // KELOMPOK AKTIF
+      try {
+        const { count, error } = await db
+          .from("learning_groups")
+          .select("id", { count: "exact", head: true })
+          .eq("is_active", true);
+
+        if (error) throw error;
+
+        this.guruData.groups = count ?? 0;
+
+      } catch (error) {
+        console.error("Gagal mengambil kelompok Guru:", error);
+      }
+
+      // ABSENSI HARI INI
+      try {
+        const { data, error } = await db
+          .from("attendance_records")
+          .select("student_id,status")
+          .eq("attendance_date", today)
+          .eq("status", "hadir");
+
+        if (error) throw error;
+
+        this.guruData.attendance = this.getUniqueStudentCount(data || []);
+
+      } catch (error) {
+        console.error("Gagal mengambil absensi Guru:", error);
+      }
+
+      // SANTRI AKTIF
+      try {
+        const { count, error } = await db
+          .from("students")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "aktif");
+
+        if (error) throw error;
+
+        this.guruData.students = count ?? 0;
+
+      } catch (error) {
+        console.error("Gagal mengambil santri Guru:", error);
+      }
+
+      this.guruData.accountStatus =
+        user.account_status === "active" ? "Aktif" : "—";
+
+      this.updateGuruDashboardUI();
+
+    } finally {
+      this.guruData.loading = false;
+    }
+  },
+
+  updateGuruDashboardUI() {
+    const setText = (id, value) => {
+      const element = document.getElementById(id);
+      if (element) element.textContent = value;
+    };
+
+    setText("stat-guru-group", this.guruData.groups);
+    setText("stat-guru-att", this.guruData.attendance);
+    setText("stat-guru-avg", this.guruData.students);
+    setText("stat-guru-rank", this.guruData.accountStatus);
+  },
+
+  // ===================================
   // DASHBOARD WALI
   // ===================================
 
@@ -1474,9 +1708,12 @@ window.Dashboard = {
     const userId = user.id;
 
     if (!db || !userId || this.waliData.loading) return;
+
     this.waliData.loading = true;
+    this.waliData.errors = [];
 
     try {
+      // ANAK YANG TERHUBUNG DENGAN WALI
       const { data: links, error: linkError } = await db
         .from("student_guardians")
         .select("student_id")
@@ -1485,7 +1722,11 @@ window.Dashboard = {
       if (linkError) throw linkError;
 
       const studentIds = [
-        ...new Set((links || []).map(x => x.student_id).filter(Boolean))
+        ...new Set(
+          (links || [])
+            .map(row => row.student_id)
+            .filter(Boolean)
+        )
       ];
 
       this.waliData.studentIds = studentIds;
@@ -1494,92 +1735,110 @@ window.Dashboard = {
         this.waliData.students = [];
         this.waliData.attendance = [];
         this.waliData.activities = [];
+
         this.updateWaliDashboardUI();
         return;
       }
 
+      // DATA SANTRI
       const { data: students, error: studentError } = await db
         .from("students")
         .select("id,full_name,status")
         .in("id", studentIds);
 
       if (studentError) throw studentError;
+
       this.waliData.students = students || [];
 
-      const today = this.getTodayDate();
+      // ABSENSI HARI INI
+      try {
+        const { data, error } = await db
+          .from("attendance_records")
+          .select("student_id,status,attendance_date")
+          .in("student_id", studentIds)
+          .eq("attendance_date", this.getTodayDate());
 
-      const { data: attendance, error: attendanceError } = await db
-        .from("attendance_records")
-        .select("student_id,status,attendance_date")
-        .in("student_id", studentIds)
-        .eq("attendance_date", today);
+        if (error) throw error;
 
-      if (attendanceError) throw attendanceError;
-      this.waliData.attendance = attendance || [];
+        this.waliData.attendance = data || [];
 
-      // RIWAYAT MEMBACA
-      const { data: reading, error: readingError } = await db
-        .from("reading_activity_sessions")
-        .select("student_id,session_date,created_at,general_notes")
-        .in("student_id", studentIds)
-        .order("session_date", { ascending: false })
-        .limit(10);
+      } catch (error) {
+        console.error("Gagal mengambil absensi Wali:", error);
 
-      if (readingError) throw readingError;
+        this.waliData.attendance = [];
+        this.waliData.errors.push("Absensi belum dapat dimuat.");
+      }
 
-      // RIWAYAT MENGAJI
-      const { data: progress, error: progressError } = await db
-        .from("reading_progress_sessions")
-        .select("student_id,session_date,created_at,general_notes")
-        .in("student_id", studentIds)
-        .order("session_date", { ascending: false })
-        .limit(10);
-
-      if (progressError) throw progressError;
-
-      // RIWAYAT AL-QUR'AN
-      const { data: quran, error: quranError } = await db
-        .from("quran_reading_sessions")
-        .select("student_id,session_date,created_at,reading_notes")
-        .in("student_id", studentIds)
-        .order("session_date", { ascending: false })
-        .limit(10);
-
-      if (quranError) throw quranError;
-
+      // NAMA SANTRI
       const studentNames = {};
+
       this.waliData.students.forEach(student => {
         studentNames[student.id] = student.full_name;
       });
 
-      const activities = [
-        ...(reading || []).map(row => ({
-          student_id: row.student_id,
-          date: row.session_date,
-          title: "Penilaian Membaca",
-          sub: studentNames[row.student_id] || "Anak",
-          type: "Membaca"
-        })),
+      const activities = [];
 
-        ...(progress || []).map(row => ({
-          student_id: row.student_id,
-          date: row.session_date,
-          title: "Penilaian Mengaji",
-          sub: studentNames[row.student_id] || "Anak",
-          type: "Mengaji"
-        })),
+      // PENGAMBILAN RIWAYAT SECARA TERPISAH
+      const loadActivity = async (table, title, noteColumn) => {
+        try {
+          const columns = noteColumn
+            ? `student_id,session_date,created_at,${noteColumn}`
+            : "student_id,session_date,created_at";
 
-        ...(quran || []).map(row => ({
-          student_id: row.student_id,
-          date: row.session_date,
-          title: "Penilaian Al-Qur'an",
-          sub: studentNames[row.student_id] || "Anak",
-          type: "Al-Qur'an"
-        }))
-      ];
+          const { data, error } = await db
+            .from(table)
+            .select(columns)
+            .in("student_id", studentIds)
+            .order("session_date", { ascending: false })
+            .limit(10);
+
+          if (error) throw error;
+
+          (data || []).forEach(row => {
+            activities.push({
+              student_id: row.student_id,
+              date: row.session_date || row.created_at || "",
+              title,
+              sub: studentNames[row.student_id] || "Anak",
+              note: noteColumn ? row[noteColumn] || "" : "",
+              type: title
+            });
+          });
+
+        } catch (error) {
+          console.error(`Gagal mengambil ${title}:`, error);
+
+          this.waliData.errors.push(
+            `${title} belum dapat dimuat.`
+          );
+        }
+      };
+
+      // RIWAYAT MEMBACA
+      await loadActivity(
+        "reading_activity_sessions",
+        "Penilaian Membaca",
+        "general_notes"
+      );
+
+      // RIWAYAT IQRO / TILAWATI
+      await loadActivity(
+        "reading_progress_sessions",
+        "Penilaian Mengaji",
+        "general_notes"
+      );
+
+      // RIWAYAT AL-QUR'AN
+      await loadActivity(
+        "quran_reading_sessions",
+        "Penilaian Al-Qur'an",
+        "reading_notes"
+      );
 
       this.waliData.activities = activities
-        .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+        .sort((a, b) =>
+          String(b.date).localeCompare(String(a.date))
+        )
         .slice(0, 5);
 
       this.updateWaliDashboardUI();
@@ -1588,6 +1847,7 @@ window.Dashboard = {
       console.error("Gagal memuat dashboard Wali:", error);
 
       const timeline = document.getElementById("wali-timeline");
+
       if (timeline) {
         timeline.innerHTML =
           '<p class="ti-empty-state">Data belum dapat dimuat. Silakan coba lagi.</p>';
@@ -1604,28 +1864,39 @@ window.Dashboard = {
     const activities = this.waliData.activities || [];
 
     const setText = (id, value) => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = value;
+      const element = document.getElementById(id);
+      if (element) element.textContent = value;
     };
 
-    setText("stat-wali-mapel", students.length);
-
-    setText(
-      "stat-wali-aktif",
-      students.filter(s =>
-        String(s.status || "").toLowerCase() === "aktif"
-      ).length
+    const activeStudents = students.filter(student =>
+      String(student.status || "").toLowerCase() === "aktif"
     );
 
-    setText("stat-wali-avg", attendance.length);
+    const studentsWithAttendance = new Set(
+      attendance
+        .map(row => row.student_id)
+        .filter(Boolean)
+    );
+
+    setText("stat-wali-mapel", students.length);
+    setText("stat-wali-aktif", activeStudents.length);
+    setText("stat-wali-avg", studentsWithAttendance.size);
     setText("stat-wali-rank", activities.length);
 
     const timeline = document.getElementById("wali-timeline");
 
     if (timeline) {
       if (!activities.length) {
-        timeline.innerHTML =
-          '<p class="ti-empty-state">Belum ada riwayat belajar.</p>';
+        const message = this.waliData.errors.length
+          ? "Riwayat belajar belum dapat dimuat sepenuhnya."
+          : "Belum ada riwayat belajar.";
+
+        timeline.innerHTML = `
+          <p class="ti-empty-state">
+            ${this.escapeHTML(message)}
+          </p>
+        `;
+
       } else {
         timeline.innerHTML = activities.map(item => `
           <div class="ti-timeline-item">
@@ -1640,10 +1911,16 @@ window.Dashboard = {
             <div class="ti-timeline-content">
               <b>${this.escapeHTML(item.title)}</b>
               <small>${this.escapeHTML(item.sub)}</small>
+
+              ${
+                item.note
+                  ? `<small>${this.escapeHTML(item.note)}</small>`
+                  : ""
+              }
             </div>
 
             <span class="ti-timeline-date">
-              ${this.escapeHTML(item.date || "")}
+              ${this.escapeHTML(this.formatActivityDate(item.date))}
             </span>
           </div>
         `).join("");
@@ -1659,6 +1936,7 @@ window.Dashboard = {
 
   render() {
     const container = document.getElementById("app-content");
+
     if (!container) return;
 
     this.applyDashboardStyles();
@@ -1687,6 +1965,7 @@ window.Dashboard = {
     );
 
     const headerGreeting = roleTitles[role] || "Hai, Pengguna!";
+
     const subMeta = this.escapeHTML(
       roleMeta[role] || "Kaji & Les • Tholabul Ilmi"
     );
@@ -1702,11 +1981,13 @@ window.Dashboard = {
       ["user-round-check", "green", "stat-card-1", "...", "Guru Aktif"],
       ["calendar-check", "orange", "stat-card-2", "...", "Sesi Belajar"],
       ["check-circle-2", "purple", "stat-card-3", "...", "Total Hadir"]
+
     ] : role === "guru" ? [
-      ["users-round", "blue", "stat-guru-group", "Aktif", "Kelompok"],
-      ["calendar-check", "green", "stat-guru-att", "Hadir", "Absensi"],
-      ["percent", "orange", "stat-guru-avg", "92%", "Rata-rata"],
-      ["award", "purple", "stat-guru-rank", "Guru", "Status"]
+      ["users-round", "blue", "stat-guru-group", "—", "Kelompok Aktif"],
+      ["calendar-check", "green", "stat-guru-att", "—", "Santri Hadir"],
+      ["users", "orange", "stat-guru-avg", "—", "Santri Aktif"],
+      ["shield-check", "purple", "stat-guru-rank", "—", "Status Akun"]
+
     ] : [
       ["users-round", "blue", "stat-wali-mapel", "—", "Anak Terhubung"],
       ["user-check", "green", "stat-wali-aktif", "—", "Santri Aktif"],
@@ -1721,11 +2002,13 @@ window.Dashboard = {
       ["Absensi", "check-circle-2", "absensi", "tint-green"],
       ["Kelompok", "users", "kelompok", "tint-purple"],
       ["Jadwal", "file-text", "jadwal", "tint-sky"]
+
     ] : role === "guru" ? [
       ["Absensi", "check-circle-2", "absensi", "tint-green"],
       ["Jadwal", "calendar-days", "jadwal", "tint-blue"],
       ["Data Santri", "book-open", "data", "tint-purple"],
       ["Menu Lain", "file-text", "menu", "tint-sky"]
+
     ] : [
       ["Riwayat Absen", "check-circle-2", "absensi", "tint-green"],
       ["Jadwal Belajar", "book-open", "jadwal", "tint-blue"],
@@ -1736,7 +2019,6 @@ window.Dashboard = {
     // TIDAK ADA DATA DUMMY
 
     const timelineItems = [];
-    const galleryItems = [];
 
     container.innerHTML = `
       <div class="ti-dashboard-v2">
@@ -1804,6 +2086,7 @@ window.Dashboard = {
         </section>
 
         <section class="ti-stat-grid-v2" aria-label="Ringkasan Statistik">
+
           ${stats.map(([icon, tone, id, initialVal, label], index) => `
             <article
               class="ti-stat-card-v2 ${role === "admin" ? "ti-stat-clickable" : ""}"
@@ -1833,6 +2116,7 @@ window.Dashboard = {
               </small>
             </article>
           `).join("")}
+
         </section>
 
         ${
@@ -1866,20 +2150,23 @@ window.Dashboard = {
                 type="button"
                 class="ti-quick-card-v2 ${tint}"
                 onclick="${
-                  page === "data" ? "App.navigate('data')" :
-                  page === "menu" ? "App.navigate('menu')" :
-                  (
-                    page === "santri" ||
-                    page === "kelompok" ||
-                    page === "jadwal"
-                  )
-                    ? `App.openMenu('${page}')`
-                    : `App.navigate('${page}')`
+                  page === "data"
+                    ? "App.navigate('data')"
+                    : page === "menu"
+                      ? "App.navigate('menu')"
+                      : (
+                          page === "santri" ||
+                          page === "kelompok" ||
+                          page === "jadwal"
+                        )
+                        ? `App.openMenu('${page}')`
+                        : `App.navigate('${page}')`
                 }"
               >
                 <span class="ti-quick-icon-circle">
                   <i data-lucide="${icon}"></i>
                 </span>
+
                 <b>${label}</b>
               </button>
             `).join("")}
@@ -1949,30 +2236,11 @@ window.Dashboard = {
           </div>
 
           <div class="ti-timeline-list" id="wali-timeline">
-            ${role === "wali"
-              ? '<p class="ti-empty-state">Memuat riwayat belajar...</p>'
-              : timelineItems.map(item => `
-                  <div class="ti-timeline-item">
-                    <div class="ti-timeline-track">
-                      <span class="ti-timeline-dot ${item.dot}"></span>
-                    </div>
-
-                    <div class="ti-timeline-icon ${item.iconBg}">
-                      <i data-lucide="${item.icon}"></i>
-                    </div>
-
-                    <div class="ti-timeline-content">
-                      <b>${this.escapeHTML(item.title)}</b>
-                      <small>${this.escapeHTML(item.sub)}</small>
-                    </div>
-
-                    ${
-                      item.badge
-                        ? `<span class="ti-timeline-badge">${this.escapeHTML(item.badge)}</span>`
-                        : `<span class="ti-timeline-date">${this.escapeHTML(item.date || "")}</span>`
-                    }
-                  </div>
-                `).join("")}
+            ${
+              role === "wali"
+                ? '<p class="ti-empty-state">Memuat riwayat belajar...</p>'
+                : '<p class="ti-empty-state">Belum ada aktivitas terbaru.</p>'
+            }
           </div>
         </section>
 
@@ -2011,6 +2279,10 @@ window.Dashboard = {
 
     if (role === "admin") {
       this.loadStats();
+    }
+
+    if (role === "guru") {
+      this.loadGuruDashboard();
     }
 
     if (role === "wali") {
